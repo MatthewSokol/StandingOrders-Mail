@@ -1,0 +1,753 @@
+-- MailAll: mails every item Faves has marked Mail to one character (your bank alt), 12 to a letter.
+-- A "Mail All" button sits under the mailbox, and the autopilot can send when a mailbox opens.
+-- The destination is kept per realm and faction. It's normally one of your alts (every character that
+-- logs in with MailAll is remembered), but can be a guild member or any name, with a warning when it
+-- isn't one of your characters.
+
+local ADDON = ...
+local MA = {}
+_G.MailAll = MA
+
+local KS = _G.Faves -- ## Dependencies: Faves
+local C = C_Container
+local NUM_BAGS = NUM_BAG_SLOTS or 4
+local ATTACH_MAX = ATTACHMENTS_MAX_SEND or 12
+
+-- Pacing: wait for attachments to land before sending, and for the server between letters.
+local ATTACH_SETTLE, NEXT_LETTER, SERVER_TIMEOUT = 0.3, 0.5, 15
+
+local db
+local realm, me, faction
+local mailOpen = false
+
+---------------------------------------------------------------------------------------------------
+-- Output
+
+local function Print(msg, ...)
+  if select("#", ...) > 0 then msg = msg:format(...) end
+  DEFAULT_CHAT_FRAME:AddMessage("|cff33ff99MailAll|r: " .. msg)
+end
+
+local function Debug(msg, ...)
+  if db and db.debug then Print("|cff888888[debug]|r " .. msg, ...) end
+end
+
+local function Err(msg, ...)
+  if select("#", ...) > 0 then msg = msg:format(...) end
+  UIErrorsFrame:AddMessage(msg, 1, 0.2, 0.2)
+  Print("|cffff4040%s|r", msg)
+end
+
+local function Warn(msg, ...)
+  if select("#", ...) > 0 then msg = msg:format(...) end
+  Print("|cffff8040%s|r", msg)
+end
+
+local MAIL_LEVEL = KS and KS.LEVELS and KS.LEVELS.MAIL
+
+---------------------------------------------------------------------------------------------------
+-- Characters: every character that logs in with MailAll is remembered, per realm.
+
+local function Trim(s) return (s or ""):match("^%s*(.-)%s*$") end
+
+-- "bob" -> "Bob"; "bob-Some Realm" -> "Bob-Some Realm". Only an ASCII first letter is changed.
+local function CleanName(s)
+  s = Trim(s)
+  if s == "" then return nil end
+  local base, rest = s:match("^([^%-]+)(.*)$")
+  if not base then return nil end
+  base = base:sub(1, 1):upper() .. base:sub(2):lower()
+  return base .. rest
+end
+
+local function SquashRealm(r) return (r or ""):gsub("[%s%-']", ""):lower() end
+
+-- The character record when `name` ("Name" or "Name-Realm") is one of yours, plus its realm key.
+local function FindAlt(name)
+  name = CleanName(name)
+  if not (name and db) then return nil end
+  local base, other = name:match("^([^%-]+)%-(.+)$")
+  base = base or name
+  local key = realm
+  if other and SquashRealm(other) ~= SquashRealm(realm) then
+    key = nil
+    for r in pairs(db.chars) do
+      if SquashRealm(r) == SquashRealm(other) then key = r end
+    end
+  end
+  local chars = key and db.chars[key]
+  if not chars then return nil end
+  for n, rec in pairs(chars) do
+    if n:lower() == base:lower() then return rec, key, n end
+  end
+end
+
+local function IsMe(name)
+  local rec, key, n = FindAlt(name)
+  return rec ~= nil and key == realm and n == me
+end
+
+local function ClassColored(name, class)
+  local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+  if c and c.colorStr then return "|c" .. c.colorStr .. name .. "|r" end
+  return name
+end
+
+-- Your other characters on this realm and faction, sorted by name.
+local function AltsHere()
+  local list = {}
+  for name, rec in pairs(db.chars[realm] or {}) do
+    if name ~= me and rec.faction == faction then
+      list[#list + 1] = { name = name, class = rec.class, level = rec.level }
+    end
+  end
+  table.sort(list, function(a, b) return a.name < b.name end)
+  return list
+end
+
+local function RememberMe()
+  db.chars[realm] = db.chars[realm] or {}
+  local _, class = UnitClass("player")
+  db.chars[realm][me] = { faction = faction, class = class, level = UnitLevel("player"), seen = time() }
+end
+
+---------------------------------------------------------------------------------------------------
+-- Guild members (for sending to a guild bank character)
+
+local function RequestGuildRoster()
+  if not (IsInGuild and IsInGuild()) then return end
+  if C_GuildInfo and C_GuildInfo.GuildRoster then C_GuildInfo.GuildRoster()
+  elseif GuildRoster then GuildRoster() end
+end
+
+local function GuildMates()
+  local list = {}
+  if not (IsInGuild and IsInGuild()) then return list end
+  for i = 1, (GetNumGuildMembers() or 0) do
+    local full, _, _, level, _, _, _, _, _, _, class = GetGuildRosterInfo(i)
+    if full then
+      local name = Ambiguate and Ambiguate(full, "mail") or full
+      if not IsMe(name) then list[#list + 1] = { name = name, class = class, level = level } end
+    end
+  end
+  table.sort(list, function(a, b) return a.name < b.name end)
+  return list
+end
+
+---------------------------------------------------------------------------------------------------
+-- Destination (one per realm and faction)
+
+local function DestKey() return realm .. "|" .. (faction or "?") end
+
+function MA:GetDestination()
+  local d = db and db.dest[DestKey()]
+  return d and d.name or nil
+end
+
+-- "Name (60)" in class color for an alt, or the name with a note for anyone else.
+local function DestText(name)
+  if not name then return "|cff888888Choose a character...|r" end
+  local rec = FindAlt(name)
+  if rec then return ClassColored(name, rec.class) .. (rec.level and (" (" .. rec.level .. ")") or "") end
+  return name .. " |cffff8040(not your character)|r"
+end
+
+local RefreshUI -- defined with the UI below
+
+local function StoreDestination(name)
+  db.dest[DestKey()] = name and { name = name } or nil
+  if name then
+    if FindAlt(name) then
+      Print("Mail items will go to %s.", DestText(name))
+    else
+      Warn("Mail items will go to %s, who isn't one of your characters.", name)
+    end
+  else
+    Print("No destination set on %s (%s).", realm, faction or "?")
+  end
+  RefreshUI()
+end
+
+StaticPopupDialogs.MAILALL_NOT_MINE = {
+  text = "|cffff8040%s isn't one of your characters.|r\n\nItems MailAll sends to them become theirs: you can't take them back.\n\n" ..
+    "If they are your alt, log into them once with MailAll enabled and they'll be recognized.\n\nSend your Mail items to %s?",
+  button1 = "Send to them",
+  button2 = CANCEL or "Cancel",
+  OnAccept = function(_, data) StoreDestination(data) end,
+  timeout = 0,
+  whileDead = true,
+  hideOnEscape = true,
+  showAlert = true,
+  preferredIndex = 3,
+}
+
+-- Sets the destination, asking first when it isn't one of your characters.
+function MA:SetDestination(name)
+  if name == nil then return StoreDestination(nil) end
+  name = CleanName(name)
+  if not name then return end
+  if IsMe(name) then return Err("%s is this character. Pick the character that should receive the items.", name) end
+  if FindAlt(name) then return StoreDestination(name) end
+  StaticPopup_Show("MAILALL_NOT_MINE", name, name, name) -- the last one is passed to OnAccept
+end
+
+---------------------------------------------------------------------------------------------------
+-- Items: Faves Mail items that can be mailed (not soulbound)
+
+local function IsMailItem(info, skip)
+  return info and info.itemID and not info.isBound and not (skip and skip[info.itemID])
+    and MAIL_LEVEL and KS.GetLevel(info.itemID) == MAIL_LEVEL
+end
+
+local function Collect(skip)
+  local list = {}
+  for bag = 0, NUM_BAGS do
+    for slot = 1, (C.GetContainerNumSlots(bag) or 0) do
+      local info = C.GetContainerItemInfo(bag, slot)
+      if IsMailItem(info, skip) and not info.isLocked then
+        list[#list + 1] = { bag = bag, slot = slot, id = info.itemID, link = info.hyperlink }
+      end
+    end
+  end
+  return list
+end
+
+local function CountMailItems() return #Collect() end
+
+local function SendSlotsUsed()
+  local n = 0
+  for i = 1, ATTACH_MAX do
+    if GetSendMailItem(i) then n = n + 1 end
+  end
+  return n
+end
+
+---------------------------------------------------------------------------------------------------
+-- Sending: up to 12 items per letter, one letter at a time, waiting for the server in between.
+
+local run = { active = false, id = 0 }
+
+local function Finish(problem)
+  if not run.active then return end
+  run.active, run.waiting = false, false
+  if run.sent > 0 then
+    Print("Mailed %d stack%s to %s in %d letter%s.", run.sent, run.sent == 1 and "" or "s", DestText(run.dest),
+      run.letters, run.letters == 1 and "" or "s")
+  end
+  if problem then Err(problem) end
+  local left = CountMailItems()
+  if left > 0 and not problem then Print("%d Mail item%s left in your bags.", left, left == 1 and "" or "s") end
+  RefreshUI()
+end
+
+local SendLetter
+
+local function OnSent()
+  if not (run.active and run.waiting) then return end
+  run.waiting = false
+  run.letters = run.letters + 1
+  run.sent = run.sent + run.batch
+  Debug("letter %d sent (%d items)", run.letters, run.batch)
+  C_Timer.After(NEXT_LETTER, SendLetter)
+end
+
+local function OnFailed()
+  if not (run.active and run.waiting) then return end
+  run.waiting = false
+  if ClearSendMail then ClearSendMail() end
+  Finish(("The letter to %s didn't go through. Check the name in /mailall config."):format(run.dest))
+end
+
+function SendLetter()
+  if not run.active then return end
+  if not mailOpen then return Finish("The mailbox closed, so MailAll stopped.") end
+  local items = Collect(run.skip)
+  if #items == 0 then return Finish() end
+
+  ClearCursor()
+  local tried = {}
+  for i = 1, math.min(ATTACH_MAX, #items) do
+    local it = items[i]
+    C.PickupContainerItem(it.bag, it.slot)
+    ClickSendMailItemButton(i)
+    ClearCursor()
+    tried[#tried + 1] = it
+  end
+
+  C_Timer.After(ATTACH_SETTLE, function()
+    if not run.active then return end
+    if not mailOpen then return Finish("The mailbox closed, so MailAll stopped.") end
+    local attached = SendSlotsUsed()
+    -- Anything that didn't attach (the game refused it) is skipped for the rest of this run.
+    for _, it in ipairs(tried) do
+      local info = C.GetContainerItemInfo(it.bag, it.slot)
+      if info and info.itemID == it.id and not info.isLocked then
+        run.skip[it.id] = true
+        Debug("couldn't attach %s, skipping it", it.link or it.id)
+      end
+    end
+    if attached == 0 then
+      if next(run.skip) then return C_Timer.After(NEXT_LETTER, SendLetter) end
+      return Finish("Couldn't attach any items to the letter.")
+    end
+    local price = GetSendMailPrice and GetSendMailPrice() or (30 * attached)
+    if price > GetMoney() then
+      if ClearSendMail then ClearSendMail() end
+      return Finish("Not enough money for postage.")
+    end
+    run.batch, run.waiting = attached, true
+    run.id = run.id + 1
+    local id = run.id
+    Debug("sending letter with %d items to %s", attached, run.dest)
+    SendMail(run.dest, ("MailAll: %d item%s"):format(attached, attached == 1 and "" or "s"), "")
+    C_Timer.After(SERVER_TIMEOUT, function()
+      if run.active and run.waiting and run.id == id then
+        run.waiting = false
+        if ClearSendMail then ClearSendMail() end
+        Finish("No answer from the server, so MailAll stopped.")
+      end
+    end)
+  end)
+end
+
+-- auto: called by the autopilot (quiet when there's nothing to do or this is the bank character).
+function MA:Send(auto)
+  if not MAIL_LEVEL then return Err("This Faves version has no Mail level. Update Faves.") end
+  if run.active then return end
+  if not mailOpen then
+    if not auto then Err("Open a mailbox first.") end
+    return
+  end
+  local dest = MA:GetDestination()
+  if not dest then
+    if auto and CountMailItems() == 0 then return end
+    return MA:ShowSettings("Pick who should get your Mail items, then click Send.")
+  end
+  if IsMe(dest) then
+    if not auto then MA:ShowSettings(("This character (%s) is the destination. Log into another character to send to it."):format(me)) end
+    return
+  end
+  if SendSlotsUsed() > 0 then
+    if not auto then Err("Take the items out of the Send Mail tab first.") end
+    return
+  end
+  if CountMailItems() == 0 then
+    if not auto then Print("No items marked Mail in your bags. Mark them in Faves with Alt+Click.") end
+    return
+  end
+  if not FindAlt(dest) then Warn("Sending to %s, who isn't one of your characters.", dest) end
+  run.active, run.waiting = true, false
+  run.dest, run.sent, run.letters, run.batch, run.skip = dest, 0, 0, 0, {}
+  RefreshUI()
+  SendLetter()
+end
+
+function MA:IsSending() return run.active end
+
+---------------------------------------------------------------------------------------------------
+-- The destination picker: a button that opens a menu of alts, guild members and "type a name".
+
+local settings -- the settings window
+
+local function OpenDestMenu(owner)
+  RequestGuildRoster()
+  if not (MenuUtil and MenuUtil.CreateContextMenu) then
+    -- No menu API on this client: clicking steps through your alts.
+    local alts, cur, pick = AltsHere(), MA:GetDestination(), nil
+    for i, a in ipairs(alts) do
+      if cur and a.name == cur then pick = alts[i + 1] end
+    end
+    pick = pick or alts[1]
+    if pick then MA:SetDestination(pick.name) else MA:ShowSettings("No other characters known yet: type a name.") end
+    return
+  end
+  MenuUtil.CreateContextMenu(owner, function(_, root)
+    local cur = MA:GetDestination()
+    root:CreateTitle(("Your characters (%s, %s)"):format(realm, faction or "?"))
+    local alts = AltsHere()
+    for _, a in ipairs(alts) do
+      root:CreateRadio(ClassColored(a.name, a.class) .. (a.level and (" (" .. a.level .. ")") or ""),
+        function() return cur == a.name end, function() MA:SetDestination(a.name) end)
+    end
+    if #alts == 0 then
+      local none = root:CreateButton("|cff888888None yet: log into each alt once|r", function() end)
+      if none.SetEnabled then none:SetEnabled(false) end
+    end
+    root:CreateDivider()
+    local guild = root:CreateButton("Guild member")
+    local mates = GuildMates()
+    if #mates == 0 then
+      local none = guild:CreateButton(IsInGuild() and "|cff888888Loading the roster, try again|r" or "|cff888888Not in a guild|r", function() end)
+      if none.SetEnabled then none:SetEnabled(false) end
+    else
+      if guild.SetScrollMode then pcall(guild.SetScrollMode, guild, 400) end
+      for _, m in ipairs(mates) do
+        local mine = FindAlt(m.name) and "" or " |cffff8040*|r"
+        guild:CreateRadio(ClassColored(m.name, m.class) .. " (" .. (m.level or "?") .. ")" .. mine,
+          function() return cur == m.name end, function() MA:SetDestination(m.name) end)
+      end
+    end
+    root:CreateButton("Type a name...", function()
+      MA:ShowSettings()
+      if settings and settings.edit then settings.edit:SetFocus() end
+    end)
+    if cur then
+      root:CreateDivider()
+      root:CreateButton("|cffff4040Clear destination|r", function() MA:SetDestination(nil) end)
+    end
+  end)
+end
+
+---------------------------------------------------------------------------------------------------
+-- Settings window (pops up next to the mailbox, or /mailall config)
+
+local function Label(parent, text, template)
+  local fs = parent:CreateFontString(nil, "ARTWORK", template or "GameFontNormal")
+  fs:SetJustifyH("LEFT")
+  fs:SetText(text)
+  return fs
+end
+
+local function CreateSettings()
+  local f = CreateFrame("Frame", "MailAllSettingsFrame", UIParent, "BasicFrameTemplateWithInset")
+  f:SetSize(380, 300)
+  f:SetFrameStrata("DIALOG")
+  f:SetClampedToScreen(true)
+  f:SetMovable(true)
+  f:EnableMouse(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", f.StartMoving)
+  f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  f:Hide()
+  tinsert(UISpecialFrames, "MailAllSettingsFrame") -- Esc closes it
+
+  local title = f.TitleText or Label(f, "", "GameFontHighlight")
+  if not f.TitleText then title:SetPoint("TOP", 0, -5) end
+  title:SetText("MailAll")
+
+  f.message = Label(f, "", "GameFontNormal")
+  f.message:SetPoint("TOPLEFT", 16, -32)
+  f.message:SetWidth(348)
+  f.message:SetTextColor(1, 0.82, 0)
+
+  f.destLabel = Label(f, "", "GameFontHighlight")
+  f.destLabel:SetPoint("TOPLEFT", f.message, "BOTTOMLEFT", 0, -10)
+  f.destLabel:SetWidth(348)
+
+  local pick = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  pick:SetSize(260, 24)
+  pick:SetPoint("TOPLEFT", f.destLabel, "BOTTOMLEFT", 0, -6)
+  local arrow = pick:CreateTexture(nil, "OVERLAY")
+  arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
+  arrow:SetRotation(-math.pi / 2)
+  arrow:SetSize(10, 10)
+  arrow:SetPoint("RIGHT", -8, 0)
+  pick:SetScript("OnClick", function(self) OpenDestMenu(self) end)
+  f.pick = pick
+
+  local typeLabel = Label(f, "Or type a name:", "GameFontHighlightSmall")
+  typeLabel:SetPoint("TOPLEFT", pick, "BOTTOMLEFT", 0, -10)
+  local edit = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+  edit:SetSize(170, 20)
+  edit:SetAutoFocus(false)
+  edit:SetPoint("LEFT", typeLabel, "RIGHT", 10, 0)
+  local setBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  setBtn:SetSize(50, 22)
+  setBtn:SetText("Set")
+  setBtn:SetPoint("LEFT", edit, "RIGHT", 4, 0)
+  local function SetTyped()
+    local name = Trim(edit:GetText())
+    if name == "" then return end
+    edit:SetText("")
+    edit:ClearFocus()
+    MA:SetDestination(name)
+  end
+  setBtn:SetScript("OnClick", SetTyped)
+  edit:SetScript("OnEnterPressed", SetTyped)
+  edit:SetScript("OnEscapePressed", edit.ClearFocus)
+  f.edit = edit
+
+  f.warning = Label(f, "", "GameFontHighlightSmall")
+  f.warning:SetPoint("TOPLEFT", typeLabel, "BOTTOMLEFT", 0, -10)
+  f.warning:SetWidth(348)
+  f.warning:SetTextColor(1, 0.5, 0.25)
+
+  local auto = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+  auto:SetPoint("TOPLEFT", f.warning, "BOTTOMLEFT", -4, -8)
+  auto.Text:SetText("Autopilot: send Mail items when I open a mailbox")
+  auto:SetScript("OnClick", function(self)
+    db.autopilot = self:GetChecked() and true or false
+    Print("Autopilot %s.", db.autopilot and "on" or "off")
+  end)
+  f.auto = auto
+
+  f.count = Label(f, "", "GameFontHighlightSmall")
+  f.count:SetPoint("TOPLEFT", auto, "BOTTOMLEFT", 4, -4)
+  f.count:SetWidth(348)
+
+  local send = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  send:SetSize(110, 24)
+  send:SetPoint("BOTTOMRIGHT", -14, 12)
+  send:SetText("Send now")
+  send:SetScript("OnClick", function() MA:Send() end)
+  f.send = send
+
+  local close = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  close:SetSize(80, 24)
+  close:SetPoint("RIGHT", send, "LEFT", -6, 0)
+  close:SetText(CLOSE or "Close")
+  close:SetScript("OnClick", function() f:Hide() end)
+
+  f:SetScript("OnShow", function() RequestGuildRoster(); RefreshUI() end)
+  f:SetScript("OnHide", function() f.message:SetText("") end)
+  return f
+end
+
+function MA:ShowSettings(message)
+  settings = settings or CreateSettings()
+  settings.message:SetText(message or "")
+  if not settings:IsShown() then
+    settings:ClearAllPoints()
+    if MailFrame and MailFrame:IsShown() then
+      settings:SetPoint("TOPLEFT", MailFrame, "TOPRIGHT", 8, 0)
+    else
+      settings:SetPoint("CENTER")
+    end
+  end
+  settings:Show()
+  RefreshUI()
+end
+
+---------------------------------------------------------------------------------------------------
+-- Mailbox buttons: [Mail All (n)] [gear], under the mail window.
+
+local mailButton
+
+local function CreateMailButtons()
+  if not MailFrame or mailButton then return end
+  local gear = CreateFrame("Button", "MailAllSettingsButton", MailFrame, "UIPanelButtonTemplate")
+  gear:SetSize(24, 22)
+  gear:SetPoint("TOPRIGHT", MailFrame, "BOTTOMRIGHT", 0, -2)
+  local icon = gear:CreateTexture(nil, "OVERLAY")
+  icon:SetTexture("Interface\\Buttons\\UI-OptionsButton")
+  icon:SetSize(14, 14)
+  icon:SetPoint("CENTER")
+  gear:SetScript("OnClick", function() MA:ShowSettings() end)
+  gear:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine("MailAll settings")
+    GameTooltip:Show()
+  end)
+  gear:SetScript("OnLeave", GameTooltip_Hide)
+
+  local b = CreateFrame("Button", "MailAllButton", MailFrame, "UIPanelButtonTemplate")
+  b:SetSize(100, 22)
+  b:SetPoint("RIGHT", gear, "LEFT", -2, 0)
+  b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  b:SetScript("OnClick", function(_, mouse)
+    if mouse == "RightButton" then return MA:ShowSettings() end
+    MA:Send()
+  end)
+  b:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine("Mail All")
+    local dest = MA:GetDestination()
+    GameTooltip:AddLine("Mails every item marked Mail in Faves, 12 to a letter.", 1, 1, 1, true)
+    GameTooltip:AddLine("To: " .. DestText(dest), 1, 1, 1)
+    if dest and not FindAlt(dest) then
+      GameTooltip:AddLine("Not one of your characters: items sent to them are theirs.", 1, 0.5, 0.25, true)
+    end
+    GameTooltip:AddLine(("%d stacks to send"):format(CountMailItems()), 1, 1, 1)
+    GameTooltip:AddLine("Right-click: settings", 0.6, 0.6, 0.6)
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", GameTooltip_Hide)
+  mailButton = b
+end
+
+function RefreshUI()
+  if not db then return end
+  local dest = MA:GetDestination()
+  local n = CountMailItems()
+  if mailButton then
+    mailButton:SetText(run.active and "Sending..." or ("Mail All (%d)"):format(n))
+    mailButton:SetEnabled(not run.active)
+  end
+  if settings and settings:IsShown() then
+    settings.destLabel:SetText(("Send Mail items to (%s, %s):"):format(realm, faction or "?"))
+    settings.pick:SetText(DestText(dest) .. "   ")
+    if dest and IsMe(dest) then
+      settings.warning:SetText("This character is the destination, so it never sends (the autopilot stays quiet here).")
+    elseif dest and not FindAlt(dest) then
+      settings.warning:SetText(("Warning: %s isn't one of your characters. Items mailed to them are theirs, and you can't take them back."):format(dest))
+    elseif #AltsHere() == 0 then
+      settings.warning:SetText("No other characters known on this realm and faction yet: log into each alt once with MailAll enabled.")
+    else
+      settings.warning:SetText("")
+    end
+    settings.auto:SetChecked(db.autopilot)
+    settings.count:SetText(("%d stack%s marked Mail in your bags (soulbound items can't be mailed)."):format(n, n == 1 and "" or "s"))
+    settings.send:SetEnabled(mailOpen and not run.active)
+    settings.send:SetText(run.active and "Sending..." or "Send now")
+  end
+end
+
+---------------------------------------------------------------------------------------------------
+-- Settings page (Esc > Options > AddOns > MailAll): points to the window.
+
+local category
+
+local function CreatePanel()
+  local panel = CreateFrame("Frame")
+  panel.name = "MailAll"
+  local title = Label(panel, "MailAll", "GameFontNormalLarge")
+  title:SetPoint("TOPLEFT", 16, -16)
+  local note = Label(panel, "Mails the items you've marked Mail in Faves to a character you choose (per realm and faction). " ..
+    "Use the Mail All button under the mailbox, or turn on the autopilot to send when a mailbox opens.", "GameFontHighlight")
+  note:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
+  note:SetWidth(560)
+  local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+  open:SetSize(200, 24)
+  open:SetPoint("TOPLEFT", note, "BOTTOMLEFT", 0, -12)
+  open:SetText("Open MailAll settings")
+  open:SetScript("OnClick", function()
+    if SettingsPanel and SettingsPanel:IsShown() then HideUIPanel(SettingsPanel) end
+    MA:ShowSettings()
+  end)
+  if Settings and Settings.RegisterCanvasLayoutCategory then
+    category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)
+    Settings.RegisterAddOnCategory(category)
+  elseif InterfaceOptions_AddCategory then
+    InterfaceOptions_AddCategory(panel)
+    category = panel
+  end
+end
+
+---------------------------------------------------------------------------------------------------
+-- Slash commands
+
+local function Help()
+  Print("Commands:")
+  print("  /mailall - mail every Mail item to the destination (mailbox must be open)")
+  print("  /mailall config - open the settings")
+  print("  /mailall to <name> - set the destination for this realm and faction (/mailall to clear removes it)")
+  print("  /mailall auto on|off - send when a mailbox opens (now: " .. (db.autopilot and "on" or "off") .. ")")
+  print("  /mailall alts - list your characters MailAll knows")
+  print("  /mailall forget <name> - remove a deleted character from the list")
+  print("  /mailall status - show settings")
+  print("  /mailall debug - toggle debug messages")
+  print("  Mark items Mail in Faves: Alt+Click in your bags, or /faves mail <item>.")
+end
+
+local function Status()
+  local dest = MA:GetDestination()
+  Print("Status:")
+  print(("  %s (%s): send to %s"):format(realm, faction or "?", DestText(dest)))
+  print("  autopilot: " .. (db.autopilot and "on" or "off") .. ", mailbox open: " .. tostring(mailOpen) ..
+    ", sending: " .. tostring(run.active))
+  print(("  Mail items in bags: %d"):format(CountMailItems()))
+  print(("  known characters here: %d"):format(#AltsHere()))
+  if not MAIL_LEVEL then print("  |cffff4040Faves has no Mail level: update Faves.|r") end
+end
+
+local function ListAlts()
+  Print("Characters MailAll knows:")
+  local realms = {}
+  for r in pairs(db.chars) do realms[#realms + 1] = r end
+  table.sort(realms)
+  for _, r in ipairs(realms) do
+    local names = {}
+    for n, rec in pairs(db.chars[r]) do
+      names[#names + 1] = ClassColored(n, rec.class) .. " (" .. (rec.level or "?") .. ", " .. (rec.faction or "?") .. ")"
+    end
+    table.sort(names)
+    print("  " .. r .. ": " .. table.concat(names, ", "))
+  end
+end
+
+SLASH_MAILALL1 = "/mailall"
+SlashCmdList.MAILALL = function(msg)
+  local cmd, rest = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
+  cmd = cmd:lower()
+  if cmd == "" or cmd == "send" then
+    MA:Send()
+  elseif cmd == "config" or cmd == "settings" or cmd == "options" then
+    MA:ShowSettings()
+  elseif cmd == "to" then
+    if rest == "" then return MA:ShowSettings() end
+    if rest:lower() == "clear" or rest:lower() == "none" then return MA:SetDestination(nil) end
+    MA:SetDestination(rest)
+  elseif cmd == "auto" then
+    local v = rest:lower()
+    if v == "on" then db.autopilot = true
+    elseif v == "off" then db.autopilot = false
+    elseif v == "" then db.autopilot = not db.autopilot
+    else return Err("Use /mailall auto on or off.") end
+    Print("Autopilot %s.", db.autopilot and "on" or "off")
+    RefreshUI()
+  elseif cmd == "alts" then
+    ListAlts()
+  elseif cmd == "forget" then
+    local rec, key, n = FindAlt(rest)
+    if not rec then return Err("%s isn't a character MailAll knows.", rest) end
+    if key == realm and n == me then return Err("That's this character.") end
+    db.chars[key][n] = nil
+    Print("Forgot %s (%s).", n, key)
+    RefreshUI()
+  elseif cmd == "status" then
+    Status()
+  elseif cmd == "debug" then
+    db.debug = not db.debug
+    Print("Debug messages %s.", db.debug and "on" or "off")
+  else
+    Help()
+  end
+end
+
+---------------------------------------------------------------------------------------------------
+-- Events
+
+local f = CreateFrame("Frame")
+f:RegisterEvent("ADDON_LOADED")
+f:RegisterEvent("PLAYER_LOGIN")
+f:RegisterEvent("PLAYER_LEVEL_UP")
+f:RegisterEvent("MAIL_SHOW")
+f:RegisterEvent("MAIL_CLOSED")
+f:RegisterEvent("MAIL_FAILED")
+pcall(f.RegisterEvent, f, "MAIL_SEND_SUCCESS")
+pcall(f.RegisterEvent, f, "MAIL_SUCCESS")
+f:RegisterEvent("BAG_UPDATE_DELAYED")
+
+f:SetScript("OnEvent", function(_, event, arg1)
+  if event == "ADDON_LOADED" and arg1 == ADDON then
+    MailAllDB = MailAllDB or {}
+    db = MailAllDB
+    db.chars = db.chars or {}  -- [realm][name] = { faction, class, level, seen }
+    db.dest = db.dest or {}    -- ["realm|faction"] = { name = "Bank" }
+    if db.autopilot == nil then db.autopilot = false end
+  elseif event == "PLAYER_LOGIN" then
+    realm, me, faction = GetRealmName(), UnitName("player"), UnitFactionGroup("player")
+    RememberMe()
+    CreateMailButtons()
+    CreatePanel()
+    if not MAIL_LEVEL then C_Timer.After(5, function() Warn("This Faves version has no Mail level, so there's nothing to mail. Update Faves.") end) end
+  elseif event == "PLAYER_LEVEL_UP" then
+    if realm and db.chars[realm] and db.chars[realm][me] then db.chars[realm][me].level = arg1 end
+  elseif event == "MAIL_SHOW" then
+    mailOpen = true
+    RefreshUI()
+    if db.autopilot then
+      C_Timer.After(1, function() if mailOpen then MA:Send(true) end end)
+    end
+  elseif event == "MAIL_CLOSED" then
+    mailOpen = false
+    if run.active and not run.waiting then Finish("The mailbox closed, so MailAll stopped.") end
+    RefreshUI()
+  elseif event == "MAIL_SEND_SUCCESS" or event == "MAIL_SUCCESS" then
+    OnSent()
+  elseif event == "MAIL_FAILED" then
+    OnFailed()
+  elseif event == "BAG_UPDATE_DELAYED" then
+    if mailOpen or (settings and settings:IsShown()) then RefreshUI() end
+  end
+end)

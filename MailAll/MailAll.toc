@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: MailAll
+## Notes: One-click mailing of the items Faves has marked Mail to your bank character, with an autopilot for when a mailbox opens.
+## Author: MatthewSokol
+## Version: 1.0.0
+## Dependencies: Faves
+## SavedVariables: MailAllDB
+## IconTexture: Interface\Icons\INV_Letter_15
+## Category: Inventory
+## X-Website: https://github.com/MatthewSokol/MailAll
+## X-License: MIT
+
+MailAll.lua
