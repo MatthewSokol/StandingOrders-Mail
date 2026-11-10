@@ -1,9 +1,9 @@
 ## Interface: 16001
 ## Title: MailAll
-## Notes: One-click mailing of the items Faves has marked Mail to your bank character, with an autopilot for when a mailbox opens.
+## Notes: One-click mailing to your bank character: the items Faves has marked Mail, or everything that isn't soulbound. Autopilot sends when a mailbox opens.
 ## Author: MatthewSokol
 ## Version: 1.0.0
-## Dependencies: Faves
+## OptionalDeps: Faves
 ## SavedVariables: MailAllDB
 ## IconTexture: Interface\Icons\INV_Letter_15
 ## Category: Inventory

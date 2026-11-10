@@ -1,6 +1,17 @@
 # MailAll
 
-A World of Warcraft **Forever** addon (interface 16001). It mails every item you've marked **Mail** in **[Faves](https://github.com/MatthewSokol/Faves)** to your bank character, with one click or automatically when you open a mailbox. Faves is required: its Mail marks are what MailAll sends.
+A World of Warcraft **Forever** addon (interface 16001). It mails items to your bank character, with one click or automatically when you open a mailbox.
+
+## What it sends
+
+Pick one of two modes in the settings window, or with `/mailall mode faves|all`:
+
+| Mode | Sends |
+|---|---|
+| **Only items marked Mail in Faves** (the default) | Items you've marked **Mail** in **[Faves](https://github.com/MatthewSokol/Faves)**. Faves also marks new unbound BoE greens and blues Mail for you |
+| **Everything that isn't soulbound** | Every unbound item in your bags, Junk and Mail included. Still skips Faves Confirm, Locked and Always on me items, and what **VendorFlip** is holding |
+
+Faves is optional. Without it only the second mode works, and nothing is protected: every unbound item goes. MailAll warns you each time it sends.
 
 ## Mailbox buttons
 
@@ -8,12 +19,12 @@ Two buttons sit under the mail window:
 
 | Button | Does |
 |---|---|
-| **Mail All (*n*)** | Mails every Mail item in your bags (*n* stacks), 12 to a letter. Right-click opens the settings |
+| **Mail All (*n*)** | Mails what the mode picks (*n* stacks), 12 to a letter. Right-click opens the settings |
 | ⚙ | Opens the settings |
 
-Soulbound items can't be mailed and are skipped. Anything Faves protects (Confirm, Locked, Always on me) is never sent. Postage is checked before each letter.
+Soulbound items can't be mailed and are skipped. Anything Faves protects (Confirm, Locked, Always on me) is never sent, in either mode. Postage is checked before each letter.
 
-If no destination is set yet, clicking Mail All (or the autopilot finding Mail items) opens the settings window instead.
+If no destination is set yet, clicking Mail All (or the autopilot finding something to send) opens the settings window instead.
 
 ## Destination
 
@@ -29,8 +40,8 @@ The destination character itself never sends (its autopilot stays quiet). Faves 
 
 ## Autopilot
 
-Off by default. Turn it on in the settings window or with `/mailall auto on`: when you open a mailbox, MailAll sends your Mail items after a second.
+Off by default. Turn it on in the settings window or with `/mailall auto on`: when you open a mailbox, MailAll sends after a second. In "everything" mode that empties your bags of every unbound item, so mark what you want to keep Locked in Faves first.
 
 ## Commands
 
-`/mailall` (send), `/mailall config`, `/mailall to <name>|clear`, `/mailall auto on|off`, `/mailall alts`, `/mailall forget <name>`, `/mailall status`, `/mailall debug`, `/mailall help`.
+`/mailall` (send), `/mailall config`, `/mailall mode faves|all`, `/mailall to <name>|clear`, `/mailall auto on|off`, `/mailall alts`, `/mailall forget <name>`, `/mailall status`, `/mailall debug`, `/mailall help`.

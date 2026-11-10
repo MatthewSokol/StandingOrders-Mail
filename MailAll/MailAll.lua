@@ -1,4 +1,5 @@
--- MailAll: mails every item Faves has marked Mail to one character (your bank alt), 12 to a letter.
+-- MailAll: mails items to one character (your bank alt), 12 to a letter. Two modes: only the items
+-- Faves has marked Mail, or everything that isn't soulbound (still skipping what Faves protects).
 -- A "Mail All" button sits under the mailbox, and the autopilot can send when a mailbox opens.
 -- The destination is kept per realm and faction. It's normally one of your alts (every character that
 -- logs in with MailAll is remembered), but can be a guild member or any name, with a warning when it
@@ -8,7 +9,8 @@ local ADDON = ...
 local MA = {}
 _G.MailAll = MA
 
-local KS = _G.Faves -- ## Dependencies: Faves
+local KS = _G.Faves -- loaded first when installed (## OptionalDeps: Faves)
+local FAVES_URL = "curseforge.com/wow/addons/faves"
 local C = C_Container
 local NUM_BAGS = NUM_BAG_SLOTS or 4
 local ATTACH_MAX = ATTACHMENTS_MAX_SEND or 12
@@ -44,6 +46,17 @@ local function Warn(msg, ...)
 end
 
 local MAIL_LEVEL = KS and KS.LEVELS and KS.LEVELS.MAIL
+local CONFIRM_LEVEL = KS and KS.LEVELS and KS.LEVELS.CONFIRM or 3
+
+-- Modes: "faves" sends only Faves Mail items; "all" sends everything that isn't soulbound.
+local MODE_TEXT = {
+  faves = "Only items marked Mail in Faves",
+  all = "Everything that isn't soulbound",
+}
+local function Mode() return (db and db.mode == "all") and "all" or "faves" end
+
+-- What the current mode sends, for messages ("your Mail items" / "your unbound items").
+local function WhatText() return Mode() == "all" and "your unbound items" or "your Mail items" end
 
 ---------------------------------------------------------------------------------------------------
 -- Characters: every character that logs in with MailAll is remembered, per realm.
@@ -158,9 +171,9 @@ local function StoreDestination(name)
   db.dest[DestKey()] = name and { name = name } or nil
   if name then
     if FindAlt(name) then
-      Print("Mail items will go to %s.", DestText(name))
+      Print("Items will be mailed to %s.", DestText(name))
     else
-      Warn("Mail items will go to %s, who isn't one of your characters.", name)
+      Warn("Items will be mailed to %s, who isn't one of your characters.", name)
     end
   else
     Print("No destination set on %s (%s).", realm, faction or "?")
@@ -170,7 +183,7 @@ end
 
 StaticPopupDialogs.MAILALL_NOT_MINE = {
   text = "|cffff8040%s isn't one of your characters.|r\n\nItems MailAll sends to them become theirs: you can't take them back.\n\n" ..
-    "If they are your alt, log into them once with MailAll enabled and they'll be recognized.\n\nSend your Mail items to %s?",
+    "If they are your alt, log into them once with MailAll enabled and they'll be recognized.\n\nMail your items to %s?",
   button1 = "Send to them",
   button2 = CANCEL or "Cancel",
   OnAccept = function(_, data) StoreDestination(data) end,
@@ -192,11 +205,25 @@ function MA:SetDestination(name)
 end
 
 ---------------------------------------------------------------------------------------------------
--- Items: Faves Mail items that can be mailed (not soulbound)
+-- Items to send (never soulbound ones, which can't be mailed)
+
+-- Items VendorFlip bought to post on the AH or to disenchant: "everything" mode leaves them alone.
+local function HeldByVendorFlip(id)
+  local VF = _G.VendorFlip
+  if not (VF and VF.IsHeld and id) then return false end
+  local ok, held = pcall(VF.IsHeld, id)
+  return ok and held == true
+end
 
 local function IsMailItem(info, skip)
-  return info and info.itemID and not info.isBound and not (skip and skip[info.itemID])
-    and MAIL_LEVEL and KS.GetLevel(info.itemID) == MAIL_LEVEL
+  local id = info and info.itemID
+  if not id or info.isBound or (skip and skip[id]) then return false end
+  if Mode() == "all" then
+    -- Everything, except what Faves protects (Confirm, Locked, Always on me) and VendorFlip's holds.
+    if KS and KS.GetLevel(id) >= CONFIRM_LEVEL then return false end
+    return not HeldByVendorFlip(id)
+  end
+  return MAIL_LEVEL ~= nil and KS.GetLevel(id) == MAIL_LEVEL
 end
 
 local function Collect(skip)
@@ -236,7 +263,7 @@ local function Finish(problem)
   end
   if problem then Err(problem) end
   local left = CountMailItems()
-  if left > 0 and not problem then Print("%d Mail item%s left in your bags.", left, left == 1 and "" or "s") end
+  if left > 0 and not problem then Print("%d stack%s left to send.", left, left == 1 and "" or "s") end
   RefreshUI()
 end
 
@@ -312,7 +339,11 @@ end
 
 -- auto: called by the autopilot (quiet when there's nothing to do or this is the bank character).
 function MA:Send(auto)
-  if not MAIL_LEVEL then return Err("This Faves version has no Mail level. Update Faves.") end
+  if Mode() == "faves" and not MAIL_LEVEL then
+    if auto then return end
+    return MA:ShowSettings(KS and "This Faves version has no Mail level: update Faves, or mail everything that isn't soulbound."
+      or ("Faves isn't installed (" .. FAVES_URL .. "), so nothing is marked Mail. Choose to mail everything that isn't soulbound, or install Faves."))
+  end
   if run.active then return end
   if not mailOpen then
     if not auto then Err("Open a mailbox first.") end
@@ -321,7 +352,7 @@ function MA:Send(auto)
   local dest = MA:GetDestination()
   if not dest then
     if auto and CountMailItems() == 0 then return end
-    return MA:ShowSettings("Pick who should get your Mail items, then click Send.")
+    return MA:ShowSettings("Pick who should get " .. WhatText() .. ", then click Send now.")
   end
   if IsMe(dest) then
     if not auto then MA:ShowSettings(("This character (%s) is the destination. Log into another character to send to it."):format(me)) end
@@ -332,9 +363,12 @@ function MA:Send(auto)
     return
   end
   if CountMailItems() == 0 then
-    if not auto then Print("No items marked Mail in your bags. Mark them in Faves with Alt+Click.") end
+    if not auto then
+      Print(Mode() == "all" and "Nothing in your bags to mail." or "No items marked Mail in your bags. Mark them in Faves with Alt+Click.")
+    end
     return
   end
+  if Mode() == "all" and not KS then Warn("Faves isn't installed, so nothing is protected: every unbound item goes.") end
   if not FindAlt(dest) then Warn("Sending to %s, who isn't one of your characters.", dest) end
   run.active, run.waiting = true, false
   run.dest, run.sent, run.letters, run.batch, run.skip = dest, 0, 0, 0, {}
@@ -343,6 +377,22 @@ function MA:Send(auto)
 end
 
 function MA:IsSending() return run.active end
+
+function MA:SetMode(mode)
+  if mode ~= "faves" and mode ~= "all" then return end
+  if mode == "faves" and not MAIL_LEVEL then
+    RefreshUI()
+    return Err(KS and "This Faves version has no Mail level. Update Faves." or ("Needs Faves (" .. FAVES_URL .. ") to mark items Mail."))
+  end
+  db.mode = mode
+  if mode == "all" then
+    Warn("MailAll now sends everything that isn't soulbound%s.",
+      KS and ", except Faves Confirm, Locked and Always on me items" or " (Faves isn't installed, so nothing is protected)")
+  else
+    Print("MailAll now sends only items marked Mail in Faves.")
+  end
+  RefreshUI()
+end
 
 ---------------------------------------------------------------------------------------------------
 -- The destination picker: a button that opens a menu of alts, guild members and "type a name".
@@ -410,7 +460,7 @@ end
 
 local function CreateSettings()
   local f = CreateFrame("Frame", "MailAllSettingsFrame", UIParent, "BasicFrameTemplateWithInset")
-  f:SetSize(380, 300)
+  f:SetSize(380, 400)
   f:SetFrameStrata("DIALOG")
   f:SetClampedToScreen(true)
   f:SetMovable(true)
@@ -472,9 +522,25 @@ local function CreateSettings()
   f.warning:SetWidth(348)
   f.warning:SetTextColor(1, 0.5, 0.25)
 
+  local whatLabel = Label(f, "What to send:", "GameFontHighlight")
+  whatLabel:SetPoint("TOPLEFT", f.warning, "BOTTOMLEFT", 0, -10)
+  f.modes = {}
+  local prev = whatLabel
+  for _, mode in ipairs({ "faves", "all" }) do
+    local rb = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+    rb:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", prev == whatLabel and -4 or 0, prev == whatLabel and -2 or 4)
+    rb.Text:SetText(MODE_TEXT[mode])
+    rb:SetScript("OnClick", function() MA:SetMode(mode) end)
+    f.modes[mode] = rb
+    prev = rb
+  end
+  f.modeNote = Label(f, "", "GameFontHighlightSmall")
+  f.modeNote:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 26, 2)
+  f.modeNote:SetWidth(322)
+
   local auto = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-  auto:SetPoint("TOPLEFT", f.warning, "BOTTOMLEFT", -4, -8)
-  auto.Text:SetText("Autopilot: send Mail items when I open a mailbox")
+  auto:SetPoint("TOPLEFT", f.modeNote, "BOTTOMLEFT", -26, -6)
+  auto.Text:SetText("Autopilot: send when I open a mailbox")
   auto:SetScript("OnClick", function(self)
     db.autopilot = self:GetChecked() and true or false
     Print("Autopilot %s.", db.autopilot and "on" or "off")
@@ -552,7 +618,16 @@ local function CreateMailButtons()
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine("Mail All")
     local dest = MA:GetDestination()
-    GameTooltip:AddLine("Mails every item marked Mail in Faves, 12 to a letter.", 1, 1, 1, true)
+    if Mode() == "all" then
+      GameTooltip:AddLine("Mails everything that isn't soulbound, 12 to a letter.", 1, 1, 1, true)
+      if KS then
+        GameTooltip:AddLine("Skips Faves Confirm, Locked and Always on me items, and VendorFlip's held items.", 1, 1, 1, true)
+      else
+        GameTooltip:AddLine("Faves isn't installed, so nothing is protected.", 1, 0.5, 0.25, true)
+      end
+    else
+      GameTooltip:AddLine("Mails every item marked Mail in Faves, 12 to a letter.", 1, 1, 1, true)
+    end
     GameTooltip:AddLine("To: " .. DestText(dest), 1, 1, 1)
     if dest and not FindAlt(dest) then
       GameTooltip:AddLine("Not one of your characters: items sent to them are theirs.", 1, 0.5, 0.25, true)
@@ -574,7 +649,16 @@ function RefreshUI()
     mailButton:SetEnabled(not run.active)
   end
   if settings and settings:IsShown() then
-    settings.destLabel:SetText(("Send Mail items to (%s, %s):"):format(realm, faction or "?"))
+    settings.destLabel:SetText(("Send to (%s, %s):"):format(realm, faction or "?"))
+    for mode, rb in pairs(settings.modes) do rb:SetChecked(Mode() == mode) end
+    settings.modes.faves:SetEnabled(MAIL_LEVEL ~= nil)
+    if Mode() == "all" then
+      settings.modeNote:SetText(KS and "Skips Faves Confirm, Locked and Always on me items, and VendorFlip's held items. Junk and Mail items go too."
+        or "|cffff8040Faves isn't installed, so nothing is protected: every unbound item goes.|r")
+    else
+      settings.modeNote:SetText(MAIL_LEVEL and "Mark items Mail with Alt+Click in your bags. Faves marks new unbound BoE greens and blues for you."
+        or ("|cffff8040Needs Faves (" .. FAVES_URL .. ").|r"))
+    end
     settings.pick:SetText(DestText(dest) .. "   ")
     if dest and IsMe(dest) then
       settings.warning:SetText("This character is the destination, so it never sends (the autopilot stays quiet here).")
@@ -586,7 +670,7 @@ function RefreshUI()
       settings.warning:SetText("")
     end
     settings.auto:SetChecked(db.autopilot)
-    settings.count:SetText(("%d stack%s marked Mail in your bags (soulbound items can't be mailed)."):format(n, n == 1 and "" or "s"))
+    settings.count:SetText(("%d stack%s to send (soulbound items can't be mailed)."):format(n, n == 1 and "" or "s"))
     settings.send:SetEnabled(mailOpen and not run.active)
     settings.send:SetText(run.active and "Sending..." or "Send now")
   end
@@ -602,7 +686,8 @@ local function CreatePanel()
   panel.name = "MailAll"
   local title = Label(panel, "MailAll", "GameFontNormalLarge")
   title:SetPoint("TOPLEFT", 16, -16)
-  local note = Label(panel, "Mails the items you've marked Mail in Faves to a character you choose (per realm and faction). " ..
+  local note = Label(panel, "Mails items to a character you choose (per realm and faction): either the ones you've marked Mail in Faves, " ..
+    "or everything that isn't soulbound. " ..
     "Use the Mail All button under the mailbox, or turn on the autopilot to send when a mailbox opens.", "GameFontHighlight")
   note:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
   note:SetWidth(560)
@@ -628,8 +713,9 @@ end
 
 local function Help()
   Print("Commands:")
-  print("  /mailall - mail every Mail item to the destination (mailbox must be open)")
+  print("  /mailall - mail " .. WhatText() .. " to the destination (mailbox must be open)")
   print("  /mailall config - open the settings")
+  print("  /mailall mode faves|all - send only Faves Mail items, or everything that isn't soulbound (now: " .. Mode() .. ")")
   print("  /mailall to <name> - set the destination for this realm and faction (/mailall to clear removes it)")
   print("  /mailall auto on|off - send when a mailbox opens (now: " .. (db.autopilot and "on" or "off") .. ")")
   print("  /mailall alts - list your characters MailAll knows")
@@ -645,9 +731,11 @@ local function Status()
   print(("  %s (%s): send to %s"):format(realm, faction or "?", DestText(dest)))
   print("  autopilot: " .. (db.autopilot and "on" or "off") .. ", mailbox open: " .. tostring(mailOpen) ..
     ", sending: " .. tostring(run.active))
-  print(("  Mail items in bags: %d"):format(CountMailItems()))
+  print("  mode: " .. MODE_TEXT[Mode()] .. (Mode() == "all" and (KS and " (skips Faves-protected items)" or " (|cffff8040nothing protected, no Faves|r)") or ""))
+  print(("  stacks to send: %d"):format(CountMailItems()))
   print(("  known characters here: %d"):format(#AltsHere()))
-  if not MAIL_LEVEL then print("  |cffff4040Faves has no Mail level: update Faves.|r") end
+  if not KS then print("  Faves: |cffff8040not installed|r (" .. FAVES_URL .. ")")
+  elseif not MAIL_LEVEL then print("  |cffff4040Faves has no Mail level: update Faves.|r") end
 end
 
 local function ListAlts()
@@ -685,6 +773,11 @@ SlashCmdList.MAILALL = function(msg)
     else return Err("Use /mailall auto on or off.") end
     Print("Autopilot %s.", db.autopilot and "on" or "off")
     RefreshUI()
+  elseif cmd == "mode" then
+    local v = rest:lower()
+    if v == "faves" or v == "all" then MA:SetMode(v)
+    elseif v == "" then Print("Mode: %s.", MODE_TEXT[Mode()])
+    else Err("Use /mailall mode faves or all.") end
   elseif cmd == "alts" then
     ListAlts()
   elseif cmd == "forget" then
@@ -725,12 +818,15 @@ f:SetScript("OnEvent", function(_, event, arg1)
     db.chars = db.chars or {}  -- [realm][name] = { faction, class, level, seen }
     db.dest = db.dest or {}    -- ["realm|faction"] = { name = "Bank" }
     if db.autopilot == nil then db.autopilot = false end
+    if db.mode == nil then db.mode = MAIL_LEVEL and "faves" or "all" end
   elseif event == "PLAYER_LOGIN" then
     realm, me, faction = GetRealmName(), UnitName("player"), UnitFactionGroup("player")
     RememberMe()
     CreateMailButtons()
     CreatePanel()
-    if not MAIL_LEVEL then C_Timer.After(5, function() Warn("This Faves version has no Mail level, so there's nothing to mail. Update Faves.") end) end
+    if Mode() == "faves" and not MAIL_LEVEL then
+      C_Timer.After(5, function() Warn("This Faves version has no Mail level, so there's nothing to mail. Update Faves, or /mailall mode all.") end)
+    end
   elseif event == "PLAYER_LEVEL_UP" then
     if realm and db.chars[realm] and db.chars[realm][me] then db.chars[realm][me].level = arg1 end
   elseif event == "MAIL_SHOW" then

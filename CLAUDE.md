@@ -1,6 +1,6 @@
 # MailAll
 
-WoW **Forever** addon (interface 16001, modern `C_Container` APIs). The addon lives in `MailAll/`; `README.md` documents its features. It mails items marked **Mail** in the Faves addon (`C:\Users\Matt\code\Faves`, a required dependency) to a bank character. Sibling of SellAll (`C:\Users\Matt\code\SellAll`), whose style and structure it follows.
+WoW **Forever** addon (interface 16001, modern `C_Container` APIs). The addon lives in `MailAll/`; `README.md` documents its features. It mails items to a bank character: either the ones marked **Mail** in the Faves addon (`C:\Users\Matt\code\Faves`, an optional dependency), or everything that isn't soulbound. It must keep working without Faves: check `KS` before using it. Sibling of SellAll (`C:\Users\Matt\code\SellAll`), whose style and structure it follows.
 
 ## Workflow after every edit (always, without being asked)
 
@@ -12,7 +12,7 @@ WoW **Forever** addon (interface 16001, modern `C_Container` APIs). The addon li
 
 ## Notes
 
-- Which items to send comes from Faves: `Faves.GetLevel(id) == Faves.LEVELS.MAIL`. Never send anything Faves would guard (Confirm/Locked/Always on me).
+- `db.mode`: "faves" sends `Faves.GetLevel(id) == Faves.LEVELS.MAIL`; "all" sends everything unbound except VendorFlip's held items. Neither ever sends anything Faves would guard (Confirm/Locked/Always on me).
 - Alts are only known once each has logged in with MailAll enabled (`MailAllDB.chars[realm][name]`).
 - Faves turns items taken from a player's mail back to Normal on the receiving character, so the bank character doesn't mail them on again.
 - A brand-new addon folder needs a full game restart, not `/reload`.
