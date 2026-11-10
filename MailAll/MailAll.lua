@@ -63,23 +63,52 @@ local function WhatText() return Mode() == "all" and "your unbound items" or "yo
 
 local function Trim(s) return (s or ""):match("^%s*(.-)%s*$") end
 
--- "bob" -> "Bob"; "bob-Some Realm" -> "Bob-Some Realm". Only an ASCII first letter is changed.
+-- WoW Forever characters have a surname ("Bob Smith"), and mail needs the full name. UnitName returns
+-- the surname second (other clients return the realm there), so only trust it when the game says
+-- names have surnames.
+local SURNAMES = (function()
+  if RegionalUniqueNamesEnabled then
+    local ok, on = pcall(RegionalUniqueNamesEnabled)
+    if ok and on then return true end
+  end
+  local consts = type(Constants) == "table" and Constants.CharacterNameSeparatorConsts
+  return type(consts) == "table" and consts.CHARACTERNAME_SURNAME_SEPARATOR ~= nil
+end)()
+
+-- This character's full name ("Bob Smith" on Forever), and its first name.
+local function PlayerNames()
+  local name, second = (UnitNameUnmodified or UnitName)("player")
+  if SURNAMES and type(second) == "string" and second ~= "" and not name:find(second, 1, true) then
+    return name .. " " .. second, name
+  end
+  return name, name
+end
+
+-- Trims, squeezes spaces and capitalizes an ASCII first letter: "bob smith" -> "Bob smith".
+-- Mail recipients aren't case sensitive, so the rest is left as typed.
 local function CleanName(s)
-  s = Trim(s)
+  s = Trim(s):gsub("%s+", " ")
   if s == "" then return nil end
-  local base, rest = s:match("^([^%-]+)(.*)$")
-  if not base then return nil end
-  base = base:sub(1, 1):upper() .. base:sub(2):lower()
-  return base .. rest
+  return s:sub(1, 1):upper() .. s:sub(2)
 end
 
 local function SquashRealm(r) return (r or ""):gsub("[%s%-']", ""):lower() end
 
--- The character record when `name` ("Name" or "Name-Realm") is one of yours, plus its realm key.
+local function IsKnownRealm(r)
+  if SquashRealm(r) == SquashRealm(realm) then return true end
+  if GetNormalizedRealmName and SquashRealm(r) == SquashRealm(GetNormalizedRealmName()) then return true end
+  for known in pairs(db and db.chars or {}) do
+    if SquashRealm(known) == SquashRealm(r) then return true end
+  end
+  return false
+end
+
+-- The character record when `name` ("Name", "Name Surname" or with "-Realm") is one of yours, plus
+-- its realm key and stored name.
 local function FindAlt(name)
   name = CleanName(name)
   if not (name and db) then return nil end
-  local base, other = name:match("^([^%-]+)%-(.+)$")
+  local base, other = name:match("^(.-)%-([^%-]+)$")
   base = base or name
   local key = realm
   if other and SquashRealm(other) ~= SquashRealm(realm) then
@@ -111,17 +140,31 @@ local function AltsHere()
   local list = {}
   for name, rec in pairs(db.chars[realm] or {}) do
     if name ~= me and rec.faction == faction then
-      list[#list + 1] = { name = name, class = rec.class, level = rec.level }
+      -- Saved before MailAll knew about surnames: the name is incomplete until they log in again.
+      local partial = SURNAMES and not rec.full
+      list[#list + 1] = { name = name, class = rec.class, level = rec.level, partial = partial }
     end
   end
   table.sort(list, function(a, b) return a.name < b.name end)
   return list
 end
 
-local function RememberMe()
-  db.chars[realm] = db.chars[realm] or {}
+local function RememberMe(first)
+  local chars = db.chars[realm] or {}
+  db.chars[realm] = chars
+  -- Earlier versions saved characters (and destinations) under their first name only: move them to the
+  -- full name. Two characters with the same first name shared one entry; the first to log in gets it.
+  if first ~= me and chars[first] and not chars[first].full then
+    chars[first] = nil
+    for key, d in pairs(db.dest) do
+      if key:sub(1, #realm + 1) == realm .. "|" and d.name and d.name:lower() == first:lower() then
+        d.name = me
+        Print("Destination updated to the full name %s.", me)
+      end
+    end
+  end
   local _, class = UnitClass("player")
-  db.chars[realm][me] = { faction = faction, class = class, level = UnitLevel("player"), seen = time() }
+  chars[me] = { faction = faction, class = class, level = UnitLevel("player"), seen = time(), full = SURNAMES or nil }
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -139,7 +182,11 @@ local function GuildMates()
   for i = 1, (GetNumGuildMembers() or 0) do
     local full, _, _, level, _, _, _, _, _, _, class = GetGuildRosterInfo(i)
     if full then
+      if i <= 3 then Debug("guild roster name %d: %q", i, full) end
       local name = Ambiguate and Ambiguate(full, "mail") or full
+      -- Some Forever lists give "First-Surname" in the realm's place: turn that into "First Surname".
+      local first, rest = name:match("^([^%s%-]+)%-([^%-]+)$")
+      if SURNAMES and first and not IsKnownRealm(rest) then name = first .. " " .. rest end
       if not IsMe(name) then list[#list + 1] = { name = name, class = class, level = level } end
     end
   end
@@ -403,7 +450,10 @@ local function OpenDestMenu(owner)
   RequestGuildRoster()
   if not (MenuUtil and MenuUtil.CreateContextMenu) then
     -- No menu API on this client: clicking steps through your alts.
-    local alts, cur, pick = AltsHere(), MA:GetDestination(), nil
+    local alts, cur, pick = {}, MA:GetDestination(), nil
+    for _, a in ipairs(AltsHere()) do
+      if not a.partial then alts[#alts + 1] = a end
+    end
     for i, a in ipairs(alts) do
       if cur and a.name == cur then pick = alts[i + 1] end
     end
@@ -416,8 +466,10 @@ local function OpenDestMenu(owner)
     root:CreateTitle(("Your characters (%s, %s)"):format(realm, faction or "?"))
     local alts = AltsHere()
     for _, a in ipairs(alts) do
-      root:CreateRadio(ClassColored(a.name, a.class) .. (a.level and (" (" .. a.level .. ")") or ""),
-        function() return cur == a.name end, function() MA:SetDestination(a.name) end)
+      local label = ClassColored(a.name, a.class) .. (a.level and (" (" .. a.level .. ")") or "")
+      if a.partial then label = label .. " |cff888888- log in once for the surname|r" end
+      local radio = root:CreateRadio(label, function() return cur == a.name end, function() MA:SetDestination(a.name) end)
+      if a.partial and radio.SetEnabled then radio:SetEnabled(false) end
     end
     if #alts == 0 then
       local none = root:CreateButton("|cff888888None yet: log into each alt once|r", function() end)
@@ -662,6 +714,8 @@ function RefreshUI()
     settings.pick:SetText(DestText(dest) .. "   ")
     if dest and IsMe(dest) then
       settings.warning:SetText("This character is the destination, so it never sends (the autopilot stays quiet here).")
+    elseif dest and SURNAMES and FindAlt(dest) and not FindAlt(dest).full then
+      settings.warning:SetText(("%s was saved without a surname, so letters to them won't arrive. Log into them once, or type their full name."):format(dest))
     elseif dest and not FindAlt(dest) then
       settings.warning:SetText(("Warning: %s isn't one of your characters. Items mailed to them are theirs, and you can't take them back."):format(dest))
     elseif #AltsHere() == 0 then
@@ -820,8 +874,11 @@ f:SetScript("OnEvent", function(_, event, arg1)
     if db.autopilot == nil then db.autopilot = false end
     if db.mode == nil then db.mode = MAIL_LEVEL and "faves" or "all" end
   elseif event == "PLAYER_LOGIN" then
-    realm, me, faction = GetRealmName(), UnitName("player"), UnitFactionGroup("player")
-    RememberMe()
+    local first
+    me, first = PlayerNames()
+    realm, faction = GetRealmName(), UnitFactionGroup("player")
+    RememberMe(first)
+    Debug("this character: %q (surnames %s)", me, SURNAMES and "on" or "off")
     CreateMailButtons()
     CreatePanel()
     if Mode() == "faves" and not MAIL_LEVEL then

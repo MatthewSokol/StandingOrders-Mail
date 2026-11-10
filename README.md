@@ -34,6 +34,8 @@ One destination per realm and faction, shared by all your characters there. Pick
 - **Guild member:** any member of your guild (a guild bank character, say).
 - **Type a name:** anyone, including `Name-Realm`.
 
+Forever names have a surname, and mail needs the full name ("Bob Smith"). MailAll stores and sends full names.
+
 When the destination isn't one of your characters, MailAll asks you to confirm, and warns you in the settings window, the button's tooltip and chat every time it sends: items mailed to them are theirs.
 
 The destination character itself never sends (its autopilot stays quiet). Faves turns items taken from your alts' mail back to Normal on the receiving character, so they aren't mailed on again.
