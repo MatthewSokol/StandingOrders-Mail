@@ -1,0 +1,186 @@
+-- Minimal WoW API stubs to load MailAll and drive it (tools/run.js smoke). SCENARIO is set first:
+--   faves     Faves loaded, no Mechanic
+--   nofaves   neither Faves nor Mechanic (players without them)
+--   mechanic  Faves and a MechanicLib stub
+--   fail      Faves; the server rejects the letter (MAIL_FAILED)
+LOG = {}
+local function log(s) LOG[#LOG + 1] = s end
+
+-- Events that exist on Forever (checked against other Forever addons). Registering anything else throws,
+-- like the real client, which stops the rest of the file loading.
+KNOWN_EVENTS = { ADDON_LOADED = true, PLAYER_LOGIN = true, PLAYER_LEVEL_UP = true, MAIL_SHOW = true,
+  MAIL_CLOSED = true, MAIL_FAILED = true, MAIL_SEND_SUCCESS = true, MAIL_SUCCESS = true, BAG_UPDATE_DELAYED = true }
+
+local frames = {}
+local function stub(name)
+  return setmetatable({ __name = name }, { __index = function(t, k)
+    return function(self, ...)
+      local a = { ... }
+      if k == "CreateTexture" or k == "CreateFontString" then return stub(name .. "." .. k) end
+      if k == "GetText" then return rawget(t, "__text") or "" end
+      if k == "SetText" then rawset(t, "__text", a[1]); return end
+      if k == "IsShown" or k == "IsVisible" then return rawget(t, "__shown") or false end
+      if k == "Show" then rawset(t, "__shown", true); local s = rawget(t, "__s_OnShow"); if s then s(t) end return end
+      if k == "Hide" then rawset(t, "__shown", false); local s = rawget(t, "__s_OnHide"); if s then s(t) end return end
+      if k == "SetScript" then rawset(t, "__s_" .. a[1], a[2]); return end
+      if k == "GetScript" then return rawget(t, "__s_" .. a[1]) end
+      if k == "SetChecked" then rawset(t, "__checked", a[1] and true or false); return end
+      if k == "GetChecked" then return rawget(t, "__checked") or false end
+      if k == "SetEnabled" then rawset(t, "__enabled", a[1] and true or false); return end
+      if k == "IsEnabled" then return rawget(t, "__enabled") ~= false end
+      if k == "RegisterEvent" then
+        if not KNOWN_EVENTS[a[1]] then error("Frame:RegisterEvent(): Attempt to register unknown event \"" .. tostring(a[1]) .. "\"", 2) end
+        local ev = rawget(t, "__ev") or {}; ev[a[1]] = true; rawset(t, "__ev", ev); return
+      end
+      return nil
+    end
+  end })
+end
+STUB = stub
+
+function CreateFrame(kind, name, parent, template)
+  local f = stub(name or kind)
+  frames[#frames + 1] = f
+  if name then _G[name] = f end
+  if template == "BasicFrameTemplateWithInset" then rawset(f, "TitleText", stub("TitleText")) end
+  if template == "UICheckButtonTemplate" then rawset(f, "Text", stub("Text")) end
+  return f
+end
+
+function FIRE(event, ...)
+  for _, f in ipairs(frames) do
+    local ev, fn = rawget(f, "__ev"), rawget(f, "__s_OnEvent")
+    if ev and ev[event] and fn then
+      local ok, err = xpcall(fn, debug.traceback, f, event, ...)
+      if not ok then log("ERROR in " .. event .. ": " .. err) end
+    end
+  end
+end
+
+function CALL(label, fn, ...)
+  if type(fn) ~= "function" then log("ERROR " .. label .. ": not a function"); return end
+  local ok, err = xpcall(fn, debug.traceback, ...)
+  log((ok and "ok    " or "ERROR ") .. label .. (ok and "" or (": " .. err)))
+end
+
+function CHECK(label, cond, detail)
+  log((cond and "ok    " or "FAIL  ") .. label .. ((not cond and detail) and (" (" .. tostring(detail) .. ")") or ""))
+end
+
+-- Timers wait in a queue; RUNTIMERS drains it (timers added while draining run too).
+local timers = {}
+C_Timer = { After = function(_, f) timers[#timers + 1] = f end }
+function RUNTIMERS()
+  local n = 0
+  while #timers > 0 and n < 500 do
+    local f = table.remove(timers, 1)
+    n = n + 1
+    local ok, err = xpcall(f, debug.traceback)
+    if not ok then log("ERROR in timer: " .. err) end
+  end
+end
+
+-- Chat and errors are captured so the smoke script can look at them.
+CHAT = {}
+DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) CHAT[#CHAT + 1] = m end }
+UIErrorsFrame = { AddMessage = function(_, m) CHAT[#CHAT + 1] = "UIERROR " .. m end }
+print = function(...) local t = {} for i = 1, select("#", ...) do t[i] = tostring(select(i, ...)) end CHAT[#CHAT + 1] = table.concat(t, " ") end
+function CHAT_HAS(pattern)
+  for _, m in ipairs(CHAT) do if m:find(pattern) then return true end end
+  return false
+end
+
+-- Bags: BAGS[bag][slot] = item info. Mail: attachments, the cursor, sent letters.
+BAGS = { [0] = {} }
+SENT = {}
+local attached, cursor = {}, nil
+C_Container = {
+  GetContainerNumSlots = function(bag) return BAGS[bag] and 20 or 0 end,
+  GetContainerItemInfo = function(bag, slot) return BAGS[bag] and BAGS[bag][slot] end,
+  PickupContainerItem = function(bag, slot) cursor = { bag = bag, slot = slot } end,
+}
+function ClearCursor() cursor = nil end
+function ClickSendMailItemButton(i)
+  if not cursor then return end
+  local info = BAGS[cursor.bag][cursor.slot]
+  if info and not info.isLocked then info.isLocked = true; attached[i] = cursor end
+  cursor = nil
+end
+function GetSendMailItem(i)
+  local a = attached[i]
+  local info = a and BAGS[a.bag][a.slot]
+  if info then return "Item " .. info.itemID, info.itemID, 0, 1, 2 end
+end
+function GetSendMailPrice() local n = 0 for _ in pairs(attached) do n = n + 1 end return 30 * n end
+function ClearSendMail()
+  for _, a in pairs(attached) do local info = BAGS[a.bag][a.slot]; if info then info.isLocked = nil end end
+  attached = {}
+end
+function SendMail(to, subject)
+  local items = {}
+  for _, a in pairs(attached) do items[#items + 1] = BAGS[a.bag][a.slot].itemID end
+  SENT[#SENT + 1] = { to = to, subject = subject, items = items }
+  if SCENARIO == "fail" then
+    C_Timer.After(0, function() FIRE("MAIL_FAILED") end)
+  else
+    for _, a in pairs(attached) do BAGS[a.bag][a.slot] = nil end
+    attached = {}
+    C_Timer.After(0, function() FIRE("MAIL_SEND_SUCCESS"); FIRE("MAIL_SUCCESS") end)
+  end
+end
+function GetMoney() return 100000 end
+ATTACHMENTS_MAX_SEND = 12
+NUM_BAG_SLOTS = 4
+
+-- Character: Forever names have surnames.
+function UnitName(u) if u == "player" then return "Aldren", "Brightwater" end end
+function UnitClass() return "Mage", "MAGE" end
+function UnitLevel() return 60 end
+function UnitFactionGroup() return "Horde", "Horde" end
+function GetRealmName() return "Forever" end
+function RegionalUniqueNamesEnabled() return true end
+function time() return 1000 end
+function GetTime() return 1 end
+function debugprofilestop() return 0 end
+function wipe(t) for k in pairs(t) do t[k] = nil end return t end
+function IsInGuild() return false end
+function GetNumGuildMembers() return 0 end
+function Ambiguate(n) return n end
+tinsert = table.insert
+C_AddOns = { GetAddOnMetadata = function(_, k) if k == "Version" then return "1.0.0" end end }
+RAID_CLASS_COLORS = { MAGE = { colorStr = "ff3fc7eb" } }
+UISpecialFrames = {}
+StaticPopupDialogs = {}
+POPUPS = {}
+function StaticPopup_Show(which, a, b, data) POPUPS[#POPUPS + 1] = { which = which, data = data } end
+GameTooltip = stub("GameTooltip")
+function GameTooltip_Hide() end
+UIParent = stub("UIParent")
+MailFrame = stub("MailFrame")
+SlashCmdList = {}
+
+-- Faves, when the scenario has it (loaded before MailAll, like ## OptionalDeps).
+if SCENARIO ~= "nofaves" then
+  FAVES_LEVELS = {}
+  Faves = {
+    LEVELS = { JUNK = 1, MAIL = 1.5, NORMAL = 2, CONFIRM = 3, LOCK = 4, ONME = 5 },
+    GetLevel = function(id) return FAVES_LEVELS[id] or 2 end,
+  }
+end
+
+-- MechanicLib, when the scenario has it.
+if SCENARIO == "mechanic" then
+  MECH = { registered = {}, logs = {}, Categories = { CORE = "[Core]" } }
+  function MECH:Register(name, caps) self.registered[name] = caps end
+  function MECH:Log(name, msg) self.logs[#self.logs + 1] = msg end
+  function LibStub(name, silent) if name == "MechanicLib-1.0" then return MECH end end
+end
+
+-- Each addon file runs with ("MailAll", the shared addon table), like WoW does.
+NS = {}
+function LOADFILE(src, name)
+  local chunk, err = load(src, "@" .. name)
+  if not chunk then log("ERROR loading " .. name .. ": " .. err); return end
+  local ok, e = xpcall(chunk, debug.traceback, "MailAll", NS)
+  if not ok then log("ERROR running " .. name .. ": " .. e) end
+end

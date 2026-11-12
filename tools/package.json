@@ -1,0 +1,8 @@
+{
+  "name": "mailall-tools",
+  "private": true,
+  "description": "Offline checks for MailAll: Lua specs (same files Mechanic's sandbox.test runs) and a stubbed-WoW smoke test",
+  "dependencies": {
+    "fengari": "0.1.4"
+  }
+}

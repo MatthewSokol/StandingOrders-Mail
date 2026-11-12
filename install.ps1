@@ -12,5 +12,8 @@ if (-not (Test-Path $addons)) {
 
 $dst = Join-Path $addons "MailAll"
 New-Item -ItemType Directory -Force $dst | Out-Null
-Copy-Item -Path (Join-Path $src "*") -Destination $dst -Recurse -Force
+Copy-Item -Path (Join-Path $src "*") -Destination $dst -Recurse -Force -Exclude "Tests"
+# Like the release zip: no offline specs in the game folder.
+$tests = Join-Path $dst "Tests"
+if (Test-Path $tests) { Remove-Item $tests -Recurse -Force }
 Write-Host "Installed MailAll to $dst"

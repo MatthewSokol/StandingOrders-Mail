@@ -4,11 +4,22 @@ WoW **Forever** addon (interface 16001, modern `C_Container` APIs). The addon li
 
 ## Workflow after every edit (always, without being asked)
 
-1. **Check** (there's no Lua interpreter on this machine): at minimum verify blocks and brackets balance with `node tools/check.js MailAll/MailAll.lua`.
-2. **Install:** `powershell -ExecutionPolicy Bypass -File ./install.ps1` installs into `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\MailAll`. Then verify each installed file with `diff --strip-trailing-cr -q`.
+1. **Check:** `node tools/run.js` must end with **GREEN** (Lua balance, the offline specs in `MailAll/Tests`, and smoke scenarios with stubbed WoW API; `cd tools && npm install` once). Add specs for new `Core/` logic and smoke checks for new UI or events (`tools/smoke.lua`, `tools/wowstub.lua`). Only register events listed in `KNOWN_EVENTS`, after checking they exist on Forever.
+2. **Install:** `powershell -ExecutionPolicy Bypass -File ./install.ps1` installs into `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\MailAll` (without `Tests\`). Then verify each installed file with `diff --strip-trailing-cr -q`.
 3. **Commit** on a feature/fix branch (not `main`), push, and open a PR or add to the open one. Update the PR title and description when its scope grows.
 4. **Don't merge** until the user has tested in game and says it's good. Then merge (fast-forward locally, see the global instructions), switch to `main`, pull, and confirm the installed copy matches.
 5. **End every reply that changed the addon with "How to test"**: `/reload`, then concrete in-game steps and what should happen. Mention `/mailall status` and `/mailall debug` where they help.
+
+## Layout (fits Mechanic's pipeline)
+
+- `MailAll/Core/*.lua`: pure logic, no WoW API (names, item selection). Tested offline by `MailAll/Tests/Core/*_spec.lua`, busted style, which both `node tools/run.js specs` and Mechanic's `mech call sandbox.test '{"addon": "MailAll"}'` run.
+- `MailAll/MailAll.lua`: the WoW side (events, sending, settings window, slash commands). `ns.Snapshot()` exposes state for tests.
+- `MailAll/Mechanic.lua`: optional MechanicLib integration (debug buffer, in-game tests). Mechanic is never a dependency: everything is guarded by `LibStub and LibStub("MechanicLib-1.0", true)`.
+- Debug output goes through `Debug()` → `ns.Log` (Mechanic's console) and to chat with `/mailall debug`.
+
+## Release
+
+Follow `docs/RELEASE.md` (the pipeline, the green run, the task list and publishing steps) and `~/.claude/addon-release-lessons.md`. `release.ps1` builds `dist/MailAll-<version>.zip`. `CHANGELOG.md` uses Mechanic's `## [version] - date` / `### Added` format.
 
 ## Notes
 

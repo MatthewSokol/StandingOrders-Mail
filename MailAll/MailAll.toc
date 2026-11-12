@@ -3,11 +3,14 @@
 ## Notes: One-click mailing to your bank character: the items Faves has marked Mail, or everything that isn't soulbound. Autopilot sends when a mailbox opens.
 ## Author: MatthewSokol
 ## Version: 1.0.0
-## OptionalDeps: Faves
+## OptionalDeps: Faves, !Mechanic
 ## SavedVariables: MailAllDB
 ## IconTexture: Interface\Icons\INV_Letter_15
 ## Category: Inventory
 ## X-Website: https://github.com/MatthewSokol/MailAll
 ## X-License: MIT
 
+Core\Names.lua
+Core\Select.lua
 MailAll.lua
+Mechanic.lua

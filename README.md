@@ -47,3 +47,7 @@ Off by default. Turn it on in the settings window or with `/mailall auto on`: wh
 ## Commands
 
 `/mailall` (send), `/mailall config`, `/mailall mode faves|all`, `/mailall to <name>|clear`, `/mailall auto on|off`, `/mailall alts`, `/mailall forget <name>`, `/mailall status`, `/mailall debug`, `/mailall help`.
+
+## For developers
+
+MailAll works with [Mechanic](https://github.com/Falkicon/Mechanic) when it's installed (it's never required): debug lines go to Mechanic's console and its Tests tab runs MailAll's in-game checks. The logic in `MailAll/Core` is covered by offline specs in `MailAll/Tests`: run `node tools/run.js` (after `cd tools && npm install`), or `mech call sandbox.test '{"addon": "MailAll"}'`. Releases follow [docs/RELEASE.md](docs/RELEASE.md).

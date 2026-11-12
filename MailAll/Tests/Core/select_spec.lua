@@ -1,0 +1,66 @@
+-- Offline specs for Core/Select (Mechanic sandbox.test, or `node tools/run.js specs`).
+_G.ns = _G.ns or {}
+require("Core.Select")
+local Select = _G.ns.Select
+
+-- Faves' levels: Junk 1, Mail 1.5, Normal 2, Confirm 3, Locked 4, Always on me 5.
+local LEVELS = { JUNK = 1, MAIL = 1.5, NORMAL = 2, CONFIRM = 3, LOCK = 4, ONME = 5 }
+local item = { itemID = 100 }
+local bound = { itemID = 100, isBound = true }
+
+describe("Select.Mode", function()
+  it("defaults to faves", function()
+    assert.equals("faves", Select.Mode(nil))
+    assert.equals("faves", Select.Mode("bogus"))
+    assert.equals("all", Select.Mode("all"))
+  end)
+end)
+
+describe("Select.Wants, faves mode", function()
+  it("sends Mail items only", function()
+    assert.is_true(Select.Wants("faves", item, LEVELS.MAIL, LEVELS))
+    assert.is_false(Select.Wants("faves", item, LEVELS.NORMAL, LEVELS))
+    assert.is_false(Select.Wants("faves", item, LEVELS.JUNK, LEVELS))
+  end)
+  it("never sends soulbound items", function()
+    assert.is_false(Select.Wants("faves", bound, LEVELS.MAIL, LEVELS))
+  end)
+  it("sends nothing without Faves", function()
+    assert.is_false(Select.Wants("faves", item, nil, nil))
+  end)
+  it("ignores empty slots", function()
+    assert.is_false(Select.Wants("faves", nil, LEVELS.MAIL, LEVELS))
+    assert.is_false(Select.Wants("faves", {}, LEVELS.MAIL, LEVELS))
+  end)
+end)
+
+describe("Select.Wants, all mode", function()
+  it("sends Junk, Mail and Normal items", function()
+    assert.is_true(Select.Wants("all", item, LEVELS.JUNK, LEVELS))
+    assert.is_true(Select.Wants("all", item, LEVELS.MAIL, LEVELS))
+    assert.is_true(Select.Wants("all", item, LEVELS.NORMAL, LEVELS))
+  end)
+  it("never sends what Faves protects", function()
+    assert.is_false(Select.Wants("all", item, LEVELS.CONFIRM, LEVELS))
+    assert.is_false(Select.Wants("all", item, LEVELS.LOCK, LEVELS))
+    assert.is_false(Select.Wants("all", item, LEVELS.ONME, LEVELS))
+  end)
+  it("skips VendorFlip's held items", function()
+    assert.is_false(Select.Wants("all", item, LEVELS.NORMAL, LEVELS, true))
+  end)
+  it("never sends soulbound items", function()
+    assert.is_false(Select.Wants("all", bound, LEVELS.NORMAL, LEVELS))
+  end)
+  it("sends every unbound item without Faves", function()
+    assert.is_true(Select.Wants("all", item, nil, nil))
+  end)
+end)
+
+describe("Select.Letters", function()
+  it("fits 12 items to a letter", function()
+    assert.equals(0, Select.Letters(0))
+    assert.equals(1, Select.Letters(12))
+    assert.equals(2, Select.Letters(13))
+    assert.equals(3, Select.Letters(25, 12))
+  end)
+end)

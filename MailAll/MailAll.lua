@@ -5,9 +5,14 @@
 -- logs in with MailAll is remembered), but can be a guild member or any name, with a warning when it
 -- isn't one of your characters.
 
-local ADDON = ...
+-- Layout (Mechanic's layers): Core/*.lua is pure logic tested offline; this file is the WoW side
+-- (events, sending, UI); Mechanic.lua hooks into the Mechanic dev hub when it's installed.
+
+local ADDON, ns = ...
+local Names, Select = ns.Names, ns.Select
 local MA = {}
 _G.MailAll = MA
+ns.MA = MA
 
 local KS = _G.Faves -- loaded first when installed (## OptionalDeps: Faves)
 local FAVES_URL = "curseforge.com/wow/addons/faves"
@@ -30,8 +35,12 @@ local function Print(msg, ...)
   DEFAULT_CHAT_FRAME:AddMessage("|cff33ff99MailAll|r: " .. msg)
 end
 
+-- Debug lines always go to Mechanic's console when it's installed (ns.Log, see Mechanic.lua), and to
+-- chat when /mailall debug is on.
 local function Debug(msg, ...)
-  if db and db.debug then Print("|cff888888[debug]|r " .. msg, ...) end
+  if select("#", ...) > 0 then msg = msg:format(...) end
+  if ns.Log then ns.Log(msg) end
+  if db and db.debug then Print("|cff888888[debug]|r %s", msg) end
 end
 
 local function Err(msg, ...)
@@ -46,14 +55,12 @@ local function Warn(msg, ...)
 end
 
 local MAIL_LEVEL = KS and KS.LEVELS and KS.LEVELS.MAIL
-local CONFIRM_LEVEL = KS and KS.LEVELS and KS.LEVELS.CONFIRM or 3
 
--- Modes: "faves" sends only Faves Mail items; "all" sends everything that isn't soulbound.
 local MODE_TEXT = {
   faves = "Only items marked Mail in Faves",
   all = "Everything that isn't soulbound",
 }
-local function Mode() return (db and db.mode == "all") and "all" or "faves" end
+local function Mode() return Select.Mode(db and db.mode) end
 
 -- What the current mode sends, for messages ("your Mail items" / "your unbound items").
 local function WhatText() return Mode() == "all" and "your unbound items" or "your Mail items" end
@@ -61,7 +68,7 @@ local function WhatText() return Mode() == "all" and "your unbound items" or "yo
 ---------------------------------------------------------------------------------------------------
 -- Characters: every character that logs in with MailAll is remembered, per realm.
 
-local function Trim(s) return (s or ""):match("^%s*(.-)%s*$") end
+local Trim, CleanName = Names.Trim, Names.Clean
 
 -- WoW Forever characters have a surname ("Bob Smith"), and mail needs the full name. UnitName returns
 -- the surname second (other clients return the realm there), so only trust it when the game says
@@ -78,50 +85,17 @@ end)()
 -- This character's full name ("Bob Smith" on Forever), and its first name.
 local function PlayerNames()
   local name, second = (UnitNameUnmodified or UnitName)("player")
-  if SURNAMES and type(second) == "string" and second ~= "" and not name:find(second, 1, true) then
-    return name .. " " .. second, name
-  end
-  return name, name
+  return Names.Full(name, second, SURNAMES)
 end
-
--- Trims, squeezes spaces and capitalizes an ASCII first letter: "bob smith" -> "Bob smith".
--- Mail recipients aren't case sensitive, so the rest is left as typed.
-local function CleanName(s)
-  s = Trim(s):gsub("%s+", " ")
-  if s == "" then return nil end
-  return s:sub(1, 1):upper() .. s:sub(2)
-end
-
-local function SquashRealm(r) return (r or ""):gsub("[%s%-']", ""):lower() end
 
 local function IsKnownRealm(r)
-  if SquashRealm(r) == SquashRealm(realm) then return true end
-  if GetNormalizedRealmName and SquashRealm(r) == SquashRealm(GetNormalizedRealmName()) then return true end
-  for known in pairs(db and db.chars or {}) do
-    if SquashRealm(known) == SquashRealm(r) then return true end
-  end
-  return false
+  return Names.IsKnownRealm(db and db.chars, realm, r, GetNormalizedRealmName and GetNormalizedRealmName())
 end
 
--- The character record when `name` ("Name", "Name Surname" or with "-Realm") is one of yours, plus
--- its realm key and stored name.
+-- The character record when `name` is one of yours, plus its realm key and stored name.
 local function FindAlt(name)
-  name = CleanName(name)
-  if not (name and db) then return nil end
-  local base, other = name:match("^(.-)%-([^%-]+)$")
-  base = base or name
-  local key = realm
-  if other and SquashRealm(other) ~= SquashRealm(realm) then
-    key = nil
-    for r in pairs(db.chars) do
-      if SquashRealm(r) == SquashRealm(other) then key = r end
-    end
-  end
-  local chars = key and db.chars[key]
-  if not chars then return nil end
-  for n, rec in pairs(chars) do
-    if n:lower() == base:lower() then return rec, key, n end
-  end
+  if not db then return nil end
+  return Names.Find(db.chars, realm, name)
 end
 
 local function IsMe(name)
@@ -152,16 +126,9 @@ end
 local function RememberMe(first)
   local chars = db.chars[realm] or {}
   db.chars[realm] = chars
-  -- Earlier versions saved characters (and destinations) under their first name only: move them to the
-  -- full name. Two characters with the same first name shared one entry; the first to log in gets it.
-  if first ~= me and chars[first] and not chars[first].full then
-    chars[first] = nil
-    for key, d in pairs(db.dest) do
-      if key:sub(1, #realm + 1) == realm .. "|" and d.name and d.name:lower() == first:lower() then
-        d.name = me
-        Print("Destination updated to the full name %s.", me)
-      end
-    end
+  -- Entries saved under the first name only move to the full name (see Names.Migrate).
+  if Names.Migrate(db.chars, db.dest, realm, first, me) > 0 then
+    Print("Destination updated to the full name %s.", me)
   end
   local _, class = UnitClass("player")
   chars[me] = { faction = faction, class = class, level = UnitLevel("player"), seen = time(), full = SURNAMES or nil }
@@ -183,10 +150,7 @@ local function GuildMates()
     local full, _, _, level, _, _, _, _, _, _, class = GetGuildRosterInfo(i)
     if full then
       if i <= 3 then Debug("guild roster name %d: %q", i, full) end
-      local name = Ambiguate and Ambiguate(full, "mail") or full
-      -- Some Forever lists give "First-Surname" in the realm's place: turn that into "First Surname".
-      local first, rest = name:match("^([^%s%-]+)%-([^%-]+)$")
-      if SURNAMES and first and not IsKnownRealm(rest) then name = first .. " " .. rest end
+      local name = Names.FromRoster(Ambiguate and Ambiguate(full, "mail") or full, SURNAMES, IsKnownRealm)
       if not IsMe(name) then list[#list + 1] = { name = name, class = class, level = level } end
     end
   end
@@ -264,13 +228,9 @@ end
 
 local function IsMailItem(info, skip)
   local id = info and info.itemID
-  if not id or info.isBound or (skip and skip[id]) then return false end
-  if Mode() == "all" then
-    -- Everything, except what Faves protects (Confirm, Locked, Always on me) and VendorFlip's holds.
-    if KS and KS.GetLevel(id) >= CONFIRM_LEVEL then return false end
-    return not HeldByVendorFlip(id)
-  end
-  return MAIL_LEVEL ~= nil and KS.GetLevel(id) == MAIL_LEVEL
+  if not id or (skip and skip[id]) then return false end
+  local mode = Mode()
+  return Select.Wants(mode, info, KS and KS.GetLevel(id), KS and KS.LEVELS, mode == "all" and HeldByVendorFlip(id))
 end
 
 local function Collect(skip)
@@ -790,6 +750,18 @@ local function Status()
   print(("  known characters here: %d"):format(#AltsHere()))
   if not KS then print("  Faves: |cffff8040not installed|r (" .. FAVES_URL .. ")")
   elseif not MAIL_LEVEL then print("  |cffff4040Faves has no Mail level: update Faves.|r") end
+end
+
+-- A read-only view of the addon's state, for Mechanic's in-game tests (Mechanic.lua).
+function ns.Snapshot()
+  local dest = db and MA:GetDestination()
+  return {
+    loaded = db ~= nil, realm = realm, me = me, faction = faction, surnames = SURNAMES,
+    dest = dest, destIsAlt = dest and FindAlt(dest) ~= nil or false, destIsMe = dest and IsMe(dest) or false,
+    mode = Mode(), autopilot = db and db.autopilot, mailOpen = mailOpen, sending = run.active,
+    stacks = db and CountMailItems() or 0, alts = db and realm and #AltsHere() or 0,
+    faves = KS ~= nil, mailLevel = MAIL_LEVEL, button = mailButton ~= nil,
+  }
 end
 
 local function ListAlts()
