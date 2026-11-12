@@ -13,7 +13,7 @@ $src = Join-Path $root "MailAll"
 $tag = $null
 if (-not $Version) {
     $ErrorActionPreference = "Continue"
-    $tag = git -C $root describe --tags --exact-match 2>$null
+    $tag = git -C $root describe --tags --exact-match --match "v[0-9]*" 2>$null
     $ErrorActionPreference = "Stop"
     if (-not $tag) { throw "HEAD has no release tag. Tag the release on main first (git tag vX.Y.Z), or pass -Version for a test build." }
     $Version = $tag -replace '^v', ''

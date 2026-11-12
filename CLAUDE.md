@@ -19,7 +19,7 @@ WoW **Forever** addon (interface 16001, modern `C_Container` APIs). The addon li
 
 ## Release
 
-Follow `docs/RELEASE.md` (the pipeline, the green run, the task list and publishing steps) and `~/.claude/addon-release-lessons.md`. `release.ps1` builds `dist/MailAll-<version>.zip` from the release tag (`vX.Y.Z` on HEAD; the .toc says `@project-version@`). Versioning follows the wow-mod-dev skill: no version bumps in PRs, a line under `## [Unreleased]` in CHANGELOG.md, the bump level in the PR. `CHANGELOG.md` uses Mechanic's `## [version] - date` / `### Added` format.
+Follow `docs/RELEASE.md` (the pipeline, the green run, the task list and publishing steps) and `~/.claude/addon-release-lessons.md`. `release.ps1` builds `dist/MailAll-<version>.zip` from the release tag (`vX.Y.Z` on HEAD; the .toc says `@project-version@`). Versions follow the dev-routine skill: each merged change becomes its own candidate version (`candidate/vX.Y.Z`, kept local), and a release pushes one `vX.Y.Z` tag. wow-mod-dev covers the TOC token and deploying. `CHANGELOG.md` uses Mechanic's `## [version] - date` / `### Added` format.
 
 ## Notes
 
