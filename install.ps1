@@ -13,7 +13,15 @@ if (-not (Test-Path $addons)) {
 $dst = Join-Path $addons "MailAll"
 New-Item -ItemType Directory -Force $dst | Out-Null
 Copy-Item -Path (Join-Path $src "*") -Destination $dst -Recurse -Force -Exclude "Tests"
+
+# Fill the .toc's @project-version@ the way the BigWigs packager does from the release tag.
+$version = git -C $PSScriptRoot describe --tags --always --dirty 2>$null
+if (-not $version) { $version = "dev" }
+Get-ChildItem $dst -Filter *.toc | ForEach-Object {
+    $text = [IO.File]::ReadAllText($_.FullName)
+    [IO.File]::WriteAllText($_.FullName, $text.Replace("@project-version@", $version))
+}
 # Like the release zip: no offline specs in the game folder.
 $tests = Join-Path $dst "Tests"
 if (Test-Path $tests) { Remove-Item $tests -Recurse -Force }
-Write-Host "Installed MailAll to $dst"
+Write-Host "Installed MailAll ($version) to $dst"

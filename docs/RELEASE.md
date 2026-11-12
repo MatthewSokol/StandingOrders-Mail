@@ -29,14 +29,14 @@ tools, which need Python 3.10+ (see Mechanic's README to install them).
 
 ## Task list (per release)
 
-- [ ] Version picked; `## Version:` in `MailAll/MailAll.toc` and the `CHANGELOG.md` heading match, with today's date
+- [ ] Version picked from the PRs' bump levels since the last release; `## [Unreleased]` in `CHANGELOG.md` renamed to `## [<version>] - <today>` (the .toc keeps `@project-version@`)
 - [ ] `node tools/run.js` is GREEN
 - [ ] `mech` validate and lint are clean (if installed)
 - [ ] Installed with `install.ps1`, game restarted or `/reload`ed
 - [ ] Mechanic Tests tab: all MailAll tests pass (destination may warn on the bank character)
 - [ ] Manual checklist below done, no errors in Mechanic's Errors tab
-- [ ] `powershell -File ./release.ps1` builds `dist\MailAll-<version>.zip`; it unpacks to one `MailAll\` folder with no `Tests\`
-- [ ] PR merged (fast-forward), tag `v<version>` on `main` pushed
+- [ ] PR merged (fast-forward), lightweight tag `v<version>` on `main` pushed
+- [ ] `powershell -File ./release.ps1` builds `dist\MailAll-<version>.zip` from the tag; it unpacks to one `MailAll\` folder with no `Tests\`, and its .toc shows the version
 - [ ] Uploaded (see "Publishing")
 
 ## Manual checklist (in game)

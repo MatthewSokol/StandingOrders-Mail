@@ -1,9 +1,10 @@
 # Changelog
 
 All notable changes to MailAll. The format is the one Mechanic's `changelog.add` writes: `## [version] - date`,
-then `### Added / Changed / Deprecated / Removed / Fixed / Security`. The date is set when the version is released.
+then `### Added / Changed / Deprecated / Removed / Fixed / Security`. The date is set when the version is released, and the version
+comes from the release tag: changes go under `## [Unreleased]` until then.
 
-## [1.0.0] - Unreleased
+## [Unreleased]
 
 ### Added
 
