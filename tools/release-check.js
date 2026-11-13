@@ -40,7 +40,10 @@ for (const line of (text || "").split(/\r?\n/)) {
   const m = line.match(/^\s*(Problem|Resolved|Override):\s*(.+?)\s+-\s+(.*)$/i);
   if (m) marks[m[1][0].toUpperCase() + m[1].slice(1).toLowerCase()].push({ row: m[2].toLowerCase(), note: m[3] });
 }
-const overridden = (step) => marks.Override.find((o) => o.row === step.toLowerCase());
+// Rows are named by outline id ("2.2.7"); docs/RELEASE.md maps each id to the journal step on its row.
+const rowStep = {};
+for (const m of fs.readFileSync(path.join(__dirname, "..", "docs", "RELEASE.md"), "utf8").matchAll(/^- \[ \] ([\d.]+) ((?:acc|upg|smoke|selftest)-[a-z-]+)/gm)) rowStep[m[1]] = m[2];
+const overridden = (step) => marks.Override.find((o) => o.row === step.toLowerCase() || rowStep[o.row] === step);
 
 // 1. The installed copy, its version, and when it was installed.
 if (!fs.existsSync(installed)) { console.log("MailAll isn't installed in " + installed); process.exit(1); }
