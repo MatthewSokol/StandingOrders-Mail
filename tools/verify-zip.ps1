@@ -1,0 +1,35 @@
+# Checks a release zip before upload (the pipeline's verifyPackage stage): one top-level MailAll\
+# folder, the .toc's version filled in, every file the .toc lists present, and no dev files.
+#   powershell -File tools/verify-zip.ps1 [dist\MailAll-1.2.3.zip]   (default: the newest zip in dist)
+param([string]$Zip)
+$ErrorActionPreference = "Stop"
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+if (-not $Zip) { $Zip = (Get-ChildItem (Join-Path $PSScriptRoot "..\dist") -Filter *.zip | Sort-Object LastWriteTime | Select-Object -Last 1).FullName }
+if (-not $Zip) { throw "No zip in dist\" }
+
+$z = [IO.Compression.ZipFile]::OpenRead($Zip)
+$problems = @()
+try {
+    $names = @($z.Entries | ForEach-Object { $_.FullName })
+    $tops = @($names | ForEach-Object { ($_ -split '/')[0] } | Sort-Object -Unique)
+    if ($tops.Count -ne 1 -or $tops[0] -ne "MailAll") { $problems += "top-level folders: $($tops -join ', ') (want only MailAll)" }
+    if ($names | Where-Object { $_ -match '\\' }) { $problems += "backslashes in entry names" }
+    if ($names | Where-Object { $_ -match '^MailAll/(Tests|tools|docs)/' }) { $problems += "dev files in the zip" }
+
+    $tocEntry = $z.GetEntry("MailAll/MailAll.toc")
+    if (-not $tocEntry) { $problems += "no MailAll/MailAll.toc" } else {
+        $reader = New-Object IO.StreamReader($tocEntry.Open())
+        $toc = $reader.ReadToEnd(); $reader.Dispose()
+        if ($toc -match '@project-version@') { $problems += ".toc version not filled in" }
+        $version = [regex]::Match($toc, '(?m)^## Version:\s*(.+)$').Groups[1].Value.Trim()
+        foreach ($line in ($toc -split "`r?`n")) {
+            $f = $line.Trim()
+            if ($f -and -not $f.StartsWith("#")) {
+                if ($names -notcontains ("MailAll/" + $f.Replace('\', '/'))) { $problems += "listed in .toc but missing: $f" }
+            }
+        }
+    }
+} finally { $z.Dispose() }
+
+if ($problems.Count) { $problems | ForEach-Object { Write-Host "FAIL  $_" }; exit 1 }
+Write-Host "zip ok: $Zip (version $version, $($names.Count) files)"

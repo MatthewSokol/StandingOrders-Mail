@@ -1,0 +1,73 @@
+{
+  "$doc": "dev-routine pipeline. Stages run in the repo root (prep: in a clean checkout of the candidate). Placeholders: {skill} {skills} {root} {version} {out}.",
+  "type": "wow-addon",
+  "mode": "github",
+  "tags": {
+    "candidate": "candidate/v{version}",
+    "pushCandidate": false,
+    "release": "v{version}"
+  },
+  "versionFiles": [],
+  "stages": {
+    "setup": [
+      "cd tools && npm ci"
+    ],
+    "check": [
+      "node tools/run.js check"
+    ],
+    "test": [
+      "node tools/run.js specs",
+      "node tools/run.js smoke"
+    ],
+    "tryout": [
+      "powershell -ExecutionPolicy Bypass -File install.ps1"
+    ],
+    "verify": [
+      "node tools/verify-install.js"
+    ],
+    "changeTests": [
+      "node tools/run.js"
+    ],
+    "package": [
+      "powershell -ExecutionPolicy Bypass -File release.ps1 -Version {version}"
+    ],
+    "verifyPackage": [
+      "powershell -ExecutionPolicy Bypass -File tools/verify-zip.ps1 dist/MailAll-{version}.zip"
+    ]
+  },
+  "artifacts": [
+    "dist/MailAll-*.zip"
+  ],
+  "deploy": [
+    {
+      "title": "Push the release tag",
+      "run": "git push origin {tag}",
+      "mode": "github",
+      "note": "If the CurseForge/Wago packager builds from tags, this is the upload."
+    },
+    {
+      "title": "Upload to CurseForge",
+      "manual": "Project page > Files > Upload File: {artifacts}, release type Release, game versions from the TOC, changelog from {notes}. Skip if the packager builds from the pushed tag."
+    },
+    {
+      "title": "Upload to Wago",
+      "manual": "Same zip and notes on addons.wago.io (skip if the packager handles it)."
+    }
+  ],
+  "intake": [
+    {
+      "name": "GitHub issues and comments",
+      "kind": "github"
+    },
+    {
+      "name": "Backlog",
+      "kind": "backlog"
+    },
+    {
+      "name": "CurseForge comments",
+      "kind": "web",
+      "url": "(add once the CurseForge project exists)",
+      "disabled": true
+    }
+  ]
+}

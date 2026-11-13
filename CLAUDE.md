@@ -4,8 +4,10 @@ WoW **Forever** addon (interface 16001, modern `C_Container` APIs). The addon li
 
 ## Workflow after every edit (always, without being asked)
 
+Pipeline: `.devroutine/pipeline.json`, run with the dev-routine skill (`pipeline.js loop` does steps 1 and 2: check, test, install, verify). wow-mod-dev and dev-routine cover the rest: small stacked PRs (about 100 lines), `CHANGELOG.md` lines under `[Unreleased]`, a candidate version per merged unit of work.
+
 1. **Check:** `node tools/run.js` must end with **GREEN** (Lua balance, the offline specs in `MailAll/Tests`, and smoke scenarios with stubbed WoW API; `cd tools && npm install` once). Add specs for new `Core/` logic and smoke checks for new UI or events (`tools/smoke.lua`, `tools/wowstub.lua`). Only register events listed in `KNOWN_EVENTS`, after checking they exist on Forever.
-2. **Install:** `powershell -ExecutionPolicy Bypass -File ./install.ps1` installs into `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\MailAll` (without `Tests\`). Then verify each installed file with `diff -r --strip-trailing-cr -q -I '^## Version:'` (the install fills in the .toc's version).
+2. **Install:** `powershell -ExecutionPolicy Bypass -File ./install.ps1` installs into `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\MailAll` (without `Tests\`). Then verify with `node tools/verify-install.js` (ignores line endings, the .toc's Version line that the install fills in, and `Tests\`).
 3. **Commit** on a feature/fix branch (not `main`), push, and open a PR or add to the open one. Update the PR title and description when its scope grows.
 4. **Don't merge** until the user has tested in game and says it's good. Then merge (fast-forward locally, see the global instructions), switch to `main`, pull, and confirm the installed copy matches.
 5. **End every reply that changed the addon with "How to test"**: `/reload`, then concrete in-game steps and what should happen. Mention `/mailall status` and `/mailall debug` where they help.
