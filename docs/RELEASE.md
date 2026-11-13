@@ -36,32 +36,39 @@ Copy this into a GitHub issue per release. Every row starts with an outline id (
 - **auto validated:** a check proves the row (the test journal, the gate, a script). Don't tick these yourself: Claude ticks them when the proof passes. If the proof fails or can't run, you can override it with a note (below), and it ships as a known issue.
 - Both tags: rows Claude runs that prove themselves, like the gate. Untagged rows are yours: they need eyes in game.
 
-`wow-env` is `node ~/.claude/skills/wow-mod-dev/scripts/wow-env.js`; the game must be closed for every `wow-env` command.
+Each section collapses (`<details>`): its summary shows the id, title and done count (`7 / 12`), plus open problems if any. Keep finished sections closed and the rest `<details open>`; a section with an open problem, or with the row Claude is waiting on, stays open. `wow-env` is `node ~/.claude/skills/wow-mod-dev/scripts/wow-env.js`; the game must be closed for every `wow-env` command.
 
-```
-Build under test: <commit> (<git describe>)
+Build under test: {commit} ({git describe})
+
 Open problems: 0
 
-1 Stage 1 - automated
+<details open><summary><b>1</b> Stage 1 - automated · 0 / 6</summary>
+
 - [ ] 1.1 Candidate picked (pipeline.js candidates; default the newest); its CHANGELOG entry is right
-- [ ] 1.2 pipeline.js prep <version> passed (clean checkout: check, test, package, verify zip)   [auto executed · after the candidate is picked] [auto validated]
+- [ ] 1.2 pipeline.js prep {version} passed (clean checkout: check, test, package, verify zip)   [auto executed · after the candidate is picked] [auto validated]
 - [ ] 1.3 mech validate and lint clean (if the mech CLI is installed)   [auto executed · after prep] [auto validated]
 - [ ] 1.4 Privacy: no real character, realm, guild or account names in files, history, screenshots   [auto executed · after prep]
 - [ ] 1.5 Terms: nothing in this release crosses the game's terms or the botting line (wow-mod-dev rules 1 and 2)   [auto executed · after prep]
 - [ ] 1.6 ## Interface: matches the current Forever build (/dump (select(4, GetBuildInfo())))
 
-2.1 Stage 2 - smoke (_forever_)
-- [ ] 2.1.1 wow-env snapshot pre-<version>   [auto executed · game closed]
+</details>
+
+<details open><summary><b>2.1</b> Stage 2 - smoke (<code>_forever_</code>) · 0 / 7</summary>
+
+- [ ] 2.1.1 wow-env snapshot pre-{version}   [auto executed · game closed]
 - [ ] 2.1.2 Clean install: wow-env profile clean --addon MailAll; restart; self-test passes   [auto validated]
 - [ ] 2.1.3 Without dev addons: wow-env profile disable !Mechanic Mechanic; /reload; no errors   [auto validated]
 - [ ] 2.1.4 With no other addons: wow-env profile only MailAll !BugGrabber BugSack; /reload; works alone   [auto validated]
 - [ ] 2.1.5 Without Faves: wow-env profile disable Faves; restart; Faves mode greyed out, send warns
-- [ ] 2.1.6 wow-env restore; upgrade: wow-env profile upgrade --addon MailAll --from <last release>; destination kept   [auto validated]
+- [ ] 2.1.6 wow-env restore; upgrade: wow-env profile upgrade --addon MailAll --from {last release}; destination kept   [auto validated]
 - [ ] 2.1.7 wow-env restore   [auto executed · after you say the pass is done]
 
-2.2 Stage 2 - acceptance (_forever_, with Faves)
+</details>
+
+<details open><summary><b>2.2</b> Stage 2 - acceptance (<code>_forever_</code>, with Faves) · 0 / 10</summary>
+
 - [ ] 2.2.1 Mailbox shows Mail All (n) and the gear; the count matches your Mail items
-- [ ] 2.2.2 acc-no-destination: no destination -> Mail All opens the settings window   [auto validated]
+- [ ] 2.2.2 acc-no-destination: no destination → Mail All opens the settings window   [auto validated]
 - [ ] 2.2.3 Dropdown lists your alts on this realm and faction by full name, class colored, with level
 - [ ] 2.2.4 acc-send-faves: Faves mode sends only Mail items, 12 per letter; soulbound and Locked stay   [auto validated]
 - [ ] 2.2.5 acc-send-all: everything mode skips Confirm/Locked/Always on me and VendorFlip holds   [auto validated]
@@ -69,18 +76,22 @@ Open problems: 0
 - [ ] 2.2.7 acc-autopilot: autopilot sends about a second after the mailbox opens; quiet on the bank character   [auto validated]
 - [ ] 2.2.8 acc-letter-failed: a wrong name fails, the items come back, the error says to check the name   [auto validated]
 - [ ] 2.2.9 No step is still flagged as a Problem   [auto validated]
-- [ ] 2.2.10 Gate: node tools/release-check.js --issue <this issue> is GREEN   [auto executed · when the game exits] [auto validated]
+- [ ] 2.2.10 Gate: node tools/release-check.js --issue {this issue} is GREEN   [auto executed · when the game exits] [auto validated]
 
-3 Stage 3 - deploy
-- [ ] 3.1 Release tag v<version> on the candidate's commit on main (pipeline.js released <version>; lightweight)   [auto executed · after the gate is GREEN]
-- [ ] 3.2 release.ps1 builds dist\MailAll-<version>.zip from the tag; tools/verify-zip.ps1 ok   [auto executed · after the tag] [auto validated]
-- [ ] 3.3 wow-env profile zip dist\MailAll-<version>.zip; log in once; self-test passes   [auto validated]
-- [ ] 3.4 Gate on the zip: node tools/release-check.js --zip --steps smoke --issue <this issue> is GREEN   [auto executed · when the game exits] [auto validated]
+</details>
+
+<details open><summary><b>3</b> Stage 3 - deploy · 0 / 8</summary>
+
+- [ ] 3.1 Release tag v{version} on the candidate's commit on main (pipeline.js released {version}; lightweight)   [auto executed · after the gate is GREEN]
+- [ ] 3.2 release.ps1 builds dist\MailAll-{version}.zip from the tag; tools/verify-zip.ps1 ok   [auto executed · after the tag] [auto validated]
+- [ ] 3.3 wow-env profile zip dist\MailAll-{version}.zip; log in once; self-test passes   [auto validated]
+- [ ] 3.4 Gate on the zip: node tools/release-check.js --zip --steps smoke --issue {this issue} is GREEN   [auto executed · when the game exits] [auto validated]
 - [ ] 3.5 wow-env restore   [auto executed · after the zip test]
 - [ ] 3.6 Screenshots current, every name blurred or made up (docs/screenshots)
 - [ ] 3.7 Go-ahead: Claude lists every overridden row and deferred problem with its note; you confirm them as the known issues that ship
-- [ ] 3.8 After your go-ahead: git push origin v<version> (by name, never --tags), then upload (Publishing)
-```
+- [ ] 3.8 After your go-ahead: git push origin v{version} (by name, never --tags), then upload (Publishing)
+
+</details>
 
 When a fix lands: restamp the build, untick stage 1, the smoke rows and every row the fix touches, and
 start again from stage 1. Candidate tags (`candidate/vX.Y.Z`) never leave the machine.
