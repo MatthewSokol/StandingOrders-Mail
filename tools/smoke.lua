@@ -7,6 +7,10 @@ local function bag(slot, id, extra)
   BAGS[0][slot] = info
 end
 local function bagCount() local n = 0 for _ in pairs(BAGS[0]) do n = n + 1 end return n end
+local function journaled(step)
+  for _, e in ipairs(MailAllDB.journal or {}) do if e.step == step and e.ok and e.v == "1.0.0" then return true end end
+  return false
+end
 local function sentItems() local n = 0 for _, l in ipairs(SENT) do n = n + #l.items end return n end
 
 -- Saved data from an earlier version: this character and the bank alt saved by first name only.
@@ -41,6 +45,7 @@ if SCENARIO == "fail" then
   CHECK("fail: error shown", CHAT_HAS("didn't go through"))
   CHECK("fail: items stay in bags", bagCount() == 16, bagCount())
   CHECK("fail: not stuck sending", not MailAll:IsSending())
+  CHECK("journal: acc-letter-failed", journaled("acc-letter-failed"))
   return
 end
 
@@ -50,6 +55,9 @@ if Faves then
   CHECK("faves mode: sent to the full name", SENT[1] and SENT[1].to == "Bank Keeper", SENT[1] and SENT[1].to)
   CHECK("faves mode: Locked, soulbound and Normal items stay", bagCount() == 3, bagCount())
   CHECK("faves mode: summary in chat", CHAT_HAS("Mailed 13 stacks"))
+  CHECK("journal: upg-migrate", journaled("upg-migrate"))
+  CHECK("journal: smoke-selftest", journaled("smoke-selftest"))
+  CHECK("journal: acc-send-faves", journaled("acc-send-faves"))
 
   CALL("/mailall mode all", SLASH, "mode all")
   CALL("/mailall (all mode)", SLASH, "")
@@ -71,6 +79,7 @@ CALL("/mailall (no destination)", SLASH, "mode all")
 CALL("/mailall (no destination)", SLASH, "")
 RUNTIMERS()
 CHECK("no destination: nothing sent", #SENT == before)
+CHECK("journal: acc-no-destination", journaled("acc-no-destination"))
 CHECK("no destination: settings window opens", MailAllSettingsFrame and MailAllSettingsFrame:IsShown())
 
 -- Settings window controls.
@@ -86,6 +95,7 @@ if s then
   CALL("settings: type a name", rawget(s.edit, "__s_OnEnterPressed"))
   CHECK("settings: not-your-character popup", #POPUPS == 1 and POPUPS[1].data == "Random person", POPUPS[1] and POPUPS[1].data)
   CALL("popup: accept", StaticPopupDialogs.MAILALL_NOT_MINE.OnAccept, nil, POPUPS[1] and POPUPS[1].data)
+  CHECK("journal: acc-not-mine-confirmed", journaled("acc-not-mine-confirmed"))
   CHECK("popup: destination set", MailAll:GetDestination() == "Random person")
   CALL("settings: close", s.Hide, s)
 end
@@ -108,6 +118,10 @@ FIRE("MAIL_CLOSED")
 FIRE("MAIL_SHOW")
 RUNTIMERS()
 CHECK("autopilot: sends when the mailbox opens", #SENT == n + 1, #SENT - n)
+CHECK("journal: acc-send-all and acc-autopilot", journaled("acc-send-all") and journaled("acc-autopilot"))
+local names = {}
+for _, e in ipairs(MailAllDB.journal or {}) do if tostring(e.info):find("Aldren") or tostring(e.info):find("Bank Keeper") then names[#names + 1] = e.step end end
+CHECK("journal: no character names stored", #names == 0, table.concat(names, ","))
 FIRE("PLAYER_LEVEL_UP", 61)
 FIRE("BAG_UPDATE_DELAYED")
 FIRE("MAIL_CLOSED")

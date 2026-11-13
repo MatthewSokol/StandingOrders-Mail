@@ -43,6 +43,20 @@ local function Debug(msg, ...)
   if db and db.debug then Print("|cff888888[debug]|r %s", msg) end
 end
 
+-- Test journal (wow-mod-dev): a short log in MailAllDB of self-test results and key events, each with
+-- the build's version and the release-checklist step it proves. tools/release-check.js reads it after
+-- the game exits. Never store names in `info`: counts and results only.
+local JOURNAL_MAX = 200
+local VERSION = ((C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata)(ADDON, "Version") or "?"
+function ns.Journal(step, ok, info)
+  if not db then return end
+  db.journal = db.journal or {}
+  local j = db.journal
+  j[#j + 1] = { t = time(), v = VERSION, step = step, ok = ok and true or false, info = info }
+  while #j > JOURNAL_MAX do table.remove(j, 1) end
+end
+local Journal = ns.Journal
+
 local function Err(msg, ...)
   if select("#", ...) > 0 then msg = msg:format(...) end
   UIErrorsFrame:AddMessage(msg, 1, 0.2, 0.2)
@@ -127,9 +141,10 @@ local function RememberMe(first)
   local chars = db.chars[realm] or {}
   db.chars[realm] = chars
   -- Entries saved under the first name only move to the full name (see Names.Migrate).
-  if Names.Migrate(db.chars, db.dest, realm, first, me) > 0 then
-    Print("Destination updated to the full name %s.", me)
-  end
+  local old = first ~= me and chars[first] and not chars[first].full
+  local dests = Names.Migrate(db.chars, db.dest, realm, first, me)
+  if dests > 0 then Print("Destination updated to the full name %s.", me) end
+  if old then Journal("upg-migrate", chars[first] == nil, dests .. " destination(s) updated") end
   local _, class = UnitClass("player")
   chars[me] = { faction = faction, class = class, level = UnitLevel("player"), seen = time(), full = SURNAMES or nil }
 end
@@ -197,7 +212,10 @@ StaticPopupDialogs.MAILALL_NOT_MINE = {
     "If they are your alt, log into them once with MailAll enabled and they'll be recognized.\n\nMail your items to %s?",
   button1 = "Send to them",
   button2 = CANCEL or "Cancel",
-  OnAccept = function(_, data) StoreDestination(data) end,
+  OnAccept = function(_, data)
+    StoreDestination(data)
+    Journal("acc-not-mine-confirmed", true, "destination set after the warning")
+  end,
   timeout = 0,
   whileDead = true,
   hideOnEscape = true,
@@ -269,6 +287,10 @@ local function Finish(problem)
       run.letters, run.letters == 1 and "" or "s")
   end
   if problem then Err(problem) end
+  if run.sent > 0 then
+    Journal("acc-send-" .. Mode(), not problem, ("%d stacks, %d letters"):format(run.sent, run.letters))
+    if run.auto then Journal("acc-autopilot", not problem, run.sent .. " stacks") end
+  end
   local left = CountMailItems()
   if left > 0 and not problem then Print("%d stack%s left to send.", left, left == 1 and "" or "s") end
   RefreshUI()
@@ -289,6 +311,8 @@ local function OnFailed()
   if not (run.active and run.waiting) then return end
   run.waiting = false
   if ClearSendMail then ClearSendMail() end
+  -- Proves the failure path: the attachments went back (none left on the letter).
+  C_Timer.After(ATTACH_SETTLE, function() Journal("acc-letter-failed", SendSlotsUsed() == 0, "attachments returned") end)
   Finish(("The letter to %s didn't go through. Check the name in /mailall config."):format(run.dest))
 end
 
@@ -359,6 +383,7 @@ function MA:Send(auto)
   local dest = MA:GetDestination()
   if not dest then
     if auto and CountMailItems() == 0 then return end
+    Journal("acc-no-destination", true, "settings opened")
     return MA:ShowSettings("Pick who should get " .. WhatText() .. ", then click Send now.")
   end
   if IsMe(dest) then
@@ -378,7 +403,7 @@ function MA:Send(auto)
   if Mode() == "all" and not KS then Warn("Faves isn't installed, so nothing is protected: every unbound item goes.") end
   if not FindAlt(dest) then Warn("Sending to %s, who isn't one of your characters.", dest) end
   run.active, run.waiting = true, false
-  run.dest, run.sent, run.letters, run.batch, run.skip = dest, 0, 0, 0, {}
+  run.dest, run.sent, run.letters, run.batch, run.skip, run.auto = dest, 0, 0, 0, {}, auto
   RefreshUI()
   SendLetter()
 end
@@ -853,6 +878,12 @@ f:SetScript("OnEvent", function(_, event, arg1)
     Debug("this character: %q (surnames %s)", me, SURNAMES and "on" or "off")
     CreateMailButtons()
     CreatePanel()
+    -- Self-tests into the journal once the UI has settled (the same tests Mechanic's Tests tab runs).
+    C_Timer.After(3, function()
+      local all, passed, total, results = ns.SelfTest.RunAll()
+      for id, r in pairs(results) do Journal("selftest-" .. id, r.passed, r.message) end
+      Journal("smoke-selftest", all, passed .. "/" .. total)
+    end)
     if Mode() == "faves" and not MAIL_LEVEL then
       C_Timer.After(5, function() Warn("This Faves version has no Mail level, so there's nothing to mail. Update Faves, or /mailall mode all.") end)
     end

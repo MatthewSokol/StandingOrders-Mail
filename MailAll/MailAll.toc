@@ -13,4 +13,5 @@
 Core\Names.lua
 Core\Select.lua
 MailAll.lua
+SelfTest.lua
 Mechanic.lua
