@@ -22,40 +22,61 @@ A green run means all of these, on the release commit:
 | Lint | `mech call addon.lint '{"addon": "MailAll"}'` (when installed) | no errors; warnings reviewed |
 | In-game tests | `/reload`, then `/mech tests`, or `mech call addon.output '{"agent_mode": true}'` | loaded, names, mailapi pass; faves and destination pass or warn as expected |
 | In-game errors | Mechanic's Errors tab (or BugSack) after the checklist | no MailAll errors |
-| Manual checklist | below | every box ticked |
+| Test journal and gate | `wow-env watch -- node tools/release-check.js` after a pass | GREEN: every step proven for the installed build, no MailAll errors |
+| Release checklist | below | every box ticked |
 
 `node tools/run.js` runs the first three and prints **GREEN** or **RED**. It's the stand-in for the `mech`
 tools, which need Python 3.10+ (see Mechanic's README to install them).
 
-## Task list (per release)
+## Release checklist
 
-- [ ] Candidate picked (dev-routine `pipeline.js candidates`; default the newest) and release prep passed. Its `## [<version>]` entry is already in `CHANGELOG.md`.
-- [ ] `node tools/run.js` is GREEN
-- [ ] `mech` validate and lint are clean (if installed)
-- [ ] Installed with `install.ps1`, game restarted or `/reload`ed
-- [ ] Mechanic Tests tab: all MailAll tests pass (destination may warn on the bank character)
-- [ ] Manual checklist below done, no errors in Mechanic's Errors tab
-- [ ] Release tag `v<version>` made on the candidate's commit on `main` (`pipeline.js released <version>`, a lightweight tag) and pushed by name (`git push origin v<version>`), after your go-ahead
-- [ ] `powershell -File ./release.ps1` builds `dist\MailAll-<version>.zip` from the tag; it unpacks to one `MailAll\` folder with no `Tests\`, and its .toc shows the version
-- [ ] Uploaded (see "Publishing")
+Copy this into a GitHub issue (or an artifact) per release. Who ticks a row: **[Claude]** runs it,
+**[journal]** / **[gate]** are proven by the test journal or `tools/release-check.js` after the game exits,
+untagged rows need your eyes. `wow-env` is `node ~/.claude/skills/wow-mod-dev/scripts/wow-env.js`
+(the game must be closed for every `wow-env` command).
 
-## Manual checklist (in game)
+```
+Build under test: <commit> (<git describe>)
 
-With Faves:
-- [ ] Mailbox shows **Mail All (n)** and the gear; the count matches your Mail items
-- [ ] No destination: Mail All opens the settings window with the "Pick who should get..." message
+Stage 1 - automated                                                         [Claude]
+- [ ] Candidate picked (pipeline.js candidates; default the newest); its CHANGELOG entry is right
+- [ ] pipeline.js prep <version> passed (clean checkout: check, test, package, verify zip)
+- [ ] mech validate and lint clean (if the mech CLI is installed)
+- [ ] Privacy: no real character, realm, guild or account names in files, history, screenshots
+- [ ] Terms: nothing in this release crosses the game's terms or the botting line (wow-mod-dev rules 1 and 2)
+- [ ] ## Interface: matches the current Forever build (/dump (select(4, GetBuildInfo())))
+
+Stage 2 - smoke (_forever_)
+- [ ] wow-env snapshot pre-<version>                                         [Claude]
+- [ ] Clean install: wow-env profile clean --addon MailAll; restart; self-test passes   [journal]
+- [ ] Without dev addons: wow-env profile disable !Mechanic Mechanic; /reload; no errors   [gate]
+- [ ] Without Faves: wow-env profile disable Faves; restart; Faves mode greyed out, send warns
+- [ ] wow-env restore; upgrade: wow-env profile upgrade --addon MailAll --from <last release>; destination kept   [journal: upg-migrate if names moved]
+- [ ] wow-env restore                                                        [Claude]
+
+Stage 2 - acceptance (_forever_, with Faves)
+- [ ] Mailbox shows Mail All (n) and the gear; the count matches your Mail items
+- [ ] acc-no-destination: no destination -> Mail All opens the settings window      [journal]
 - [ ] Dropdown lists your alts on this realm and faction by full name, class colored, with level
-- [ ] Faves mode sends only Mail items, 12 per letter, to the full name; soulbound and Locked items stay
-- [ ] Everything mode sends all unbound items except Confirm/Locked/Always on me and VendorFlip holds
-- [ ] Typing a name that isn't yours asks for confirmation and shows the orange warning
-- [ ] Autopilot sends about a second after the mailbox opens; quiet on the destination character
-- [ ] A wrong name: the letter fails, items come back, the error says to check the name
+- [ ] acc-send-faves: Faves mode sends only Mail items, 12 per letter; soulbound and Locked stay   [journal]
+- [ ] acc-send-all: everything mode skips Confirm/Locked/Always on me and VendorFlip holds   [journal]
+- [ ] acc-not-mine-confirmed: a name that isn't yours asks first and shows the orange warning   [journal]
+- [ ] acc-autopilot: autopilot sends about a second after the mailbox opens; quiet on the bank character   [journal]
+- [ ] acc-letter-failed: a wrong name fails, the items come back, the error says to check the name   [journal]
+- [ ] Gate: wow-env watch -- node tools/release-check.js is GREEN after you exit   [Claude]
 
-Without Faves (disable it, restart):
-- [ ] Loads with no errors; Faves mode is greyed out; sending warns that nothing is protected
+Stage 3 - deploy
+- [ ] Release tag v<version> on the candidate's commit on main (pipeline.js released <version>; lightweight)   [Claude]
+- [ ] release.ps1 builds distMailAll-<version>.zip from the tag; tools/verify-zip.ps1 ok   [Claude]
+- [ ] wow-env profile zip distMailAll-<version>.zip; log in once; self-test passes   [journal]
+- [ ] Gate on the zip: node tools/release-check.js --zip --steps smoke is GREEN   [Claude]
+- [ ] wow-env restore                                                        [Claude]
+- [ ] Screenshots current, every name blurred or made up (docs/screenshots)
+- [ ] After your go-ahead: git push origin v<version> (by name, never --tags), then upload (Publishing)
+```
 
-Without Mechanic (disable it):
-- [ ] Loads and works the same; no Mechanic errors
+When a fix lands: restamp the build, untick stage 1, the smoke rows and every row the fix touches, and
+start again from stage 1. Candidate tags (`candidate/vX.Y.Z`) never leave the machine.
 
 ## Publishing
 
@@ -64,4 +85,6 @@ CurseForge (manual upload, as for Waterboy Reimagined):
 2. Upload `dist\MailAll-<version>.zip`, release type Release, with the version's `CHANGELOG.md` entry as the notes.
 3. Check the file page: version, game version and dependency are right.
 
-Other sites (WoWInterface, GitHub Releases, Wago) get their steps when you pick them.
+Packager instead of uploads (later, optional): link the repo in CurseForge and keep `.pkgmeta` as it is. Then pushing `vX.Y.Z` is the upload, so check the project's packaging settings before the first push.
+
+After publishing: confirm the version on the file page and in an addon manager. Other sites (WoWInterface, Wago, GitHub Releases) get their steps when you pick them; add `## X-Wago-ID:` / `## X-WoWI-ID:` once those projects exist.

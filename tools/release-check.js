@@ -1,0 +1,76 @@
+// The release gate (wow-mod-dev): run after the game exits, reads what the game saved and says GREEN or
+// RED for the build under test. Start it in the background before a test pass:
+//   node ~/.claude/skills/wow-mod-dev/scripts/wow-env.js watch -- node tools/release-check.js [options]
+// Options:
+//   --steps smoke,acceptance,upgrade   which journal steps must be proven (default: smoke,acceptance)
+//   --zip                              testing the release zip: skip the repo-vs-install comparison
+//   --wow-root <path>                  the WoW folder (default: $WOW_ROOT or the usual install path)
+// Checks: the installed copy matches the repo; the test journal (MailAllDB.journal) proves each step for
+// the installed version, after the install; and BugGrabber has no MailAll errors this session.
+const fs = require("fs"), path = require("path"), os = require("os"), { spawnSync } = require("child_process");
+const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
+const wowRoot = arg("--wow-root", process.env.WOW_ROOT || "C:\\Program Files (x86)\\World of Warcraft");
+const client = path.join(wowRoot, "_forever_");
+const installed = path.join(client, "Interface", "AddOns", "MailAll");
+
+const STEPS = {
+  smoke: ["selftest-loaded", "selftest-names", "selftest-mailapi", "smoke-selftest"],
+  acceptance: ["acc-send-faves", "acc-send-all", "acc-no-destination", "acc-not-mine-confirmed", "acc-autopilot", "acc-letter-failed"],
+  upgrade: ["upg-migrate"],
+};
+const wanted = arg("--steps", "smoke,acceptance").split(",").flatMap((g) => STEPS[g] || [g]);
+let green = true;
+const fail = (msg) => { green = false; console.log("FAIL  " + msg); };
+
+// 1. The installed copy, its version, and when it was installed.
+if (!fs.existsSync(installed)) { console.log("MailAll isn't installed in " + installed); process.exit(1); }
+const version = (fs.readFileSync(path.join(installed, "MailAll.toc"), "utf8").match(/^## Version:\s*(.+)$/m) || [])[1]?.trim();
+const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+const installTime = Math.max(...walk(installed).map((f) => fs.statSync(f).mtimeMs)) / 1000;
+console.log(`Build under test: ${version}, installed ${new Date(installTime * 1000).toISOString().slice(0, 16)}Z`);
+if (!process.argv.includes("--zip")) {
+  const r = spawnSync("node", [path.join(__dirname, "verify-install.js"), "--wow-root", wowRoot], { encoding: "utf8" });
+  if (r.status !== 0) fail("installed copy doesn't match the repo:\n" + r.stdout); else console.log("ok    installed copy matches the repo");
+}
+
+// 2. The journal, from every account's SavedVariables (account names stay masked).
+const { lua, lauxlib, lualib, to_luastring } = require("fengari");
+const entries = [];
+const accounts = path.join(client, "WTF", "Account");
+for (const acct of fs.existsSync(accounts) ? fs.readdirSync(accounts) : []) {
+  const sv = path.join(accounts, acct, "SavedVariables", "MailAll.lua");
+  if (!fs.existsSync(sv)) continue;
+  const L = lauxlib.luaL_newstate(); lualib.luaL_openlibs(L);
+  const src = fs.readFileSync(sv, "utf8") + `
+    local out = {}
+    for _, e in ipairs((MailAllDB or {}).journal or {}) do
+      out[#out + 1] = table.concat({ tostring(e.t), tostring(e.v), tostring(e.step), tostring(e.ok), tostring(e.info) }, "\\t")
+    end
+    __OUT = table.concat(out, "\\n")`;
+  if (lauxlib.luaL_loadstring(L, to_luastring(src)) !== 0 || lua.lua_pcall(L, 0, 0, 0) !== 0) { fail("couldn't read an account's MailAll SavedVariables"); continue; }
+  lua.lua_getglobal(L, to_luastring("__OUT"));
+  for (const line of (lua.lua_tojsstring(L, -1) || "").split("\n").filter(Boolean)) {
+    const [t, v, step, ok, info] = line.split("\t");
+    entries.push({ t: Number(t), v, step, ok: ok === "true", info });
+  }
+}
+const current = entries.filter((e) => e.v === version && e.t >= installTime - 1);
+console.log(`journal: ${current.length} entries for this build (${entries.length} in all)`);
+for (const step of wanted) {
+  const hits = current.filter((e) => e.step === step);
+  const okHit = hits.find((e) => e.ok);
+  if (okHit) console.log(`ok    ${step}  ${okHit.info}`);
+  else if (hits.length) fail(`${step}  failed: ${hits[hits.length - 1].info}`);
+  else fail(`${step}  not proven (nothing in the journal for this build)`);
+}
+
+// 3. Lua errors from MailAll this session (wow-mod-debug's reader, when the skill is installed).
+const reader = path.join(os.homedir(), ".claude", "skills", "wow-mod-debug", "scripts", "read-errors.js");
+if (fs.existsSync(reader)) {
+  const r = spawnSync("node", [reader, "--addon", "MailAll", "--session", "last", "--client", "forever"], { encoding: "utf8" });
+  if (/Nothing for MailAll/.test(r.stdout || "")) console.log("ok    no MailAll errors in BugGrabber this session");
+  else fail("MailAll errors this session:\n" + (r.stdout || r.stderr));
+} else console.log("skip  error check: the wow-mod-debug skill isn't installed");
+
+console.log(green ? "\nGREEN" : "\nRED");
+process.exit(green ? 0 : 1);

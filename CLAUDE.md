@@ -16,12 +16,13 @@ Pipeline: `.devroutine/pipeline.json`, run with the dev-routine skill (`pipeline
 
 - `MailAll/Core/*.lua`: pure logic, no WoW API (names, item selection). Tested offline by `MailAll/Tests/Core/*_spec.lua`, busted style, which both `node tools/run.js specs` and Mechanic's `mech call sandbox.test '{"addon": "MailAll"}'` run.
 - `MailAll/MailAll.lua`: the WoW side (events, sending, settings window, slash commands). `ns.Snapshot()` exposes state for tests.
-- `MailAll/Mechanic.lua`: optional MechanicLib integration (debug buffer, in-game tests). Mechanic is never a dependency: everything is guarded by `LibStub and LibStub("MechanicLib-1.0", true)`.
+- `MailAll/SelfTest.lua`: in-game self-tests, run at login into the test journal (`ns.Journal`, `MailAllDB.journal`: version, step id, ok, counts only, never names) and from Mechanic's Tests tab. New features journal the checklist step they prove; add the step to `tools/release-check.js` and `docs/RELEASE.md`.
+- `MailAll/Mechanic.lua`: optional MechanicLib integration (debug buffer, the self-tests). Mechanic is never a dependency: everything is guarded by `LibStub and LibStub("MechanicLib-1.0", true)`.
 - Debug output goes through `Debug()` → `ns.Log` (Mechanic's console) and to chat with `/mailall debug`.
 
 ## Release
 
-Follow `docs/RELEASE.md` (the pipeline, the green run, the task list and publishing steps) and `~/.claude/addon-release-lessons.md`. `release.ps1` builds `dist/MailAll-<version>.zip` from the release tag (`vX.Y.Z` on HEAD; the .toc says `@project-version@`). Versions follow the dev-routine skill: each merged change becomes its own candidate version (`candidate/vX.Y.Z`, kept local), and a release pushes one `vX.Y.Z` tag. wow-mod-dev covers the TOC token and deploying. `CHANGELOG.md` uses Mechanic's `## [version] - date` / `### Added` format.
+Follow `docs/RELEASE.md` (the pipeline, the green run, the task list and publishing steps) and `~/.claude/addon-release-lessons.md`. The gate is `tools/release-check.js` (run by `wow-env.js watch` after each in-game pass); `tools/verify-zip.ps1` checks the zip. `release.ps1` builds `dist/MailAll-<version>.zip` from the release tag (`vX.Y.Z` on HEAD; the .toc says `@project-version@`). Versions follow the dev-routine skill: each merged change becomes its own candidate version (`candidate/vX.Y.Z`, kept local), and a release pushes one `vX.Y.Z` tag. wow-mod-dev covers the TOC token and deploying. `CHANGELOG.md` uses Mechanic's `## [version] - date` / `### Added` format.
 
 ## Notes
 
