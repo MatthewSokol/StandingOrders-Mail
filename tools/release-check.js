@@ -5,8 +5,11 @@
 //   --steps smoke,acceptance,upgrade   which journal steps must be proven (default: smoke,acceptance)
 //   --zip                              testing the release zip: skip the repo-vs-install comparison
 //   --wow-root <path>                  the WoW folder (default: $WOW_ROOT or the usual install path)
+//   --issue <n>                        the release checklist issue: reads its Problem/Resolved/Override lines
+//   --checklist <file>                 the same, from a local text file (offline, or to test the gate)
 // Checks: the installed copy matches the repo; the test journal (MailAllDB.journal) proves each step for
-// the installed version, after the install; and BugGrabber has no MailAll errors this session.
+// the installed version, after the install (or the user overrode it); BugGrabber has no MailAll errors
+// this session; and the checklist has no open problems (docs/RELEASE.md, "Problems and overrides").
 const fs = require("fs"), path = require("path"), os = require("os"), { spawnSync } = require("child_process");
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
 const wowRoot = arg("--wow-root", process.env.WOW_ROOT || "C:\\Program Files (x86)\\World of Warcraft");
@@ -21,6 +24,23 @@ const STEPS = {
 const wanted = arg("--steps", "smoke,acceptance").split(",").flatMap((g) => STEPS[g] || [g]);
 let green = true;
 const fail = (msg) => { green = false; console.log("FAIL  " + msg); };
+
+// The checklist's lines: "Problem: <row> - <note>", "Resolved: <row> - <how>", "Override: <row> - <note>".
+// A row is named by its id (acc-send-faves) or its first words; matching ignores case.
+function checklistText() {
+  if (arg("--checklist")) return fs.readFileSync(arg("--checklist"), "utf8");
+  if (!arg("--issue")) return null;
+  const r = spawnSync("gh", ["issue", "view", arg("--issue"), "--json", "body,comments", "-q", ".body, .comments[].body"], { encoding: "utf8" });
+  if (r.status !== 0) { fail("couldn't read issue #" + arg("--issue") + ": " + (r.stderr || "").trim()); return ""; }
+  return r.stdout;
+}
+const marks = { Problem: [], Resolved: [], Override: [] };
+const text = checklistText();
+for (const line of (text || "").split(/\r?\n/)) {
+  const m = line.match(/^\s*(Problem|Resolved|Override):\s*(.+?)\s+-\s+(.*)$/i);
+  if (m) marks[m[1][0].toUpperCase() + m[1].slice(1).toLowerCase()].push({ row: m[2].toLowerCase(), note: m[3] });
+}
+const overridden = (step) => marks.Override.find((o) => o.row === step.toLowerCase());
 
 // 1. The installed copy, its version, and when it was installed.
 if (!fs.existsSync(installed)) { console.log("MailAll isn't installed in " + installed); process.exit(1); }
@@ -59,9 +79,23 @@ console.log(`journal: ${current.length} entries for this build (${entries.length
 for (const step of wanted) {
   const hits = current.filter((e) => e.step === step);
   const okHit = hits.find((e) => e.ok);
+  const ov = overridden(step);
   if (okHit) console.log(`ok    ${step}  ${okHit.info}`);
+  else if (ov) console.log(`ok    ${step}  overridden: known issue - ${ov.note}`);
   else if (hits.length) fail(`${step}  failed: ${hits[hits.length - 1].info}`);
   else fail(`${step}  not proven (nothing in the journal for this build)`);
+}
+
+// 2b. Open problems: every Problem needs a matching Resolved (fixed and re-tested, deferred, or step fixed).
+if (text === null) console.log("skip  problems: pass --issue <n> (the release checklist) to check them");
+else {
+  const open = marks.Problem.filter((p) => !marks.Resolved.some((r) => r.row === p.row));
+  if (open.length) for (const p of open) fail(`open problem on "${p.row}": ${p.note}`);
+  else console.log(`ok    no open problems (${marks.Problem.length} raised, all resolved)`);
+  if (marks.Override.length) {
+    console.log("Known issues for the release notes (overrides):");
+    for (const o of marks.Override) console.log(`  - ${o.row}: ${o.note}`);
+  }
 }
 
 // 3. Lua errors from MailAll this session (wow-mod-debug's reader, when the skill is installed).
