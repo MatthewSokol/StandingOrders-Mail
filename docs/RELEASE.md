@@ -78,6 +78,7 @@ Stage 3 - deploy
 - [ ] Gate on the zip: node tools/release-check.js --zip --steps smoke --issue <this issue> is GREEN   [auto executed · when the game exits] [auto validated]
 - [ ] wow-env restore   [auto executed · after the zip test]
 - [ ] Screenshots current, every name blurred or made up (docs/screenshots)
+- [ ] Go-ahead: Claude lists every overridden row and deferred problem with its note; you confirm them as the known issues that ship
 - [ ] After your go-ahead: git push origin v<version> (by name, never --tags), then upload (Publishing)
 ```
 
@@ -94,7 +95,7 @@ Write these as comments on the release issue, one per line, naming the row by it
   - **The row's text was wrong:** Claude fixes the text and you re-check that row.
 
   Claude closes it with `Resolved: <row> - fixed | deferred | step fixed`. The flag clears only when the re-test passes.
-- `Override: <row> - <note>` is only for an auto validated row whose proof failed or can't run, and only you write it. The gate counts that row as passed, lists it, and the note goes into the release notes' known issues.
+- `Override: <row> - <note>` is only for an auto validated row whose proof failed or can't run, and only you write it: Claude never writes or edits an Override line. The gate counts that row as passed, lists it, and the note goes into the release notes' known issues. The gate can't tell who wrote a line, so the go-ahead lists every override and deferred problem for you to confirm, and an override you don't recognize there counts as an open problem.
 
 The gate (`--issue <n>`) needs zero open problems: every `Problem:` line needs a matching `Resolved:` line.
 
