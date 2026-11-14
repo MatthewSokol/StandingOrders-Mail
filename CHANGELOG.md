@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to MailAll. The format is the one Mechanic's `changelog.add` writes: `## [version] - date`,
+All notable changes to Standing Orders: Mail (formerly MailAll). The format is the one Mechanic's `changelog.add` writes: `## [version] - date`,
 then `### Added / Changed / Deprecated / Removed / Fixed / Security`. The date is set when the version is released, and the version
 comes from git tags: changes go under `## [Unreleased]` until they're merged, when they get their own version.
 
@@ -19,4 +19,4 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 ### Changed
 
-- **New name: Standing Orders: Mail**, part of the Standing Orders suite (Faves is now Standing Orders: Quartermaster). The command is `/som`; `/mailall` still works. Your settings are kept.
+- **New name: Standing Orders: Mail**, part of the Standing Orders suite (Faves is now Standing Orders: Quartermaster). The command is `/som`; `/mailall` still works. The addon folder is now `StandingOrders_Mail`: delete the old `MailAll` folder. Your settings move over the first time it loads.

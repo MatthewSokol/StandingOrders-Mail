@@ -1,4 +1,4 @@
-# Releasing MailAll
+# Releasing Standing Orders: Mail
 
 The pipeline (the same for every addon):
 
@@ -16,13 +16,13 @@ A green run means all of these, on the release commit:
 | Check | How | Green when |
 |---|---|---|
 | Lua syntax | `node tools/run.js check` | "all Lua files balance" |
-| Offline specs | `node tools/run.js specs`, or `mech call sandbox.test '{"addon": "MailAll"}'` | 0 failed |
+| Offline specs | `node tools/run.js specs`, or `mech call sandbox.test '{"addon": "StandingOrders_Mail"}'` | 0 failed |
 | Smoke scenarios | `node tools/run.js smoke` (Faves, no Faves, Mechanic, failed letter) | "all scenarios ok" |
-| TOC | `mech call addon.validate '{"addon": "MailAll"}'` (when the `mech` CLI is installed) | no errors |
-| Lint | `mech call addon.lint '{"addon": "MailAll"}'` (when installed) | no errors; warnings reviewed |
+| TOC | `mech call addon.validate '{"addon": "StandingOrders_Mail"}'` (when the `mech` CLI is installed) | no errors |
+| Lint | `mech call addon.lint '{"addon": "StandingOrders_Mail"}'` (when installed) | no errors; warnings reviewed |
 | In-game tests | `/reload`, then `/mech tests`, or `mech call addon.output '{"agent_mode": true}'` | loaded, names, mailapi pass; faves and destination pass or warn as expected |
-| In-game errors | Mechanic's Errors tab (or BugSack) after the checklist | no MailAll errors |
-| Test journal and gate | `wow-env watch -- node tools/release-check.js --issue <n>` after a pass | GREEN: every step proven (or overridden) for the installed build, no MailAll errors, no open problems |
+| In-game errors | Mechanic's Errors tab (or BugSack) after the checklist | no Standing Orders: Mail errors |
+| Test journal and gate | `wow-env watch -- node tools/release-check.js --issue <n>` after a pass | GREEN: every step proven (or overridden) for the installed build, no Standing Orders: Mail errors, no open problems |
 | Release checklist | below | every box ticked |
 
 `node tools/run.js` runs the first three and prints **GREEN** or **RED**. It's the stand-in for the `mech`
@@ -32,7 +32,7 @@ tools, which need Python 3.10+ (see Mechanic's README to install them).
 
 This is the **standing** checklist: it fills as work happens, so you can cut a release when it gets too long (dev-routine, "The next-release checklist"). Copy it into the release's GitHub issue at release time.
 
-- **Unit groups:** each unit of work since the last release gets its own group under acceptance (`2.2.n <title> (#PR)`), added when the unit starts and kept current as its PRs change. It's removed if the unit is dropped, and gets its candidate version in the header once it merges (`2.2.1 MailAll addon (#1) · 1.0.0`).
+- **Unit groups:** each unit of work since the last release gets its own group under acceptance (`2.2.n <title> (#PR)`), added when the unit starts and kept current as its PRs change. It's removed if the unit is dropped, and gets its candidate version in the header once it merges (`2.2.1 Standing Orders: Mail addon (#1) · 1.0.0`).
 - **Standing rows:** setup, smoke, the gate and deploy stay across releases.
 - **After a release ships:** remove the released groups, untick the standing rows, and reset the waiting count.
 
@@ -44,7 +44,7 @@ Every row starts with an outline id (`2.2.1.4`), so you can say "2.2.1.4 is in t
 
 Each section collapses (`<details>`): its summary shows the id, title and done count (`7 / 12`), plus open problems if any. Keep finished sections closed and the rest `<details open>`; a section with an open problem, or with the row Claude is waiting on, stays open. `wow-env` is `node ~/.claude/skills/wow-mod-dev/scripts/wow-env.js`; the game must be closed for every `wow-env` command.
 
-Waiting since the last release (none yet): **5 changes, 16 rows**
+Waiting since the last release (none yet): **5 changes, 17 rows**
 
 Build under test: {commit} ({git describe})
 
@@ -64,18 +64,18 @@ Open problems: 0
 <details open><summary><b>2.1</b> Stage 2 - smoke (<code>_forever_</code>) · 0 / 7</summary>
 
 - [ ] 2.1.1 wow-env snapshot pre-{version}   [auto executed · game closed]
-- [ ] 2.1.2 Clean install: wow-env profile clean --addon MailAll; restart; self-test passes   [auto validated]
+- [ ] 2.1.2 Clean install: wow-env profile clean --addon StandingOrders_Mail; restart; self-test passes   [auto validated]
 - [ ] 2.1.3 Without dev addons: wow-env profile disable !Mechanic Mechanic; /reload; no errors   [auto validated]
-- [ ] 2.1.4 With no other addons: wow-env profile only MailAll !BugGrabber BugSack; /reload; works alone   [auto validated]
+- [ ] 2.1.4 With no other addons: wow-env profile only StandingOrders_Mail !BugGrabber BugSack; /reload; works alone   [auto validated]
 - [ ] 2.1.5 Without Faves: wow-env profile disable Faves; restart; Faves mode greyed out, send warns
-- [ ] 2.1.6 wow-env restore; upgrade: wow-env profile upgrade --addon MailAll --from {last release}; destination kept   [auto validated]
+- [ ] 2.1.6 wow-env restore; upgrade: wow-env profile upgrade --addon StandingOrders_Mail --from {last release}; destination kept   [auto validated]
 - [ ] 2.1.7 wow-env restore   [auto executed · after you say the pass is done]
 
 </details>
 
 <b>2.2</b> Stage 2 - acceptance (<code>_forever_</code>, with Faves): one group per unit of work since the last release.
 
-<details open><summary><b>2.2.1</b> MailAll addon (#1) · 0 / 8</summary>
+<details open><summary><b>2.2.1</b> Standing Orders: Mail addon (#1) · 0 / 8</summary>
 
 - [ ] 2.2.1.1 Mailbox shows Mail All (n) and the gear; the count matches your Mail items
 - [ ] 2.2.1.2 acc-no-destination: no destination → Mail All opens the settings window   [auto validated]
@@ -91,7 +91,7 @@ Open problems: 0
 <details open><summary><b>2.2.2</b> Self-test and test journal (#5) · 0 / 2</summary>
 
 - [ ] 2.2.2.1 smoke-selftest: at login (or /mech tests) loaded, names and mailapi pass; faves and destination pass or warn as expected   [auto validated]
-- [ ] 2.2.2.2 MailAllDB.journal holds version, step, ok and counts only: no character, realm or guild names   [auto executed · when the game exits]
+- [ ] 2.2.2.2 StandingOrdersMailDB.journal holds version, step, ok and counts only: no character, realm or guild names   [auto executed · when the game exits]
 
 </details>
 
@@ -109,12 +109,13 @@ The rest of this unit is proven by the standing rows 1.2, 2.3.2 and 3.2.
 
 </details>
 
-<details open><summary><b>2.2.5</b> New name: Standing Orders: Mail (#9) · 0 / 4</summary>
+<details open><summary><b>2.2.5</b> New name: Standing Orders: Mail (#9) · 0 / 5</summary>
 
 - [ ] 2.2.5.1 AddOn List shows "Standing Orders: Mail"; the tooltip starts "Send to alts"
 - [ ] 2.2.5.2 /som help and /mailall help both list the commands; chat lines start with "Standing Orders: Mail"
 - [ ] 2.2.5.3 Settings window, mailbox tooltips and Esc > Options > AddOns say Standing Orders, not MailAll or Faves
-- [ ] 2.2.5.4 Your destination, mode and autopilot are kept after the update (MailAllDB unchanged)
+- [ ] 2.2.5.4 Settings move over: your destination, mode and autopilot are the same after the update (MailAllDB moves to StandingOrdersMailDB once)
+- [ ] 2.2.5.5 AddOns folder has only StandingOrders_Mail, no old MailAll folder; /dump MailAll == StandingOrdersMail is true (the hub alias)
 
 </details>
 
@@ -128,8 +129,8 @@ The rest of this unit is proven by the standing rows 1.2, 2.3.2 and 3.2.
 <details open><summary><b>3</b> Stage 3 - deploy · 0 / 8</summary>
 
 - [ ] 3.1 Release tag v{version} on the candidate's commit on main (pipeline.js released {version}; lightweight)   [auto executed · after the gate is GREEN]
-- [ ] 3.2 release.ps1 builds dist\MailAll-{version}.zip from the tag; tools/verify-zip.ps1 ok   [auto executed · after the tag] [auto validated]
-- [ ] 3.3 wow-env profile zip dist\MailAll-{version}.zip; log in once; self-test passes   [auto validated]
+- [ ] 3.2 release.ps1 builds dist\StandingOrders_Mail-{version}.zip from the tag; tools/verify-zip.ps1 ok   [auto executed · after the tag] [auto validated]
+- [ ] 3.3 wow-env profile zip dist\StandingOrders_Mail-{version}.zip; log in once; self-test passes   [auto validated]
 - [ ] 3.4 Gate on the zip: node tools/release-check.js --zip --steps smoke --issue {this issue} is GREEN   [auto executed · when the game exits] [auto validated]
 - [ ] 3.5 wow-env restore   [auto executed · after the zip test]
 - [ ] 3.6 Screenshots current, every name blurred or made up (docs/screenshots)
@@ -159,7 +160,7 @@ The gate (`--issue <n>`) needs zero open problems: every `Problem:` line needs a
 
 CurseForge (manual upload, as for Waterboy Reimagined):
 1. Create the project (first release only): category Mail / Inventory, game version WoW Forever (16001), license MIT, Faves as an **optional dependency**. Add `## X-Curse-Project-ID: <id>` to the .toc afterwards (in the next release commit).
-2. Upload `dist\MailAll-<version>.zip`, release type Release, with the version's `CHANGELOG.md` entry as the notes.
+2. Upload `dist\StandingOrders_Mail-<version>.zip`, release type Release, with the version's `CHANGELOG.md` entry as the notes.
 3. Check the file page: version, game version and dependency are right.
 
 Packager instead of uploads (later, optional): link the repo in CurseForge and keep `.pkgmeta` as it is. Then pushing `vX.Y.Z` is the upload, so check the project's packaging settings before the first push.

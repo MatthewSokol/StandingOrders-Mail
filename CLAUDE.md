@@ -1,32 +1,32 @@
-# MailAll
+# Standing Orders: Mail
 
-WoW **Forever** addon (interface 16001, modern `C_Container` APIs). The addon lives in `MailAll/`; `README.md` documents its features. It mails items to a bank character: either the ones marked **Mail** in the Faves addon (`C:\Users\Matt\code\Faves`, an optional dependency), or everything that isn't soulbound. It must keep working without Faves: check `KS` before using it. Sibling of SellAll (`C:\Users\Matt\code\SellAll`), whose style and structure it follows.
+WoW **Forever** addon (interface 16001, modern `C_Container` APIs). The addon lives in `StandingOrders_Mail/`; `README.md` documents its features. It mails items to a bank character: either the ones marked **Mail** in the Faves addon (`C:\Users\Matt\code\Faves`, an optional dependency), or everything that isn't soulbound. It must keep working without Faves: check `KS` before using it. Sibling of SellAll (`C:\Users\Matt\code\SellAll`), whose style and structure it follows.
 
 ## Workflow after every edit (always, without being asked)
 
 Pipeline: `.devroutine/pipeline.json`, run with the dev-routine skill (`pipeline.js loop` does steps 1 and 2: check, test, install, verify). wow-mod-dev and dev-routine cover the rest: small stacked PRs (about 100 lines), `CHANGELOG.md` lines under `[Unreleased]`, a candidate version per merged unit of work.
 
-1. **Check:** `node tools/run.js` must end with **GREEN** (Lua balance, the offline specs in `MailAll/Tests`, and smoke scenarios with stubbed WoW API; `cd tools && npm install` once). Add specs for new `Core/` logic and smoke checks for new UI or events (`tools/smoke.lua`, `tools/wowstub.lua`). Only register events listed in `KNOWN_EVENTS`, after checking they exist on Forever.
-2. **Install:** `powershell -ExecutionPolicy Bypass -File ./install.ps1` installs into `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\MailAll` (without `Tests\`). Then verify with `node tools/verify-install.js` (ignores line endings, the .toc's Version line that the install fills in, and `Tests\`).
+1. **Check:** `node tools/run.js` must end with **GREEN** (Lua balance, the offline specs in `StandingOrders_Mail/Tests`, and smoke scenarios with stubbed WoW API; `cd tools && npm install` once). Add specs for new `Core/` logic and smoke checks for new UI or events (`tools/smoke.lua`, `tools/wowstub.lua`). Only register events listed in `KNOWN_EVENTS`, after checking they exist on Forever.
+2. **Install:** `powershell -ExecutionPolicy Bypass -File ./install.ps1` installs into `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\StandingOrders_Mail` (without `Tests\`). Then verify with `node tools/verify-install.js` (ignores line endings, the .toc's Version line that the install fills in, and `Tests\`).
 3. **Commit** on a feature/fix branch (not `main`), push, and open a PR or add to the open one. Update the PR title and description when its scope grows.
 4. **Don't merge** until the user has tested in game and says it's good. Then merge (fast-forward locally, see the global instructions), switch to `main`, pull, and confirm the installed copy matches.
 5. **End every reply that changed the addon with "How to test"**: `/reload`, then concrete in-game steps and what should happen. Mention `/mailall status` and `/mailall debug` where they help.
 
 ## Layout (fits Mechanic's pipeline)
 
-- `MailAll/Core/*.lua`: pure logic, no WoW API (names, item selection). Tested offline by `MailAll/Tests/Core/*_spec.lua`, busted style, which both `node tools/run.js specs` and Mechanic's `mech call sandbox.test '{"addon": "MailAll"}'` run.
-- `MailAll/MailAll.lua`: the WoW side (events, sending, settings window, slash commands). `ns.Snapshot()` exposes state for tests.
-- `MailAll/SelfTest.lua`: in-game self-tests, run at login into the test journal (`ns.Journal`, `MailAllDB.journal`: version, step id, ok, counts only, never names) and from Mechanic's Tests tab. New features journal the checklist step they prove; add the step to `tools/release-check.js` and `docs/RELEASE.md`.
-- `MailAll/Mechanic.lua`: optional MechanicLib integration (debug buffer, the self-tests). Mechanic is never a dependency: everything is guarded by `LibStub and LibStub("MechanicLib-1.0", true)`.
+- `StandingOrders_Mail/Core/*.lua`: pure logic, no WoW API (names, item selection). Tested offline by `StandingOrders_Mail/Tests/Core/*_spec.lua`, busted style, which both `node tools/run.js specs` and Mechanic's `mech call sandbox.test '{"addon": "StandingOrders_Mail"}'` run.
+- `StandingOrders_Mail/StandingOrders_Mail.lua`: the WoW side (events, sending, settings window, slash commands). `ns.Snapshot()` exposes state for tests.
+- `StandingOrders_Mail/SelfTest.lua`: in-game self-tests, run at login into the test journal (`ns.Journal`, `StandingOrdersMailDB.journal`: version, step id, ok, counts only, never names) and from Mechanic's Tests tab. New features journal the checklist step they prove; add the step to `tools/release-check.js` and `docs/RELEASE.md`.
+- `StandingOrders_Mail/Mechanic.lua`: optional MechanicLib integration (debug buffer, the self-tests). Mechanic is never a dependency: everything is guarded by `LibStub and LibStub("MechanicLib-1.0", true)`.
 - Debug output goes through `Debug()` → `ns.Log` (Mechanic's console) and to chat with `/mailall debug`.
 
 ## Release
 
-Follow `docs/RELEASE.md` (the pipeline, the green run, the task list and publishing steps) and `~/.claude/addon-release-lessons.md`. The gate is `tools/release-check.js` (run by `wow-env.js watch` after each in-game pass); `tools/verify-zip.ps1` checks the zip. `release.ps1` builds `dist/MailAll-<version>.zip` from the release tag (`vX.Y.Z` on HEAD; the .toc says `@project-version@`). Versions follow the dev-routine skill: each merged change becomes its own candidate version (`candidate/vX.Y.Z`, kept local), and a release pushes one `vX.Y.Z` tag. wow-mod-dev covers the TOC token and deploying. `CHANGELOG.md` uses Mechanic's `## [version] - date` / `### Added` format.
+Follow `docs/RELEASE.md` (the pipeline, the green run, the task list and publishing steps) and `~/.claude/addon-release-lessons.md`. The gate is `tools/release-check.js` (run by `wow-env.js watch` after each in-game pass); `tools/verify-zip.ps1` checks the zip. `release.ps1` builds `dist/StandingOrders_Mail-<version>.zip` from the release tag (`vX.Y.Z` on HEAD; the .toc says `@project-version@`). Versions follow the dev-routine skill: each merged change becomes its own candidate version (`candidate/vX.Y.Z`, kept local), and a release pushes one `vX.Y.Z` tag. wow-mod-dev covers the TOC token and deploying. `CHANGELOG.md` uses Mechanic's `## [version] - date` / `### Added` format.
 
 ## Notes
 
 - `db.mode`: "faves" sends `Faves.GetLevel(id) == Faves.LEVELS.MAIL`; "all" sends everything unbound except VendorFlip's held items. Neither ever sends anything Faves would guard (Confirm/Locked/Always on me).
-- Alts are only known once each has logged in with MailAll enabled (`MailAllDB.chars[realm][name]`).
+- Alts are only known once each has logged in with Standing Orders: Mail enabled (`StandingOrdersMailDB.chars[realm][name]`).
 - Faves turns items taken from a player's mail back to Normal on the receiving character, so the bank character doesn't mail them on again.
 - A brand-new addon folder needs a full game restart, not `/reload`.

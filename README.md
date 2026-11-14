@@ -74,4 +74,4 @@ Report bugs and ideas in the CurseForge comments. Standing Orders: Mail is MIT l
 
 ## For developers
 
-MailAll works with [Mechanic](https://github.com/Falkicon/Mechanic) when it's installed (it's never required): debug lines go to Mechanic's console and its Tests tab runs MailAll's in-game checks. The logic in `MailAll/Core` is covered by offline specs in `MailAll/Tests`: run `node tools/run.js` (after `cd tools && npm install`), or `mech call sandbox.test '{"addon": "MailAll"}'`. Releases follow [docs/RELEASE.md](docs/RELEASE.md).
+Standing Orders: Mail works with [Mechanic](https://github.com/Falkicon/Mechanic) when it's installed (it's never required): debug lines go to Mechanic's console and its Tests tab runs StandingOrders_Mail's in-game checks. The logic in `StandingOrders_Mail/Core` is covered by offline specs in `StandingOrders_Mail/Tests`: run `node tools/run.js` (after `cd tools && npm install`), or `mech call sandbox.test '{"addon": "StandingOrders_Mail"}'`. Releases follow [docs/RELEASE.md](docs/RELEASE.md).
