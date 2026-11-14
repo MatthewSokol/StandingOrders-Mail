@@ -1,10 +1,10 @@
-# Listing: MailAll
+# Listing: Standing Orders: Mail
 
 ## Name
-MailAll (Send to Alts)
+Standing Orders: Mail (Send to Alts)
 
 ## Summary
-Sends the items you pick to your bank alt from any mailbox in one click: Faves-marked items or everything unbound, 12 per letter.
+Sends the items you pick to your bank alt from any mailbox in one click: marked items or everything unbound, 12 per letter.
 
 ## Keywords
 primary: send to alts

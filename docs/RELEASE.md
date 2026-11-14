@@ -44,7 +44,7 @@ Every row starts with an outline id (`2.2.1.4`), so you can say "2.2.1.4 is in t
 
 Each section collapses (`<details>`): its summary shows the id, title and done count (`7 / 12`), plus open problems if any. Keep finished sections closed and the rest `<details open>`; a section with an open problem, or with the row Claude is waiting on, stays open. `wow-env` is `node ~/.claude/skills/wow-mod-dev/scripts/wow-env.js`; the game must be closed for every `wow-env` command.
 
-Waiting since the last release (none yet): **4 changes, 12 rows**
+Waiting since the last release (none yet): **5 changes, 16 rows**
 
 Build under test: {commit} ({git describe})
 
@@ -105,7 +105,16 @@ The rest of this unit is proven by the standing rows 1.2, 2.3.2 and 3.2.
 
 <details open><summary><b>2.2.4</b> CurseForge listing name and summary (#7) · 0 / 1</summary>
 
-- [ ] 2.2.4.1 AddOn List shows "MailAll (Send to Alts)"; its tooltip is the one-sentence summary
+- [ ] 2.2.4.1 AddOn List tooltip is the one-sentence summary (the title is 2.2.5.1)
+
+</details>
+
+<details open><summary><b>2.2.5</b> New name: Standing Orders: Mail (#9) · 0 / 4</summary>
+
+- [ ] 2.2.5.1 AddOn List shows "Standing Orders: Mail"; the tooltip starts "Send to alts"
+- [ ] 2.2.5.2 /som help and /mailall help both list the commands; chat lines start with "Standing Orders: Mail"
+- [ ] 2.2.5.3 Settings window, mailbox tooltips and Esc > Options > AddOns say Standing Orders, not MailAll or Faves
+- [ ] 2.2.5.4 Your destination, mode and autopilot are kept after the update (MailAllDB unchanged)
 
 </details>
 

@@ -16,3 +16,7 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 - **Settings pop up** when you try to send with no destination.
 - **Autopilot** (off by default): sends when a mailbox opens.
 - **Mechanic support** for developers: debug lines and in-game tests show in Mechanic when it's installed. Players don't need it.
+
+### Changed
+
+- **New name: Standing Orders: Mail**, part of the Standing Orders suite (Faves is now Standing Orders: Command). The command is `/som`; `/mailall` still works. Your settings are kept.
