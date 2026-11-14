@@ -22,6 +22,7 @@ MailAllDB = {
 FIRE("ADDON_LOADED", "MailAll")
 FIRE("PLAYER_LOGIN")
 CHECK("loaded: slash command", SLASH ~= nil)
+CHECK("loaded: /som first, /mailall kept as an alias", SLASH_MAILALL1 == "/som" and SLASH_MAILALL2 == "/mailall")
 CHECK("loaded: mailbox button", MailAllButton ~= nil)
 CHECK("names: this character saved by full name", MailAllDB.chars.Forever["Aldren Brightwater"] ~= nil)
 CHECK("names: first-name-only entry moved", MailAllDB.chars.Forever.Aldren == nil)

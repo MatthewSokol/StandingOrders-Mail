@@ -1,6 +1,6 @@
 ## Interface: 16001
-## Title: MailAll (Send to Alts)
-## Notes: Sends the items you pick to your bank alt from any mailbox in one click: Faves-marked items or everything unbound, 12 per letter.
+## Title: Standing Orders: Mail
+## Notes: Send to alts: mails the items you pick to your bank alt from any mailbox in one click, 12 per letter. Part of Standing Orders.
 ## Author: MatthewSokol
 ## Version: @project-version@
 ## OptionalDeps: Faves, !Mechanic
