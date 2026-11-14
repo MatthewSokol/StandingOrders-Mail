@@ -1,5 +1,5 @@
 -- Standing Orders: Mail: mails items to one character (your bank alt), 12 to a letter. Two modes: only the items
--- Faves has marked Mail, or everything that isn't soulbound (still skipping what Faves protects).
+-- Quartermaster has marked Mail, or everything that isn't soulbound (still skipping what Quartermaster protects).
 -- A "Mail All" button sits under the mailbox, and the autopilot can send when a mailbox opens.
 -- The destination is kept per realm and faction. It's normally one of your alts (every character that
 -- logs in with Standing Orders: Mail is remembered), but can be a guild member or any name, with a warning when it
@@ -12,11 +12,10 @@ local ADDON, ns = ...
 local Names, Select = ns.Names, ns.Select
 local MA = {}
 _G.StandingOrdersMail = MA
-_G.MailAll = MA -- the old name, for the Standing Orders hub until it looks for StandingOrdersMail
 ns.MA = MA
 
-local KS = _G.Faves -- loaded first when installed (## OptionalDeps: Faves)
-local FAVES_URL = "curseforge.com/wow/addons/standing-orders-quartermaster"
+local QMA = _G.StandingOrdersQuartermaster -- loaded first when installed (## OptionalDeps: Quartermaster)
+local QM_URL = "curseforge.com/wow/addons/standing-orders-quartermaster"
 local NAME, QM = "Standing Orders: Mail", "Standing Orders: Quartermaster"
 local C = C_Container
 local NUM_BAGS = NUM_BAG_SLOTS or 4
@@ -38,7 +37,7 @@ local function Print(msg, ...)
 end
 
 -- Debug lines always go to Mechanic's console when it's installed (ns.Log, see Mechanic.lua), and to
--- chat when /mailall debug is on.
+-- chat when /som debug is on.
 local function Debug(msg, ...)
   if select("#", ...) > 0 then msg = msg:format(...) end
   if ns.Log then ns.Log(msg) end
@@ -70,10 +69,10 @@ local function Warn(msg, ...)
   Print("|cffff8040%s|r", msg)
 end
 
-local MAIL_LEVEL = KS and KS.LEVELS and KS.LEVELS.MAIL
+local MAIL_LEVEL = QMA and QMA.LEVELS and QMA.LEVELS.MAIL
 
 local MODE_TEXT = {
-  faves = "Only items marked Mail in Standing Orders",
+  marked = "Only items marked Mail in Standing Orders",
   all = "Everything that isn't soulbound",
 }
 local function Mode() return Select.Mode(db and db.mode) end
@@ -209,7 +208,7 @@ local function StoreDestination(name)
   RefreshUI()
 end
 
-StaticPopupDialogs.STANDINGORDERSMAIL_NOT_MINE = {
+StaticPopupDialogs.SOM_NOT_MINE = {
   text = "|cffff8040%s isn't one of your characters.|r\n\nItems you send to them become theirs: you can't take them back.\n\n" ..
     "If they are your alt, log into them once with Standing Orders: Mail enabled and they'll be recognized.\n\nMail your items to %s?",
   button1 = "Send to them",
@@ -232,7 +231,7 @@ function MA:SetDestination(name)
   if not name then return end
   if IsMe(name) then return Err("%s is this character. Pick the character that should receive the items.", name) end
   if FindAlt(name) then return StoreDestination(name) end
-  StaticPopup_Show("STANDINGORDERSMAIL_NOT_MINE", name, name, name) -- the last one is passed to OnAccept
+  StaticPopup_Show("SOM_NOT_MINE", name, name, name) -- the last one is passed to OnAccept
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -250,7 +249,7 @@ local function IsMailItem(info, skip)
   local id = info and info.itemID
   if not id or (skip and skip[id]) then return false end
   local mode = Mode()
-  return Select.Wants(mode, info, KS and KS.GetLevel(id), KS and KS.LEVELS, mode == "all" and HeldByVendorFlip(id))
+  return Select.Wants(mode, info, QMA and QMA.GetLevel(id), QMA and QMA.LEVELS, mode == "all" and HeldByVendorFlip(id))
 end
 
 local function Collect(skip)
@@ -372,10 +371,10 @@ end
 
 -- auto: called by the autopilot (quiet when there's nothing to do or this is the bank character).
 function MA:Send(auto)
-  if Mode() == "faves" and not MAIL_LEVEL then
+  if Mode() == "marked" and not MAIL_LEVEL then
     if auto then return end
-    return MA:ShowSettings(KS and "This " .. QM .. " version has no Mail level: update it, or mail everything that isn't soulbound."
-      or (QM .. " isn't installed (" .. FAVES_URL .. "), so nothing is marked Mail. Choose to mail everything that isn't soulbound, or install it."))
+    return MA:ShowSettings(QMA and "This " .. QM .. " version has no Mail level: update it, or mail everything that isn't soulbound."
+      or (QM .. " isn't installed (" .. QM_URL .. "), so nothing is marked Mail. Choose to mail everything that isn't soulbound, or install it."))
   end
   if run.active then return end
   if not mailOpen then
@@ -402,7 +401,7 @@ function MA:Send(auto)
     end
     return
   end
-  if Mode() == "all" and not KS then Warn(QM .. " isn't installed, so nothing is protected: every unbound item goes.") end
+  if Mode() == "all" and not QMA then Warn(QM .. " isn't installed, so nothing is protected: every unbound item goes.") end
   if not FindAlt(dest) then Warn("Sending to %s, who isn't one of your characters.", dest) end
   run.active, run.waiting = true, false
   run.dest, run.sent, run.letters, run.batch, run.skip, run.auto = dest, 0, 0, 0, {}, auto
@@ -413,15 +412,15 @@ end
 function MA:IsSending() return run.active end
 
 function MA:SetMode(mode)
-  if mode ~= "faves" and mode ~= "all" then return end
-  if mode == "faves" and not MAIL_LEVEL then
+  if mode ~= "marked" and mode ~= "all" then return end
+  if mode == "marked" and not MAIL_LEVEL then
     RefreshUI()
-    return Err(KS and ("This " .. QM .. " version has no Mail level. Update it.") or ("Needs " .. QM .. " (" .. FAVES_URL .. ") to mark items Mail."))
+    return Err(QMA and ("This " .. QM .. " version has no Mail level. Update it.") or ("Needs " .. QM .. " (" .. QM_URL .. ") to mark items Mail."))
   end
   db.mode = mode
   if mode == "all" then
     Warn("Now sending everything that isn't soulbound%s.",
-      KS and ", except Standing Orders Confirm, Locked and Always on me items" or (" (" .. QM .. " isn't installed, so nothing is protected)"))
+      QMA and ", except Standing Orders Confirm, Locked and Always on me items" or (" (" .. QM .. " isn't installed, so nothing is protected)"))
   else
     Print("Now sending only items marked Mail in Standing Orders.")
   end
@@ -488,7 +487,7 @@ local function OpenDestMenu(owner)
 end
 
 ---------------------------------------------------------------------------------------------------
--- Settings window (pops up next to the mailbox, or /mailall config)
+-- Settings window (pops up next to the mailbox, or /som config)
 
 local function Label(parent, text, template)
   local fs = parent:CreateFontString(nil, "ARTWORK", template or "GameFontNormal")
@@ -565,7 +564,7 @@ local function CreateSettings()
   whatLabel:SetPoint("TOPLEFT", f.warning, "BOTTOMLEFT", 0, -10)
   f.modes = {}
   local prev = whatLabel
-  for _, mode in ipairs({ "faves", "all" }) do
+  for _, mode in ipairs({ "marked", "all" }) do
     local rb = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
     rb:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", prev == whatLabel and -4 or 0, prev == whatLabel and -2 or 4)
     rb.Text:SetText(MODE_TEXT[mode])
@@ -659,7 +658,7 @@ local function CreateMailButtons()
     local dest = MA:GetDestination()
     if Mode() == "all" then
       GameTooltip:AddLine("Mails everything that isn't soulbound, 12 to a letter.", 1, 1, 1, true)
-      if KS then
+      if QMA then
         GameTooltip:AddLine("Skips Standing Orders Confirm, Locked and Always on me items, and VendorFlip's held items.", 1, 1, 1, true)
       else
         GameTooltip:AddLine(QM .. " isn't installed, so nothing is protected.", 1, 0.5, 0.25, true)
@@ -690,13 +689,13 @@ function RefreshUI()
   if settings and settings:IsShown() then
     settings.destLabel:SetText(("Send to (%s, %s):"):format(realm, faction or "?"))
     for mode, rb in pairs(settings.modes) do rb:SetChecked(Mode() == mode) end
-    settings.modes.faves:SetEnabled(MAIL_LEVEL ~= nil)
+    settings.modes.marked:SetEnabled(MAIL_LEVEL ~= nil)
     if Mode() == "all" then
-      settings.modeNote:SetText(KS and "Skips Standing Orders Confirm, Locked and Always on me items, and VendorFlip's held items. Junk and Mail items go too."
+      settings.modeNote:SetText(QMA and "Skips Standing Orders Confirm, Locked and Always on me items, and VendorFlip's held items. Junk and Mail items go too."
         or ("|cffff8040" .. QM .. " isn't installed, so nothing is protected: every unbound item goes.|r"))
     else
       settings.modeNote:SetText(MAIL_LEVEL and "Mark items Mail with Alt+Click in your bags. Standing Orders marks new unbound BoE greens and blues for you."
-        or ("|cffff8040Needs " .. QM .. " (" .. FAVES_URL .. ").|r"))
+        or ("|cffff8040Needs " .. QM .. " (" .. QM_URL .. ").|r"))
     end
     settings.pick:SetText(DestText(dest) .. "   ")
     if dest and IsMe(dest) then
@@ -756,7 +755,7 @@ local function Help()
   Print("Commands:")
   print("  /som - mail " .. WhatText() .. " to the destination (mailbox must be open)")
   print("  /som config - open the settings")
-  print("  /som mode faves|all - send only items marked Mail, or everything that isn't soulbound (now: " .. Mode() .. ")")
+  print("  /som mode marked|all - send only items marked Mail, or everything that isn't soulbound (now: " .. Mode() .. ")")
   print("  /som to <name> - set the destination for this realm and faction (/som to clear removes it)")
   print("  /som auto on|off - send when a mailbox opens (now: " .. (db.autopilot and "on" or "off") .. ")")
   print("  /som alts - list your characters it knows")
@@ -772,10 +771,10 @@ local function Status()
   print(("  %s (%s): send to %s"):format(realm, faction or "?", DestText(dest)))
   print("  autopilot: " .. (db.autopilot and "on" or "off") .. ", mailbox open: " .. tostring(mailOpen) ..
     ", sending: " .. tostring(run.active))
-  print("  mode: " .. MODE_TEXT[Mode()] .. (Mode() == "all" and (KS and " (skips items Standing Orders protects)" or (" (|cffff8040nothing protected, no " .. QM .. "|r)")) or ""))
+  print("  mode: " .. MODE_TEXT[Mode()] .. (Mode() == "all" and (QMA and " (skips items Standing Orders protects)" or (" (|cffff8040nothing protected, no " .. QM .. "|r)")) or ""))
   print(("  stacks to send: %d"):format(CountMailItems()))
   print(("  known characters here: %d"):format(#AltsHere()))
-  if not KS then print("  " .. QM .. ": |cffff8040not installed|r (" .. FAVES_URL .. ")")
+  if not QMA then print("  " .. QM .. ": |cffff8040not installed|r (" .. QM_URL .. ")")
   elseif not MAIL_LEVEL then print("  |cffff4040" .. QM .. " has no Mail level: update it.|r") end
 end
 
@@ -787,7 +786,7 @@ function ns.Snapshot()
     dest = dest, destIsAlt = dest and FindAlt(dest) ~= nil or false, destIsMe = dest and IsMe(dest) or false,
     mode = Mode(), autopilot = db and db.autopilot, mailOpen = mailOpen, sending = run.active,
     stacks = db and CountMailItems() or 0, alts = db and realm and #AltsHere() or 0,
-    faves = KS ~= nil, mailLevel = MAIL_LEVEL, button = mailButton ~= nil,
+    qm = QMA ~= nil, mailLevel = MAIL_LEVEL, button = mailButton ~= nil,
   }
 end
 
@@ -806,9 +805,8 @@ local function ListAlts()
   end
 end
 
-SLASH_STANDINGORDERSMAIL1 = "/som"
-SLASH_STANDINGORDERSMAIL2 = "/mailall" -- the old command, kept as an alias
-SlashCmdList.STANDINGORDERSMAIL = function(msg)
+SLASH_SOM1 = "/som"
+SlashCmdList.SOM = function(msg)
   local cmd, rest = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = cmd:lower()
   if cmd == "" or cmd == "send" then
@@ -829,9 +827,9 @@ SlashCmdList.STANDINGORDERSMAIL = function(msg)
     RefreshUI()
   elseif cmd == "mode" then
     local v = rest:lower()
-    if v == "faves" or v == "all" then MA:SetMode(v)
+    if v == "marked" or v == "all" then MA:SetMode(v)
     elseif v == "" then Print("Mode: %s.", MODE_TEXT[Mode()])
-    else Err("Use /som mode faves or all.") end
+    else Err("Use /som mode marked or all.") end
   elseif cmd == "alts" then
     ListAlts()
   elseif cmd == "forget" then
@@ -875,7 +873,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
     db.chars = db.chars or {}  -- [realm][name] = { faction, class, level, seen }
     db.dest = db.dest or {}    -- ["realm|faction"] = { name = "Bank" }
     if db.autopilot == nil then db.autopilot = false end
-    if db.mode == nil then db.mode = MAIL_LEVEL and "faves" or "all" end
+    if db.mode == nil then db.mode = MAIL_LEVEL and "marked" or "all" end
   elseif event == "PLAYER_LOGIN" then
     local first
     me, first = PlayerNames()
@@ -890,7 +888,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
       for id, r in pairs(results) do Journal("selftest-" .. id, r.passed, r.message) end
       Journal("smoke-selftest", all, passed .. "/" .. total)
     end)
-    if Mode() == "faves" and not MAIL_LEVEL then
+    if Mode() == "marked" and not MAIL_LEVEL then
       C_Timer.After(5, function() Warn("This %s version has no Mail level, so there's nothing to mail. Update it, or /som mode all.", QM) end)
     end
   elseif event == "PLAYER_LEVEL_UP" then

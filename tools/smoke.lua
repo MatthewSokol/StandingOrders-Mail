@@ -1,6 +1,6 @@
 -- Drives Standing Orders: Mail through login, the mailbox and its commands (node tools/run.js smoke). Runs once per
 -- SCENARIO (see wowstub.lua). Lines starting with ERROR or FAIL turn the run red.
-local SLASH = SlashCmdList.STANDINGORDERSMAIL
+local SLASH = SlashCmdList.SOM
 local function bag(slot, id, extra)
   local info = { itemID = id, hyperlink = "[Item " .. id .. "]", quality = 2 }
   for k, v in pairs(extra or {}) do info[k] = v end
@@ -23,24 +23,23 @@ FIRE("ADDON_LOADED", "StandingOrders_Mail")
 FIRE("PLAYER_LOGIN")
 CHECK("loaded: slash command", SLASH ~= nil)
 CHECK("renamed: settings moved from MailAllDB", StandingOrdersMailDB and StandingOrdersMailDB.dest["Forever|Horde"] and MailAllDB == nil)
-CHECK("renamed: _G.MailAll kept for the hub", MailAll == StandingOrdersMail)
-CHECK("loaded: /som first, /mailall kept as an alias", SLASH_STANDINGORDERSMAIL1 == "/som" and SLASH_STANDINGORDERSMAIL2 == "/mailall")
+CHECK("loaded: /som only, the old command and global are gone", SLASH_SOM1 == "/som" and SLASH_SOM2 == nil and StandingOrdersMail ~= nil and MailAll == nil)
 CHECK("loaded: mailbox button", StandingOrdersMailButton ~= nil)
 CHECK("names: this character saved by full name", StandingOrdersMailDB.chars.Forever["Aldren Brightwater"] ~= nil)
 CHECK("names: first-name-only entry moved", StandingOrdersMailDB.chars.Forever.Aldren == nil)
-CHECK("mode default", StandingOrdersMailDB.mode == (Faves and "faves" or "all"), StandingOrdersMailDB.mode)
+CHECK("mode default", StandingOrdersMailDB.mode == (StandingOrdersQuartermaster and "marked" or "all"), StandingOrdersMailDB.mode)
 
 -- Bags: 13 Mail items, one Locked, one soulbound Mail item, one Normal item.
 for i = 1, 13 do bag(i, 100 + i) end
 bag(14, 200); bag(15, 300, { isBound = true }); bag(16, 400)
-if Faves then
-  for i = 1, 13 do FAVES_LEVELS[100 + i] = Faves.LEVELS.MAIL end
-  FAVES_LEVELS[200] = Faves.LEVELS.LOCK
-  FAVES_LEVELS[300] = Faves.LEVELS.MAIL
+if StandingOrdersQuartermaster then
+  for i = 1, 13 do QM_LEVELS[100 + i] = StandingOrdersQuartermaster.LEVELS.MAIL end
+  QM_LEVELS[200] = StandingOrdersQuartermaster.LEVELS.LOCK
+  QM_LEVELS[300] = StandingOrdersQuartermaster.LEVELS.MAIL
 end
 
 FIRE("MAIL_SHOW")
-CALL("/mailall", SLASH, "")
+CALL("/som", SLASH, "")
 RUNTIMERS()
 
 if SCENARIO == "fail" then
@@ -52,34 +51,34 @@ if SCENARIO == "fail" then
   return
 end
 
-if Faves then
-  CHECK("faves mode: 2 letters for 13 items", #SENT == 2, #SENT)
-  CHECK("faves mode: 13 items sent", sentItems() == 13, sentItems())
-  CHECK("faves mode: sent to the full name", SENT[1] and SENT[1].to == "Bank Keeper", SENT[1] and SENT[1].to)
-  CHECK("faves mode: Locked, soulbound and Normal items stay", bagCount() == 3, bagCount())
-  CHECK("faves mode: summary in chat", CHAT_HAS("Mailed 13 stacks"))
+if StandingOrdersQuartermaster then
+  CHECK("marked mode: 2 letters for 13 items", #SENT == 2, #SENT)
+  CHECK("marked mode: 13 items sent", sentItems() == 13, sentItems())
+  CHECK("marked mode: sent to the full name", SENT[1] and SENT[1].to == "Bank Keeper", SENT[1] and SENT[1].to)
+  CHECK("marked mode: Locked, soulbound and Normal items stay", bagCount() == 3, bagCount())
+  CHECK("marked mode: summary in chat", CHAT_HAS("Mailed 13 stacks"))
   CHECK("journal: upg-migrate", journaled("upg-migrate"))
   CHECK("journal: smoke-selftest", journaled("smoke-selftest"))
-  CHECK("journal: acc-send-faves", journaled("acc-send-faves"))
+  CHECK("journal: acc-send-marked", journaled("acc-send-marked"))
 
-  CALL("/mailall mode all", SLASH, "mode all")
-  CALL("/mailall (all mode)", SLASH, "")
+  CALL("/som mode all", SLASH, "mode all")
+  CALL("/som (all mode)", SLASH, "")
   RUNTIMERS()
   CHECK("all mode: Normal item sent, Locked and soulbound kept", sentItems() == 14 and BAGS[0][16] == nil and BAGS[0][14] ~= nil and BAGS[0][15] ~= nil, sentItems())
 else
-  CHECK("no Faves: 2 letters for 14 unbound items", #SENT == 2, #SENT)
-  CHECK("no Faves: only the soulbound item stays", bagCount() == 1 and BAGS[0][15] ~= nil, bagCount())
-  CHECK("no Faves: warns nothing is protected", CHAT_HAS("nothing is protected"))
-  CALL("/mailall mode faves (refused)", SLASH, "mode faves")
-  CHECK("no Faves: faves mode refused", StandingOrdersMailDB.mode == "all")
+  CHECK("no Quartermaster: 2 letters for 14 unbound items", #SENT == 2, #SENT)
+  CHECK("no Quartermaster: only the soulbound item stays", bagCount() == 1 and BAGS[0][15] ~= nil, bagCount())
+  CHECK("no Quartermaster: warns nothing is protected", CHAT_HAS("nothing is protected"))
+  CALL("/som mode marked (refused)", SLASH, "mode marked")
+  CHECK("no Quartermaster: marked mode refused", StandingOrdersMailDB.mode == "all")
 end
 
 -- No destination: the settings window opens instead of sending.
-CALL("/mailall to clear", SLASH, "to clear")
+CALL("/som to clear", SLASH, "to clear")
 bag(17, 500)
 local before = #SENT
-CALL("/mailall (no destination)", SLASH, "mode all")
-CALL("/mailall (no destination)", SLASH, "")
+CALL("/som (no destination)", SLASH, "mode all")
+CALL("/som (no destination)", SLASH, "")
 RUNTIMERS()
 CHECK("no destination: nothing sent", #SENT == before)
 CHECK("journal: acc-no-destination", journaled("acc-no-destination"))
@@ -97,7 +96,7 @@ if s then
   s.edit:SetText("random person")
   CALL("settings: type a name", rawget(s.edit, "__s_OnEnterPressed"))
   CHECK("settings: not-your-character popup", #POPUPS == 1 and POPUPS[1].data == "Random person", POPUPS[1] and POPUPS[1].data)
-  CALL("popup: accept", StaticPopupDialogs.STANDINGORDERSMAIL_NOT_MINE.OnAccept, nil, POPUPS[1] and POPUPS[1].data)
+  CALL("popup: accept", StaticPopupDialogs.SOM_NOT_MINE.OnAccept, nil, POPUPS[1] and POPUPS[1].data)
   CHECK("journal: acc-not-mine-confirmed", journaled("acc-not-mine-confirmed"))
   CHECK("popup: destination set", StandingOrdersMail:GetDestination() == "Random person")
   CALL("settings: close", s.Hide, s)
@@ -109,7 +108,7 @@ CALL("button right-click", rawget(StandingOrdersMailButton, "__s_OnClick"), Stan
 
 -- Commands.
 for _, c in ipairs({ "help", "status", "alts", "auto on", "auto off", "auto", "mode", "debug", "debug", "to Bank Keeper", "forget Nobody", "config" }) do
-  CALL("/mailall " .. c, SLASH, c)
+  CALL("/som " .. c, SLASH, c)
 end
 CHECK("to: bank alt set back", StandingOrdersMail:GetDestination() == "Bank Keeper")
 

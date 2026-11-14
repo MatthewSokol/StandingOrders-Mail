@@ -74,7 +74,7 @@ function specs() {
 function smoke() {
   const toc = fs.readFileSync(path.join(ADDON, "StandingOrders_Mail.toc"), "utf8").split(/\r?\n/)
     .map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
-  const scenarios = ["faves", "nofaves", "mechanic", "fail"];
+  const scenarios = ["qm", "noqm", "mechanic", "fail"];
   let ok = true;
   for (const sc of scenarios) {
     const v = vm(); const lines = [];

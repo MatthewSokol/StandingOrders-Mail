@@ -18,7 +18,7 @@ const installed = path.join(client, "Interface", "AddOns", "StandingOrders_Mail"
 
 const STEPS = {
   smoke: ["selftest-loaded", "selftest-names", "selftest-mailapi", "smoke-selftest"],
-  acceptance: ["acc-send-faves", "acc-send-all", "acc-no-destination", "acc-not-mine-confirmed", "acc-autopilot", "acc-letter-failed"],
+  acceptance: ["acc-send-marked", "acc-send-all", "acc-no-destination", "acc-not-mine-confirmed", "acc-autopilot", "acc-letter-failed"],
   upgrade: ["upg-migrate"],
 };
 const wanted = arg("--steps", "smoke,acceptance").split(",").flatMap((g) => STEPS[g] || [g]);
@@ -26,7 +26,7 @@ let green = true;
 const fail = (msg) => { green = false; console.log("FAIL  " + msg); };
 
 // The checklist's lines: "Problem: <row> - <note>", "Resolved: <row> - <how>", "Override: <row> - <note>".
-// A row is named by its id (acc-send-faves) or its first words; matching ignores case.
+// A row is named by its id (acc-send-marked) or its first words; matching ignores case.
 function checklistText() {
   if (arg("--checklist")) return fs.readFileSync(arg("--checklist"), "utf8");
   if (!arg("--issue")) return null;

@@ -5,18 +5,18 @@ ns = ns or _G.ns -- Mechanic's sandbox loads this file with require(), which pas
 local Select = {}
 ns.Select = Select
 
--- Modes: "faves" sends only Faves Mail items; "all" sends everything that isn't soulbound.
-Select.MODES = { "faves", "all" }
+-- Modes: "marked" sends only Quartermaster Mail items; "all" sends everything that isn't soulbound.
+Select.MODES = { "marked", "all" }
 
-function Select.Mode(saved) return saved == "all" and "all" or "faves" end
+function Select.Mode(saved) return saved == "all" and "all" or "marked" end
 
 -- Should this item be mailed?
---   mode    "faves" or "all"
+--   mode    "marked" or "all"
 --   item    { itemID = n, isBound = bool }
---   level   the item's Faves level, or nil without Faves
---   levels  Faves.LEVELS ({ MAIL = 1.5, CONFIRM = 3, ... }), or nil without Faves
+--   level   the item's Quartermaster level, or nil without Quartermaster
+--   levels  StandingOrdersQuartermaster.LEVELS ({ MAIL = 1.5, CONFIRM = 3, ... }), or nil without Quartermaster
 --   held    true when VendorFlip is holding the item (to post on the AH or to disenchant)
--- Soulbound items can't be mailed. Nothing Faves protects (Confirm and up) is ever sent.
+-- Soulbound items can't be mailed. Nothing Quartermaster protects (Confirm and up) is ever sent.
 function Select.Wants(mode, item, level, levels, held)
   if not (item and item.itemID) or item.isBound then return false end
   if mode == "all" then

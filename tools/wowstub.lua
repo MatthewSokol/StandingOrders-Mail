@@ -1,8 +1,8 @@
 -- Minimal WoW API stubs to load Standing Orders: Mail and drive it (tools/run.js smoke). SCENARIO is set first:
---   faves     Faves loaded, no Mechanic
---   nofaves   neither Faves nor Mechanic (players without them)
---   mechanic  Faves and a MechanicLib stub
---   fail      Faves; the server rejects the letter (MAIL_FAILED)
+--   qm        Quartermaster loaded, no Mechanic
+--   noqm      neither Quartermaster nor Mechanic (players without them)
+--   mechanic  Quartermaster and a MechanicLib stub
+--   fail      Quartermaster; the server rejects the letter (MAIL_FAILED)
 LOG = {}
 local function log(s) LOG[#LOG + 1] = s end
 
@@ -159,12 +159,12 @@ UIParent = stub("UIParent")
 MailFrame = stub("MailFrame")
 SlashCmdList = {}
 
--- Faves, when the scenario has it (loaded before Standing Orders: Mail, like ## OptionalDeps).
-if SCENARIO ~= "nofaves" then
-  FAVES_LEVELS = {}
-  Faves = {
+-- Quartermaster, when the scenario has it (loaded before Standing Orders: Mail, like ## OptionalDeps).
+if SCENARIO ~= "noqm" then
+  QM_LEVELS = {}
+  StandingOrdersQuartermaster = {
     LEVELS = { JUNK = 1, MAIL = 1.5, NORMAL = 2, CONFIRM = 3, LOCK = 4, ONME = 5 },
-    GetLevel = function(id) return FAVES_LEVELS[id] or 2 end,
+    GetLevel = function(id) return QM_LEVELS[id] or 2 end,
   }
 end
 
