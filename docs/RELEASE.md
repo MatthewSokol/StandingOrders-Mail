@@ -30,13 +30,21 @@ tools, which need Python 3.10+ (see Mechanic's README to install them).
 
 ## Release checklist
 
-Copy this into a GitHub issue per release. Every row starts with an outline id (`2.2.4`), so you can say "2.2.4 is in trouble"; ids only need to hold for the pass under way. Row tags (dev-routine's checklist convention):
+This is the **standing** checklist: it fills as work happens, so you can cut a release when it gets too long (dev-routine, "The next-release checklist"). Copy it into the release's GitHub issue at release time.
+
+- **Unit groups:** each unit of work since the last release gets its own group under acceptance (`2.2.n <title> (#PR)`), added when the unit starts and kept current as its PRs change. It's removed if the unit is dropped, and gets its candidate version in the header once it merges (`2.2.1 MailAll addon (#1) · 1.0.0`).
+- **Standing rows:** setup, smoke, the gate and deploy stay across releases.
+- **After a release ships:** remove the released groups, untick the standing rows, and reset the waiting count.
+
+Every row starts with an outline id (`2.2.1.4`), so you can say "2.2.1.4 is in trouble"; ids only need to hold for the pass under way. Row tags (dev-routine's checklist convention):
 
 - **auto executed · <trigger>:** Claude runs the row, unasked, as soon as the trigger is met, and ticks it when it succeeds.
 - **auto validated:** a check proves the row (the test journal, the gate, a script). Don't tick these yourself: Claude ticks them when the proof passes. If the proof fails or can't run, you can override it with a note (below), and it ships as a known issue.
 - Both tags: rows Claude runs that prove themselves, like the gate. Untagged rows are yours: they need eyes in game.
 
 Each section collapses (`<details>`): its summary shows the id, title and done count (`7 / 12`), plus open problems if any. Keep finished sections closed and the rest `<details open>`; a section with an open problem, or with the row Claude is waiting on, stays open. `wow-env` is `node ~/.claude/skills/wow-mod-dev/scripts/wow-env.js`; the game must be closed for every `wow-env` command.
+
+Waiting since the last release (none yet): **4 changes, 12 rows**
 
 Build under test: {commit} ({git describe})
 
@@ -65,18 +73,46 @@ Open problems: 0
 
 </details>
 
-<details open><summary><b>2.2</b> Stage 2 - acceptance (<code>_forever_</code>, with Faves) · 0 / 10</summary>
+<b>2.2</b> Stage 2 - acceptance (<code>_forever_</code>, with Faves): one group per unit of work since the last release.
 
-- [ ] 2.2.1 Mailbox shows Mail All (n) and the gear; the count matches your Mail items
-- [ ] 2.2.2 acc-no-destination: no destination → Mail All opens the settings window   [auto validated]
-- [ ] 2.2.3 Dropdown lists your alts on this realm and faction by full name, class colored, with level
-- [ ] 2.2.4 acc-send-faves: Faves mode sends only Mail items, 12 per letter; soulbound and Locked stay   [auto validated]
-- [ ] 2.2.5 acc-send-all: everything mode skips Confirm/Locked/Always on me and VendorFlip holds   [auto validated]
-- [ ] 2.2.6 acc-not-mine-confirmed: a name that isn't yours asks first and shows the orange warning   [auto validated]
-- [ ] 2.2.7 acc-autopilot: autopilot sends about a second after the mailbox opens; quiet on the bank character   [auto validated]
-- [ ] 2.2.8 acc-letter-failed: a wrong name fails, the items come back, the error says to check the name   [auto validated]
-- [ ] 2.2.9 No step is still flagged as a Problem   [auto validated]
-- [ ] 2.2.10 Gate: node tools/release-check.js --issue {this issue} is GREEN   [auto executed · when the game exits] [auto validated]
+<details open><summary><b>2.2.1</b> MailAll addon (#1) · 0 / 8</summary>
+
+- [ ] 2.2.1.1 Mailbox shows Mail All (n) and the gear; the count matches your Mail items
+- [ ] 2.2.1.2 acc-no-destination: no destination → Mail All opens the settings window   [auto validated]
+- [ ] 2.2.1.3 Dropdown lists your alts on this realm and faction by full name, class colored, with level
+- [ ] 2.2.1.4 acc-send-faves: Faves mode sends only Mail items, 12 per letter; soulbound and Locked stay   [auto validated]
+- [ ] 2.2.1.5 acc-send-all: everything mode skips Confirm/Locked/Always on me and VendorFlip holds   [auto validated]
+- [ ] 2.2.1.6 acc-not-mine-confirmed: a name that isn't yours asks first and shows the orange warning   [auto validated]
+- [ ] 2.2.1.7 acc-autopilot: autopilot sends about a second after the mailbox opens; quiet on the bank character   [auto validated]
+- [ ] 2.2.1.8 acc-letter-failed: a wrong name fails, the items come back, the error says to check the name   [auto validated]
+
+</details>
+
+<details open><summary><b>2.2.2</b> Self-test and test journal (#5) · 0 / 2</summary>
+
+- [ ] 2.2.2.1 smoke-selftest: at login (or /mech tests) loaded, names and mailapi pass; faves and destination pass or warn as expected   [auto validated]
+- [ ] 2.2.2.2 MailAllDB.journal holds version, step, ok and counts only: no character, realm or guild names   [auto executed · when the game exits]
+
+</details>
+
+<details open><summary><b>2.2.3</b> Version from the tag, pipeline, release gate (#2, #4, #6) · 0 / 1</summary>
+
+- [ ] 2.2.3.1 The installed .toc's Version is the build's git describe, not @project-version@ (verify-install)   [auto executed · after install] [auto validated]
+
+The rest of this unit is proven by the standing rows 1.2, 2.3.2 and 3.2.
+
+</details>
+
+<details open><summary><b>2.2.4</b> CurseForge listing name and summary (#7) · 0 / 1</summary>
+
+- [ ] 2.2.4.1 AddOn List shows "MailAll (Send to Alts)"; its tooltip is the one-sentence summary
+
+</details>
+
+<details open><summary><b>2.3</b> Stage 2 - gate · 0 / 2</summary>
+
+- [ ] 2.3.1 No step is still flagged as a Problem   [auto validated]
+- [ ] 2.3.2 Gate: node tools/release-check.js --issue {this issue} is GREEN   [auto executed · when the game exits] [auto validated]
 
 </details>
 
@@ -98,10 +134,10 @@ start again from stage 1. Candidate tags (`candidate/vX.Y.Z`) never leave the ma
 
 ### Problems and overrides
 
-Write these as comments on the release issue, one per line, naming the row by its outline id (`2.2.4`):
+Write these as comments on the release issue, one per line, naming the row by its outline id (`2.2.1.4`):
 
 - `Problem: <row> - <what went wrong>` flags a row. A problem is a **failed test**. Claude triages every open one when you finish a pass or ask:
-  - **Blocks the release (the default):** Claude adds a **Fix** row under it (`2.2.4.fix`: find the cause with wow-mod-debug, fix it on a branch, restamp the build) and **Re-test** rows for you (`2.2.4.retest`): that row, the smoke rows and every row the fix touched, unticked.
+  - **Blocks the release (the default):** Claude adds a **Fix** row under it (`2.2.1.4.fix`: find the cause with wow-mod-debug, fix it on a branch, restamp the build) and **Re-test** rows for you (`2.2.1.4.retest`): that row, the smoke rows and every row the fix touched, unticked.
   - **Deferred, only on your word:** filed in `BACKLOG.md` or a GitHub issue with your note, and listed as a known issue in the release notes.
   - **The row's text was wrong:** Claude fixes the text and you re-check that row.
 
