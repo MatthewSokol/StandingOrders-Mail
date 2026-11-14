@@ -15,8 +15,8 @@ _G.MailAll = MA
 ns.MA = MA
 
 local KS = _G.Faves -- loaded first when installed (## OptionalDeps: Faves)
-local FAVES_URL = "curseforge.com/wow/addons/standing-orders-command"
-local NAME, CMD = "Standing Orders: Mail", "Standing Orders: Command"
+local FAVES_URL = "curseforge.com/wow/addons/standing-orders-tags"
+local NAME, TAGS = "Standing Orders: Mail", "Standing Orders: Tags"
 local C = C_Container
 local NUM_BAGS = NUM_BAG_SLOTS or 4
 local ATTACH_MAX = ATTACHMENTS_MAX_SEND or 12
@@ -373,8 +373,8 @@ end
 function MA:Send(auto)
   if Mode() == "faves" and not MAIL_LEVEL then
     if auto then return end
-    return MA:ShowSettings(KS and "This " .. CMD .. " version has no Mail level: update it, or mail everything that isn't soulbound."
-      or (CMD .. " isn't installed (" .. FAVES_URL .. "), so nothing is marked Mail. Choose to mail everything that isn't soulbound, or install it."))
+    return MA:ShowSettings(KS and "This " .. TAGS .. " version has no Mail level: update it, or mail everything that isn't soulbound."
+      or (TAGS .. " isn't installed (" .. FAVES_URL .. "), so nothing is marked Mail. Choose to mail everything that isn't soulbound, or install it."))
   end
   if run.active then return end
   if not mailOpen then
@@ -401,7 +401,7 @@ function MA:Send(auto)
     end
     return
   end
-  if Mode() == "all" and not KS then Warn(CMD .. " isn't installed, so nothing is protected: every unbound item goes.") end
+  if Mode() == "all" and not KS then Warn(TAGS .. " isn't installed, so nothing is protected: every unbound item goes.") end
   if not FindAlt(dest) then Warn("Sending to %s, who isn't one of your characters.", dest) end
   run.active, run.waiting = true, false
   run.dest, run.sent, run.letters, run.batch, run.skip, run.auto = dest, 0, 0, 0, {}, auto
@@ -415,12 +415,12 @@ function MA:SetMode(mode)
   if mode ~= "faves" and mode ~= "all" then return end
   if mode == "faves" and not MAIL_LEVEL then
     RefreshUI()
-    return Err(KS and ("This " .. CMD .. " version has no Mail level. Update it.") or ("Needs " .. CMD .. " (" .. FAVES_URL .. ") to mark items Mail."))
+    return Err(KS and ("This " .. TAGS .. " version has no Mail level. Update it.") or ("Needs " .. TAGS .. " (" .. FAVES_URL .. ") to mark items Mail."))
   end
   db.mode = mode
   if mode == "all" then
     Warn("Now sending everything that isn't soulbound%s.",
-      KS and ", except Standing Orders Confirm, Locked and Always on me items" or (" (" .. CMD .. " isn't installed, so nothing is protected)"))
+      KS and ", except Standing Orders Confirm, Locked and Always on me items" or (" (" .. TAGS .. " isn't installed, so nothing is protected)"))
   else
     Print("Now sending only items marked Mail in Standing Orders.")
   end
@@ -661,7 +661,7 @@ local function CreateMailButtons()
       if KS then
         GameTooltip:AddLine("Skips Standing Orders Confirm, Locked and Always on me items, and VendorFlip's held items.", 1, 1, 1, true)
       else
-        GameTooltip:AddLine(CMD .. " isn't installed, so nothing is protected.", 1, 0.5, 0.25, true)
+        GameTooltip:AddLine(TAGS .. " isn't installed, so nothing is protected.", 1, 0.5, 0.25, true)
       end
     else
       GameTooltip:AddLine("Mails every item marked Mail in Standing Orders, 12 to a letter.", 1, 1, 1, true)
@@ -692,10 +692,10 @@ function RefreshUI()
     settings.modes.faves:SetEnabled(MAIL_LEVEL ~= nil)
     if Mode() == "all" then
       settings.modeNote:SetText(KS and "Skips Standing Orders Confirm, Locked and Always on me items, and VendorFlip's held items. Junk and Mail items go too."
-        or ("|cffff8040" .. CMD .. " isn't installed, so nothing is protected: every unbound item goes.|r"))
+        or ("|cffff8040" .. TAGS .. " isn't installed, so nothing is protected: every unbound item goes.|r"))
     else
       settings.modeNote:SetText(MAIL_LEVEL and "Mark items Mail with Alt+Click in your bags. Standing Orders marks new unbound BoE greens and blues for you."
-        or ("|cffff8040Needs " .. CMD .. " (" .. FAVES_URL .. ").|r"))
+        or ("|cffff8040Needs " .. TAGS .. " (" .. FAVES_URL .. ").|r"))
     end
     settings.pick:SetText(DestText(dest) .. "   ")
     if dest and IsMe(dest) then
@@ -762,7 +762,7 @@ local function Help()
   print("  /som forget <name> - remove a deleted character from the list")
   print("  /som status - show settings")
   print("  /som debug - toggle debug messages")
-  print("  Mark items Mail in " .. CMD .. ": Alt+Click in your bags, or /soc mail <item>.")
+  print("  Mark items Mail in " .. TAGS .. ": Alt+Click in your bags, or /sot mail <item>.")
 end
 
 local function Status()
@@ -771,11 +771,11 @@ local function Status()
   print(("  %s (%s): send to %s"):format(realm, faction or "?", DestText(dest)))
   print("  autopilot: " .. (db.autopilot and "on" or "off") .. ", mailbox open: " .. tostring(mailOpen) ..
     ", sending: " .. tostring(run.active))
-  print("  mode: " .. MODE_TEXT[Mode()] .. (Mode() == "all" and (KS and " (skips items Standing Orders protects)" or (" (|cffff8040nothing protected, no " .. CMD .. "|r)")) or ""))
+  print("  mode: " .. MODE_TEXT[Mode()] .. (Mode() == "all" and (KS and " (skips items Standing Orders protects)" or (" (|cffff8040nothing protected, no " .. TAGS .. "|r)")) or ""))
   print(("  stacks to send: %d"):format(CountMailItems()))
   print(("  known characters here: %d"):format(#AltsHere()))
-  if not KS then print("  " .. CMD .. ": |cffff8040not installed|r (" .. FAVES_URL .. ")")
-  elseif not MAIL_LEVEL then print("  |cffff4040" .. CMD .. " has no Mail level: update it.|r") end
+  if not KS then print("  " .. TAGS .. ": |cffff8040not installed|r (" .. FAVES_URL .. ")")
+  elseif not MAIL_LEVEL then print("  |cffff4040" .. TAGS .. " has no Mail level: update it.|r") end
 end
 
 -- A read-only view of the addon's state, for Mechanic's in-game tests (Mechanic.lua).
@@ -887,7 +887,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
       Journal("smoke-selftest", all, passed .. "/" .. total)
     end)
     if Mode() == "faves" and not MAIL_LEVEL then
-      C_Timer.After(5, function() Warn("This %s version has no Mail level, so there's nothing to mail. Update it, or /som mode all.", CMD) end)
+      C_Timer.After(5, function() Warn("This %s version has no Mail level, so there's nothing to mail. Update it, or /som mode all.", TAGS) end)
     end
   elseif event == "PLAYER_LEVEL_UP" then
     if realm and db.chars[realm] and db.chars[realm][me] then db.chars[realm][me].level = arg1 end

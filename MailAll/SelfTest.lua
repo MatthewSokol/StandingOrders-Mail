@@ -15,8 +15,8 @@ local TESTS = {
     description = "This character's name includes its surname, so alts get mailed by full name." },
   { id = "mailapi", name = "Mail API present", category = "Mail", type = "auto",
     description = "The mail functions it sends with exist on this client." },
-  { id = "faves", name = "Standing Orders: Command integration", category = "Setup", type = "auto",
-    description = "Standing Orders: Command is loaded and has the Mail level (needed to send marked items)." },
+  { id = "faves", name = "Standing Orders: Tags integration", category = "Setup", type = "auto",
+    description = "Standing Orders: Tags is loaded and has the Mail level (needed to send marked items)." },
   { id = "destination", name = "Destination", category = "Mail", type = "auto",
     description = "A destination is set for this realm and faction, and it isn't this character." },
 }
@@ -43,7 +43,7 @@ local function Result(id)
     end
     return { passed = ok, message = ok and "All present" or "Missing functions", details = details }
   elseif id == "faves" then
-    return { passed = true, message = s.faves and (s.mailLevel and "Command with Mail level" or "Command without Mail level") or "No Standing Orders: Command: only mode 'all' works",
+    return { passed = true, message = s.faves and (s.mailLevel and "Tags with Mail level" or "Tags without Mail level") or "No Standing Orders: Tags: only mode 'all' works",
       details = { Detail("Faves", s.faves and "loaded" or "not loaded", s.faves, true),
         Detail("Mail level", s.mailLevel or "none", s.mailLevel ~= nil, true), Detail("mode", s.mode, true) } }
   elseif id == "destination" then
