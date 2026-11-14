@@ -24,7 +24,7 @@ Standing Orders: Quartermaster is optional, and recommended: without it, Standin
 
 ## What it sends
 
-Pick one of two modes in the settings window, or with `/som mode faves|all`:
+Pick one of two modes in the settings window, or with `/som mode marked|all`:
 
 | Mode | Sends |
 |---|---|
@@ -66,7 +66,7 @@ Off by default. Turn it on in the settings window or with `/som auto on`: when y
 
 ## Commands
 
-`/som` (send), `/som config`, `/som mode faves|all`, `/som to <name>|clear`, `/som auto on|off`, `/som alts`, `/som forget <name>`, `/som status`, `/som debug`, `/som help`. The old `/mailall` still works.
+`/som` (send), `/som config`, `/som mode marked|all`, `/som to <name>|clear`, `/som auto on|off`, `/som alts`, `/som forget <name>`, `/som status`, `/som debug`, `/som help`.
 
 ## Support
 

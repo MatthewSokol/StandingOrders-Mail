@@ -1,6 +1,6 @@
 # Standing Orders: Mail
 
-WoW **Forever** addon (interface 16001, modern `C_Container` APIs). The addon lives in `StandingOrders_Mail/`; `README.md` documents its features. It mails items to a bank character: either the ones marked **Mail** in the Faves addon (`C:\Users\Matt\code\Faves`, an optional dependency), or everything that isn't soulbound. It must keep working without Faves: check `KS` before using it. Sibling of SellAll (`C:\Users\Matt\code\SellAll`), whose style and structure it follows.
+WoW **Forever** addon (interface 16001, modern `C_Container` APIs). The addon lives in `StandingOrders_Mail/`; `README.md` documents its features. It mails items to a bank character: either the ones marked **Mail** in Standing Orders: Quartermaster (folder `StandingOrders_Quartermaster`, global `StandingOrdersQuartermaster`, checked out at `C:\Users\Matt\code\Faves`; an optional dependency), or everything that isn't soulbound. It must keep working without Quartermaster: check `QMA` before using it. Sibling of SellAll (`C:\Users\Matt\code\SellAll`), whose style and structure it follows.
 
 ## Workflow after every edit (always, without being asked)
 
@@ -10,7 +10,7 @@ Pipeline: `.devroutine/pipeline.json`, run with the dev-routine skill (`pipeline
 2. **Install:** `powershell -ExecutionPolicy Bypass -File ./install.ps1` installs into `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\StandingOrders_Mail` (without `Tests\`). Then verify with `node tools/verify-install.js` (ignores line endings, the .toc's Version line that the install fills in, and `Tests\`).
 3. **Commit** on a feature/fix branch (not `main`), push, and open a PR or add to the open one. Update the PR title and description when its scope grows.
 4. **Don't merge** until the user has tested in game and says it's good. Then merge (fast-forward locally, see the global instructions), switch to `main`, pull, and confirm the installed copy matches.
-5. **End every reply that changed the addon with "How to test"**: `/reload`, then concrete in-game steps and what should happen. Mention `/mailall status` and `/mailall debug` where they help.
+5. **End every reply that changed the addon with "How to test"**: `/reload`, then concrete in-game steps and what should happen. Mention `/som status` and `/som debug` where they help.
 
 ## Layout (fits Mechanic's pipeline)
 
@@ -18,7 +18,7 @@ Pipeline: `.devroutine/pipeline.json`, run with the dev-routine skill (`pipeline
 - `StandingOrders_Mail/StandingOrders_Mail.lua`: the WoW side (events, sending, settings window, slash commands). `ns.Snapshot()` exposes state for tests.
 - `StandingOrders_Mail/SelfTest.lua`: in-game self-tests, run at login into the test journal (`ns.Journal`, `StandingOrdersMailDB.journal`: version, step id, ok, counts only, never names) and from Mechanic's Tests tab. New features journal the checklist step they prove; add the step to `tools/release-check.js` and `docs/RELEASE.md`.
 - `StandingOrders_Mail/Mechanic.lua`: optional MechanicLib integration (debug buffer, the self-tests). Mechanic is never a dependency: everything is guarded by `LibStub and LibStub("MechanicLib-1.0", true)`.
-- Debug output goes through `Debug()` → `ns.Log` (Mechanic's console) and to chat with `/mailall debug`.
+- Debug output goes through `Debug()` → `ns.Log` (Mechanic's console) and to chat with `/som debug`.
 
 ## Release
 
@@ -26,7 +26,7 @@ Follow `docs/RELEASE.md` (the pipeline, the green run, the task list and publish
 
 ## Notes
 
-- `db.mode`: "faves" sends `Faves.GetLevel(id) == Faves.LEVELS.MAIL`; "all" sends everything unbound except VendorFlip's held items. Neither ever sends anything Faves would guard (Confirm/Locked/Always on me).
+- `db.mode`: "marked" sends `StandingOrdersQuartermaster.GetLevel(id) == StandingOrdersQuartermaster.LEVELS.MAIL`; "all" sends everything unbound except VendorFlip's held items. Neither ever sends anything Quartermaster would guard (Confirm/Locked/Always on me).
 - Alts are only known once each has logged in with Standing Orders: Mail enabled (`StandingOrdersMailDB.chars[realm][name]`).
-- Faves turns items taken from a player's mail back to Normal on the receiving character, so the bank character doesn't mail them on again.
+- Quartermaster turns items taken from a player's mail back to Normal on the receiving character, so the bank character doesn't mail them on again.
 - A brand-new addon folder needs a full game restart, not `/reload`.

@@ -12,6 +12,6 @@ Work to pick from. One line per item: `- [ ] **Title:** what and why (source; le
 ## Later
 
 - [ ] **Mechanic CLI:** install Python 3.10+ and mech so validate, lint and sandbox.test join the pipeline (user declined for now; level none)
-- [ ] **Suite:** Faves as the parent settings entry for SellAll and Standing Orders: Mail, shared titles, one download (discussed; level minor)
+- [ ] **Suite:** Quartermaster as the parent settings entry for SellAll and Standing Orders: Mail, shared titles, one download (discussed; level minor)
 
 ## Done

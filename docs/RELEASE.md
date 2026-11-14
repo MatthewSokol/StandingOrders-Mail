@@ -17,10 +17,10 @@ A green run means all of these, on the release commit:
 |---|---|---|
 | Lua syntax | `node tools/run.js check` | "all Lua files balance" |
 | Offline specs | `node tools/run.js specs`, or `mech call sandbox.test '{"addon": "StandingOrders_Mail"}'` | 0 failed |
-| Smoke scenarios | `node tools/run.js smoke` (Faves, no Faves, Mechanic, failed letter) | "all scenarios ok" |
+| Smoke scenarios | `node tools/run.js smoke` (Quartermaster, no Quartermaster, Mechanic, failed letter) | "all scenarios ok" |
 | TOC | `mech call addon.validate '{"addon": "StandingOrders_Mail"}'` (when the `mech` CLI is installed) | no errors |
 | Lint | `mech call addon.lint '{"addon": "StandingOrders_Mail"}'` (when installed) | no errors; warnings reviewed |
-| In-game tests | `/reload`, then `/mech tests`, or `mech call addon.output '{"agent_mode": true}'` | loaded, names, mailapi pass; faves and destination pass or warn as expected |
+| In-game tests | `/reload`, then `/mech tests`, or `mech call addon.output '{"agent_mode": true}'` | loaded, names, mailapi pass; quartermaster and destination pass or warn as expected |
 | In-game errors | Mechanic's Errors tab (or BugSack) after the checklist | no Standing Orders: Mail errors |
 | Test journal and gate | `wow-env watch -- node tools/release-check.js --issue <n>` after a pass | GREEN: every step proven (or overridden) for the installed build, no Standing Orders: Mail errors, no open problems |
 | Release checklist | below | every box ticked |
@@ -67,20 +67,20 @@ Open problems: 0
 - [ ] 2.1.2 Clean install: wow-env profile clean --addon StandingOrders_Mail; restart; self-test passes   [auto validated]
 - [ ] 2.1.3 Without dev addons: wow-env profile disable !Mechanic Mechanic; /reload; no errors   [auto validated]
 - [ ] 2.1.4 With no other addons: wow-env profile only StandingOrders_Mail !BugGrabber BugSack; /reload; works alone   [auto validated]
-- [ ] 2.1.5 Without Faves: wow-env profile disable Faves; restart; Faves mode greyed out, send warns
+- [ ] 2.1.5 Without Quartermaster: wow-env profile disable Quartermaster; restart; Quartermaster mode greyed out, send warns
 - [ ] 2.1.6 wow-env restore; upgrade: wow-env profile upgrade --addon StandingOrders_Mail --from {last release}; destination kept   [auto validated]
 - [ ] 2.1.7 wow-env restore   [auto executed · after you say the pass is done]
 
 </details>
 
-<b>2.2</b> Stage 2 - acceptance (<code>_forever_</code>, with Faves): one group per unit of work since the last release.
+<b>2.2</b> Stage 2 - acceptance (<code>_forever_</code>, with Quartermaster): one group per unit of work since the last release.
 
 <details open><summary><b>2.2.1</b> Standing Orders: Mail addon (#1) · 0 / 8</summary>
 
 - [ ] 2.2.1.1 Mailbox shows Mail All (n) and the gear; the count matches your Mail items
 - [ ] 2.2.1.2 acc-no-destination: no destination → Mail All opens the settings window   [auto validated]
 - [ ] 2.2.1.3 Dropdown lists your alts on this realm and faction by full name, class colored, with level
-- [ ] 2.2.1.4 acc-send-faves: Faves mode sends only Mail items, 12 per letter; soulbound and Locked stay   [auto validated]
+- [ ] 2.2.1.4 acc-send-marked: Quartermaster mode sends only Mail items, 12 per letter; soulbound and Locked stay   [auto validated]
 - [ ] 2.2.1.5 acc-send-all: everything mode skips Confirm/Locked/Always on me and VendorFlip holds   [auto validated]
 - [ ] 2.2.1.6 acc-not-mine-confirmed: a name that isn't yours asks first and shows the orange warning   [auto validated]
 - [ ] 2.2.1.7 acc-autopilot: autopilot sends about a second after the mailbox opens; quiet on the bank character   [auto validated]
@@ -90,7 +90,7 @@ Open problems: 0
 
 <details open><summary><b>2.2.2</b> Self-test and test journal (#5) · 0 / 2</summary>
 
-- [ ] 2.2.2.1 smoke-selftest: at login (or /mech tests) loaded, names and mailapi pass; faves and destination pass or warn as expected   [auto validated]
+- [ ] 2.2.2.1 smoke-selftest: at login (or /mech tests) loaded, names and mailapi pass; quartermaster and destination pass or warn as expected   [auto validated]
 - [ ] 2.2.2.2 StandingOrdersMailDB.journal holds version, step, ok and counts only: no character, realm or guild names   [auto executed · when the game exits]
 
 </details>
@@ -112,10 +112,10 @@ The rest of this unit is proven by the standing rows 1.2, 2.3.2 and 3.2.
 <details open><summary><b>2.2.5</b> New name: Standing Orders: Mail (#9) · 0 / 5</summary>
 
 - [ ] 2.2.5.1 AddOn List shows "Standing Orders: Mail"; the tooltip starts "Send to alts"
-- [ ] 2.2.5.2 /som help and /mailall help both list the commands; chat lines start with "Standing Orders: Mail"
-- [ ] 2.2.5.3 Settings window, mailbox tooltips and Esc > Options > AddOns say Standing Orders, not MailAll or Faves
+- [ ] 2.2.5.2 /som help lists the commands; chat lines start with "Standing Orders: Mail"
+- [ ] 2.2.5.3 Settings window, mailbox tooltips and Esc > Options > AddOns say Standing Orders: no MailAll or Faves left
 - [ ] 2.2.5.4 Settings move over: your destination, mode and autopilot are the same after the update (MailAllDB moves to StandingOrdersMailDB once)
-- [ ] 2.2.5.5 AddOns folder has only StandingOrders_Mail, no old MailAll folder; /dump MailAll == StandingOrdersMail is true (the hub alias)
+- [ ] 2.2.5.5 AddOns folder has only StandingOrders_Mail, no old MailAll folder; /som works and /mailall is gone
 
 </details>
 
@@ -159,7 +159,7 @@ The gate (`--issue <n>`) needs zero open problems: every `Problem:` line needs a
 ## Publishing
 
 CurseForge (manual upload, as for Waterboy Reimagined):
-1. Create the project (first release only): category Mail / Inventory, game version WoW Forever (16001), license MIT, Faves as an **optional dependency**. Add `## X-Curse-Project-ID: <id>` to the .toc afterwards (in the next release commit).
+1. Create the project (first release only): category Mail / Inventory, game version WoW Forever (16001), license MIT, Quartermaster as an **optional dependency**. Add `## X-Curse-Project-ID: <id>` to the .toc afterwards (in the next release commit).
 2. Upload `dist\StandingOrders_Mail-<version>.zip`, release type Release, with the version's `CHANGELOG.md` entry as the notes.
 3. Check the file page: version, game version and dependency are right.
 
