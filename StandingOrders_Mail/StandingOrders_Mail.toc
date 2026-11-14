@@ -7,7 +7,7 @@
 ## SavedVariables: StandingOrdersMailDB, MailAllDB
 ## IconTexture: Interface\Icons\INV_Letter_15
 ## Category: Inventory
-## X-Website: https://github.com/MatthewSokol/StandingOrders_Mail
+## X-Website: https://github.com/MatthewSokol/StandingOrders-Mail
 ## X-License: MIT
 
 Core\Names.lua
