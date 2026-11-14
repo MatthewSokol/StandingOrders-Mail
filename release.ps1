@@ -1,4 +1,4 @@
-# Builds the CurseForge upload: dist\MailAll-<version>.zip with one top-level MailAll\ folder
+# Builds the CurseForge upload: dist\StandingOrders_Mail-<version>.zip with one top-level StandingOrders_Mail\ folder
 # (the addon files, without Tests\). The version comes from the vX.Y.Z tag on HEAD and fills the .toc's @project-version@. Zip entries use forward slashes, which
 # Compress-Archive on Windows PowerShell 5.1 doesn't. Every entry is dated 00:00 UTC of today, like the
 # commits, so the zip doesn't show when you worked.
@@ -8,7 +8,7 @@ $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 
 $root = $PSScriptRoot
-$src = Join-Path $root "MailAll"
+$src = Join-Path $root "StandingOrders_Mail"
 # The release tag on HEAD gives the version (v1.2.3 -> 1.2.3). git's stderr must not stop the script.
 $tag = $null
 if (-not $Version) {
@@ -22,13 +22,13 @@ $tocVersion = if ($tag) { $tag } else { $Version }
 
 $dist = Join-Path $root "dist"
 New-Item -ItemType Directory -Force $dist | Out-Null
-$zipPath = Join-Path $dist "MailAll-$version.zip"
+$zipPath = Join-Path $dist "StandingOrders_Mail-$version.zip"
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 
 # Tests\ holds the offline specs (Mechanic's sandbox.test): players don't need them. LICENSE.txt is
 # already in the addon folder.
 $files = @(Get-ChildItem $src -Recurse -File | Where-Object { $_.FullName -notmatch '\\Tests\\' } | ForEach-Object {
-    @{ Path = $_.FullName; Entry = "MailAll/" + $_.FullName.Substring($src.Length + 1).Replace('\', '/') }
+    @{ Path = $_.FullName; Entry = "StandingOrders_Mail/" + $_.FullName.Substring($src.Length + 1).Replace('\', '/') }
 })
 
 $stamp = [DateTimeOffset]::new([DateTime]::UtcNow.Date, [TimeSpan]::Zero)

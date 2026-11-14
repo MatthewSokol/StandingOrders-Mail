@@ -7,14 +7,14 @@
 //   --wow-root <path>                  the WoW folder (default: $WOW_ROOT or the usual install path)
 //   --issue <n>                        the release checklist issue: reads its Problem/Resolved/Override lines
 //   --checklist <file>                 the same, from a local text file (offline, or to test the gate)
-// Checks: the installed copy matches the repo; the test journal (MailAllDB.journal) proves each step for
-// the installed version, after the install (or the user overrode it); BugGrabber has no MailAll errors
+// Checks: the installed copy matches the repo; the test journal (StandingOrdersMailDB.journal) proves each step for
+// the installed version, after the install (or the user overrode it); BugGrabber has no Standing Orders: Mail errors
 // this session; and the checklist has no open problems (docs/RELEASE.md, "Problems and overrides").
 const fs = require("fs"), path = require("path"), os = require("os"), { spawnSync } = require("child_process");
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
 const wowRoot = arg("--wow-root", process.env.WOW_ROOT || "C:\\Program Files (x86)\\World of Warcraft");
 const client = path.join(wowRoot, "_forever_");
-const installed = path.join(client, "Interface", "AddOns", "MailAll");
+const installed = path.join(client, "Interface", "AddOns", "StandingOrders_Mail");
 
 const STEPS = {
   smoke: ["selftest-loaded", "selftest-names", "selftest-mailapi", "smoke-selftest"],
@@ -47,8 +47,8 @@ for (const m of fs.readFileSync(path.join(__dirname, "..", "docs", "RELEASE.md")
 const overridden = (step) => marks.Override.find((o) => o.row === step.toLowerCase() || rowStep[o.row] === step);
 
 // 1. The installed copy, its version, and when it was installed.
-if (!fs.existsSync(installed)) { console.log("MailAll isn't installed in " + installed); process.exit(1); }
-const version = (fs.readFileSync(path.join(installed, "MailAll.toc"), "utf8").match(/^## Version:\s*(.+)$/m) || [])[1]?.trim();
+if (!fs.existsSync(installed)) { console.log("Standing Orders: Mail isn't installed in " + installed); process.exit(1); }
+const version = (fs.readFileSync(path.join(installed, "StandingOrders_Mail.toc"), "utf8").match(/^## Version:\s*(.+)$/m) || [])[1]?.trim();
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 const installTime = Math.max(...walk(installed).map((f) => fs.statSync(f).mtimeMs)) / 1000;
 console.log(`Build under test: ${version}, installed ${new Date(installTime * 1000).toISOString().slice(0, 16)}Z`);
@@ -62,16 +62,16 @@ const { lua, lauxlib, lualib, to_luastring } = require("fengari");
 const entries = [];
 const accounts = path.join(client, "WTF", "Account");
 for (const acct of fs.existsSync(accounts) ? fs.readdirSync(accounts) : []) {
-  const sv = path.join(accounts, acct, "SavedVariables", "MailAll.lua");
+  const sv = path.join(accounts, acct, "SavedVariables", "StandingOrders_Mail.lua");
   if (!fs.existsSync(sv)) continue;
   const L = lauxlib.luaL_newstate(); lualib.luaL_openlibs(L);
   const src = fs.readFileSync(sv, "utf8") + `
     local out = {}
-    for _, e in ipairs((MailAllDB or {}).journal or {}) do
+    for _, e in ipairs((StandingOrdersMailDB or {}).journal or {}) do
       out[#out + 1] = table.concat({ tostring(e.t), tostring(e.v), tostring(e.step), tostring(e.ok), tostring(e.info) }, "\\t")
     end
     __OUT = table.concat(out, "\\n")`;
-  if (lauxlib.luaL_loadstring(L, to_luastring(src)) !== 0 || lua.lua_pcall(L, 0, 0, 0) !== 0) { fail("couldn't read an account's MailAll SavedVariables"); continue; }
+  if (lauxlib.luaL_loadstring(L, to_luastring(src)) !== 0 || lua.lua_pcall(L, 0, 0, 0) !== 0) { fail("couldn't read an account's Standing Orders: Mail SavedVariables"); continue; }
   lua.lua_getglobal(L, to_luastring("__OUT"));
   for (const line of (lua.lua_tojsstring(L, -1) || "").split("\n").filter(Boolean)) {
     const [t, v, step, ok, info] = line.split("\t");
@@ -102,12 +102,12 @@ else {
   }
 }
 
-// 3. Lua errors from MailAll this session (wow-mod-debug's reader, when the skill is installed).
+// 3. Lua errors from Standing Orders: Mail this session (wow-mod-debug's reader, when the skill is installed).
 const reader = path.join(os.homedir(), ".claude", "skills", "wow-mod-debug", "scripts", "read-errors.js");
 if (fs.existsSync(reader)) {
-  const r = spawnSync("node", [reader, "--addon", "MailAll", "--session", "last", "--client", "forever"], { encoding: "utf8" });
-  if (/Nothing for MailAll/.test(r.stdout || "")) console.log("ok    no MailAll errors in BugGrabber this session");
-  else fail("MailAll errors this session:\n" + (r.stdout || r.stderr));
+  const r = spawnSync("node", [reader, "--addon", "StandingOrders_Mail", "--session", "last", "--client", "forever"], { encoding: "utf8" });
+  if (/Nothing for StandingOrders_Mail/.test(r.stdout || "")) console.log("ok    no Standing Orders: Mail errors in BugGrabber this session");
+  else fail("Standing Orders: Mail errors this session:\n" + (r.stdout || r.stderr));
 } else console.log("skip  error check: the wow-mod-debug skill isn't installed");
 
 console.log(green ? "\nGREEN" : "\nRED");

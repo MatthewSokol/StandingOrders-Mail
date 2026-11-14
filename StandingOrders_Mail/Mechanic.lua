@@ -1,6 +1,6 @@
 -- Optional integration with Mechanic (github.com/Falkicon/Mechanic), the addon developer hub. Players
 -- don't have it, so nothing here is required: without MechanicLib this file only keeps a small debug
--- buffer. With it, MailAll registers its version, debug buffer and in-game tests, which show in
+-- buffer. With it, Standing Orders: Mail registers its version, debug buffer and in-game tests, which show in
 -- Mechanic's Console and Tests tabs and in `mech addon.output`.
 
 local ADDON, ns = ...
@@ -10,7 +10,7 @@ local buffer = {}
 
 local function Lib() return LibStub and LibStub("MechanicLib-1.0", true) end
 
--- Called by MailAll's Debug(): keeps the line for Mechanic's console.
+-- Called by StandingOrders_Mail's Debug(): keeps the line for Mechanic's console.
 function ns.Log(msg)
   buffer[#buffer + 1] = { msg = msg, time = GetTime() }
   if #buffer > BUFFER_MAX then table.remove(buffer, 1) end

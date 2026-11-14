@@ -1,5 +1,5 @@
 -- In-game self-tests: what only a live client can show (Forever's names, the mail API, Faves). Run at
--- login into the test journal (MailAll.lua) and, when it's installed, from Mechanic's Tests tab.
+-- login into the test journal (StandingOrders_Mail.lua) and, when it's installed, from Mechanic's Tests tab.
 
 local _, ns = ...
 -- In-game tests: things only a live client can show (Forever's names, the mail API, Faves).

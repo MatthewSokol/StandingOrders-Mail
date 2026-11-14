@@ -4,14 +4,14 @@
 ## Author: MatthewSokol
 ## Version: @project-version@
 ## OptionalDeps: Faves, !Mechanic
-## SavedVariables: MailAllDB
+## SavedVariables: StandingOrdersMailDB, MailAllDB
 ## IconTexture: Interface\Icons\INV_Letter_15
 ## Category: Inventory
-## X-Website: https://github.com/MatthewSokol/MailAll
+## X-Website: https://github.com/MatthewSokol/StandingOrders_Mail
 ## X-License: MIT
 
 Core\Names.lua
 Core\Select.lua
-MailAll.lua
+StandingOrders_Mail.lua
 SelfTest.lua
 Mechanic.lua

@@ -1,4 +1,4 @@
--- A tiny busted-style runner for the specs in MailAll/Tests (the same API Mechanic's sandbox.test
+-- A tiny busted-style runner for the specs in StandingOrders_Mail/Tests (the same API Mechanic's sandbox.test
 -- provides): describe, it, and the assert functions the specs use. Results go to RESULTS.
 RESULTS = { passed = 0, failed = 0, lines = {} }
 local stack = {}
@@ -50,7 +50,7 @@ assert = setmetatable({
   end,
 }, { __call = function(_, v, msg) if not v then fail(msg or "assertion failed") end return v end })
 
--- require("Core.Names") loads MailAll/Core/Names.lua from MODULES (filled in by run.js), once.
+-- require("Core.Names") loads StandingOrders_Mail/Core/Names.lua from MODULES (filled in by run.js), once.
 local loaded = {}
 function require(name)
   if loaded[name] ~= nil then return loaded[name] end

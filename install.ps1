@@ -1,16 +1,16 @@
-# Copies the MailAll addon into the WoW Forever AddOns folder (overwriting the installed copy).
+# Copies the Standing Orders: Mail addon into the WoW Forever AddOns folder (overwriting the installed copy).
 param(
     [string]$WowRoot = "C:\Program Files (x86)\World of Warcraft"
 )
 
-$src = Join-Path $PSScriptRoot "MailAll"
+$src = Join-Path $PSScriptRoot "StandingOrders_Mail"
 $addons = Join-Path $WowRoot "_forever_\Interface\AddOns"
 if (-not (Test-Path $addons)) {
     Write-Error "AddOns folder not found: $addons  (pass -WowRoot to point at your install)"
     exit 1
 }
 
-$dst = Join-Path $addons "MailAll"
+$dst = Join-Path $addons "StandingOrders_Mail"
 New-Item -ItemType Directory -Force $dst | Out-Null
 Copy-Item -Path (Join-Path $src "*") -Destination $dst -Recurse -Force -Exclude "Tests"
 
@@ -24,4 +24,4 @@ Get-ChildItem $dst -Filter *.toc | ForEach-Object {
 # Like the release zip: no offline specs in the game folder.
 $tests = Join-Path $dst "Tests"
 if (Test-Path $tests) { Remove-Item $tests -Recurse -Force }
-Write-Host "Installed MailAll ($version) to $dst"
+Write-Host "Installed Standing Orders: Mail ($version) to $dst"

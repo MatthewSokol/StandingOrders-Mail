@@ -1,6 +1,6 @@
--- Drives MailAll through login, the mailbox and its commands (node tools/run.js smoke). Runs once per
+-- Drives Standing Orders: Mail through login, the mailbox and its commands (node tools/run.js smoke). Runs once per
 -- SCENARIO (see wowstub.lua). Lines starting with ERROR or FAIL turn the run red.
-local SLASH = SlashCmdList.MAILALL
+local SLASH = SlashCmdList.STANDINGORDERSMAIL
 local function bag(slot, id, extra)
   local info = { itemID = id, hyperlink = "[Item " .. id .. "]", quality = 2 }
   for k, v in pairs(extra or {}) do info[k] = v end
@@ -8,25 +8,27 @@ local function bag(slot, id, extra)
 end
 local function bagCount() local n = 0 for _ in pairs(BAGS[0]) do n = n + 1 end return n end
 local function journaled(step)
-  for _, e in ipairs(MailAllDB.journal or {}) do if e.step == step and e.ok and e.v == "1.0.0" then return true end end
+  for _, e in ipairs(StandingOrdersMailDB.journal or {}) do if e.step == step and e.ok and e.v == "1.0.0" then return true end end
   return false
 end
 local function sentItems() local n = 0 for _, l in ipairs(SENT) do n = n + #l.items end return n end
 
--- Saved data from an earlier version: this character and the bank alt saved by first name only.
+-- Saved data from an earlier version, under the old name (MailAllDB): this character and the bank alt by first name only.
 MailAllDB = {
   chars = { Forever = { Aldren = { faction = "Horde", class = "MAGE" }, ["Bank Keeper"] = { faction = "Horde", class = "MAGE", full = true } } },
   dest = { ["Forever|Horde"] = { name = "Bank Keeper" } },
 }
 
-FIRE("ADDON_LOADED", "MailAll")
+FIRE("ADDON_LOADED", "StandingOrders_Mail")
 FIRE("PLAYER_LOGIN")
 CHECK("loaded: slash command", SLASH ~= nil)
-CHECK("loaded: /som first, /mailall kept as an alias", SLASH_MAILALL1 == "/som" and SLASH_MAILALL2 == "/mailall")
-CHECK("loaded: mailbox button", MailAllButton ~= nil)
-CHECK("names: this character saved by full name", MailAllDB.chars.Forever["Aldren Brightwater"] ~= nil)
-CHECK("names: first-name-only entry moved", MailAllDB.chars.Forever.Aldren == nil)
-CHECK("mode default", MailAllDB.mode == (Faves and "faves" or "all"), MailAllDB.mode)
+CHECK("renamed: settings moved from MailAllDB", StandingOrdersMailDB and StandingOrdersMailDB.dest["Forever|Horde"] and MailAllDB == nil)
+CHECK("renamed: _G.MailAll kept for the hub", MailAll == StandingOrdersMail)
+CHECK("loaded: /som first, /mailall kept as an alias", SLASH_STANDINGORDERSMAIL1 == "/som" and SLASH_STANDINGORDERSMAIL2 == "/mailall")
+CHECK("loaded: mailbox button", StandingOrdersMailButton ~= nil)
+CHECK("names: this character saved by full name", StandingOrdersMailDB.chars.Forever["Aldren Brightwater"] ~= nil)
+CHECK("names: first-name-only entry moved", StandingOrdersMailDB.chars.Forever.Aldren == nil)
+CHECK("mode default", StandingOrdersMailDB.mode == (Faves and "faves" or "all"), StandingOrdersMailDB.mode)
 
 -- Bags: 13 Mail items, one Locked, one soulbound Mail item, one Normal item.
 for i = 1, 13 do bag(i, 100 + i) end
@@ -45,7 +47,7 @@ if SCENARIO == "fail" then
   CHECK("fail: one letter tried", #SENT == 1, #SENT)
   CHECK("fail: error shown", CHAT_HAS("didn't go through"))
   CHECK("fail: items stay in bags", bagCount() == 16, bagCount())
-  CHECK("fail: not stuck sending", not MailAll:IsSending())
+  CHECK("fail: not stuck sending", not StandingOrdersMail:IsSending())
   CHECK("journal: acc-letter-failed", journaled("acc-letter-failed"))
   return
 end
@@ -69,7 +71,7 @@ else
   CHECK("no Faves: only the soulbound item stays", bagCount() == 1 and BAGS[0][15] ~= nil, bagCount())
   CHECK("no Faves: warns nothing is protected", CHAT_HAS("nothing is protected"))
   CALL("/mailall mode faves (refused)", SLASH, "mode faves")
-  CHECK("no Faves: faves mode refused", MailAllDB.mode == "all")
+  CHECK("no Faves: faves mode refused", StandingOrdersMailDB.mode == "all")
 end
 
 -- No destination: the settings window opens instead of sending.
@@ -81,13 +83,13 @@ CALL("/mailall (no destination)", SLASH, "")
 RUNTIMERS()
 CHECK("no destination: nothing sent", #SENT == before)
 CHECK("journal: acc-no-destination", journaled("acc-no-destination"))
-CHECK("no destination: settings window opens", MailAllSettingsFrame and MailAllSettingsFrame:IsShown())
+CHECK("no destination: settings window opens", StandingOrdersMailSettingsFrame and StandingOrdersMailSettingsFrame:IsShown())
 
 -- Settings window controls.
-local s = MailAllSettingsFrame
+local s = StandingOrdersMailSettingsFrame
 if s then
   CALL("settings: destination picker (no menu API)", s.pick and rawget(s.pick, "__s_OnClick"), s.pick)
-  CHECK("settings: picker chose the bank alt", MailAll:GetDestination() == "Bank Keeper", MailAll:GetDestination())
+  CHECK("settings: picker chose the bank alt", StandingOrdersMail:GetDestination() == "Bank Keeper", StandingOrdersMail:GetDestination())
   CALL("settings: mode radio", rawget(s.modes.all, "__s_OnClick"), s.modes.all)
   CALL("settings: autopilot box", rawget(s.auto, "__s_OnClick"), s.auto)
   CALL("settings: send button", rawget(s.send, "__s_OnClick"))
@@ -95,21 +97,21 @@ if s then
   s.edit:SetText("random person")
   CALL("settings: type a name", rawget(s.edit, "__s_OnEnterPressed"))
   CHECK("settings: not-your-character popup", #POPUPS == 1 and POPUPS[1].data == "Random person", POPUPS[1] and POPUPS[1].data)
-  CALL("popup: accept", StaticPopupDialogs.MAILALL_NOT_MINE.OnAccept, nil, POPUPS[1] and POPUPS[1].data)
+  CALL("popup: accept", StaticPopupDialogs.STANDINGORDERSMAIL_NOT_MINE.OnAccept, nil, POPUPS[1] and POPUPS[1].data)
   CHECK("journal: acc-not-mine-confirmed", journaled("acc-not-mine-confirmed"))
-  CHECK("popup: destination set", MailAll:GetDestination() == "Random person")
+  CHECK("popup: destination set", StandingOrdersMail:GetDestination() == "Random person")
   CALL("settings: close", s.Hide, s)
 end
 
 -- Mailbox button and tooltip.
-CALL("button tooltip", rawget(MailAllButton, "__s_OnEnter"), MailAllButton)
-CALL("button right-click", rawget(MailAllButton, "__s_OnClick"), MailAllButton, "RightButton")
+CALL("button tooltip", rawget(StandingOrdersMailButton, "__s_OnEnter"), StandingOrdersMailButton)
+CALL("button right-click", rawget(StandingOrdersMailButton, "__s_OnClick"), StandingOrdersMailButton, "RightButton")
 
 -- Commands.
 for _, c in ipairs({ "help", "status", "alts", "auto on", "auto off", "auto", "mode", "debug", "debug", "to Bank Keeper", "forget Nobody", "config" }) do
   CALL("/mailall " .. c, SLASH, c)
 end
-CHECK("to: bank alt set back", MailAll:GetDestination() == "Bank Keeper")
+CHECK("to: bank alt set back", StandingOrdersMail:GetDestination() == "Bank Keeper")
 
 -- Autopilot: sends after the mailbox opens; quiet when there's nothing to send.
 bag(18, 600)
@@ -121,14 +123,14 @@ RUNTIMERS()
 CHECK("autopilot: sends when the mailbox opens", #SENT == n + 1, #SENT - n)
 CHECK("journal: acc-send-all and acc-autopilot", journaled("acc-send-all") and journaled("acc-autopilot"))
 local names = {}
-for _, e in ipairs(MailAllDB.journal or {}) do if tostring(e.info):find("Aldren") or tostring(e.info):find("Bank Keeper") then names[#names + 1] = e.step end end
+for _, e in ipairs(StandingOrdersMailDB.journal or {}) do if tostring(e.info):find("Aldren") or tostring(e.info):find("Bank Keeper") then names[#names + 1] = e.step end end
 CHECK("journal: no character names stored", #names == 0, table.concat(names, ","))
 FIRE("PLAYER_LEVEL_UP", 61)
 FIRE("BAG_UPDATE_DELAYED")
 FIRE("MAIL_CLOSED")
 
 if SCENARIO == "mechanic" then
-  local caps = MECH.registered.MailAll
+  local caps = MECH.registered.StandingOrders_Mail
   CHECK("mechanic: registered", caps ~= nil)
   CHECK("mechanic: version", caps and caps.version == "1.0.0")
   for _, t in ipairs(caps and caps.tests.getAll() or {}) do

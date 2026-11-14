@@ -1,4 +1,4 @@
--- Minimal WoW API stubs to load MailAll and drive it (tools/run.js smoke). SCENARIO is set first:
+-- Minimal WoW API stubs to load Standing Orders: Mail and drive it (tools/run.js smoke). SCENARIO is set first:
 --   faves     Faves loaded, no Mechanic
 --   nofaves   neither Faves nor Mechanic (players without them)
 --   mechanic  Faves and a MechanicLib stub
@@ -159,7 +159,7 @@ UIParent = stub("UIParent")
 MailFrame = stub("MailFrame")
 SlashCmdList = {}
 
--- Faves, when the scenario has it (loaded before MailAll, like ## OptionalDeps).
+-- Faves, when the scenario has it (loaded before Standing Orders: Mail, like ## OptionalDeps).
 if SCENARIO ~= "nofaves" then
   FAVES_LEVELS = {}
   Faves = {
@@ -176,11 +176,11 @@ if SCENARIO == "mechanic" then
   function LibStub(name, silent) if name == "MechanicLib-1.0" then return MECH end end
 end
 
--- Each addon file runs with ("MailAll", the shared addon table), like WoW does.
+-- Each addon file runs with ("StandingOrders_Mail", the shared addon table), like WoW does.
 NS = {}
 function LOADFILE(src, name)
   local chunk, err = load(src, "@" .. name)
   if not chunk then log("ERROR loading " .. name .. ": " .. err); return end
-  local ok, e = xpcall(chunk, debug.traceback, "MailAll", NS)
+  local ok, e = xpcall(chunk, debug.traceback, "StandingOrders_Mail", NS)
   if not ok then log("ERROR running " .. name .. ": " .. e) end
 end

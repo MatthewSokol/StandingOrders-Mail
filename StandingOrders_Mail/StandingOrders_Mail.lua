@@ -1,8 +1,8 @@
--- MailAll: mails items to one character (your bank alt), 12 to a letter. Two modes: only the items
+-- Standing Orders: Mail: mails items to one character (your bank alt), 12 to a letter. Two modes: only the items
 -- Faves has marked Mail, or everything that isn't soulbound (still skipping what Faves protects).
 -- A "Mail All" button sits under the mailbox, and the autopilot can send when a mailbox opens.
 -- The destination is kept per realm and faction. It's normally one of your alts (every character that
--- logs in with MailAll is remembered), but can be a guild member or any name, with a warning when it
+-- logs in with Standing Orders: Mail is remembered), but can be a guild member or any name, with a warning when it
 -- isn't one of your characters.
 
 -- Layout (Mechanic's layers): Core/*.lua is pure logic tested offline; this file is the WoW side
@@ -11,7 +11,8 @@
 local ADDON, ns = ...
 local Names, Select = ns.Names, ns.Select
 local MA = {}
-_G.MailAll = MA
+_G.StandingOrdersMail = MA
+_G.MailAll = MA -- the old name, for the Standing Orders hub until it looks for StandingOrdersMail
 ns.MA = MA
 
 local KS = _G.Faves -- loaded first when installed (## OptionalDeps: Faves)
@@ -44,7 +45,7 @@ local function Debug(msg, ...)
   if db and db.debug then Print("|cff888888[debug]|r %s", msg) end
 end
 
--- Test journal (wow-mod-dev): a short log in MailAllDB of self-test results and key events, each with
+-- Test journal (wow-mod-dev): a short log in StandingOrdersMailDB of self-test results and key events, each with
 -- the build's version and the release-checklist step it proves. tools/release-check.js reads it after
 -- the game exits. Never store names in `info`: counts and results only.
 local JOURNAL_MAX = 200
@@ -81,7 +82,7 @@ local function Mode() return Select.Mode(db and db.mode) end
 local function WhatText() return Mode() == "all" and "your unbound items" or "your Mail items" end
 
 ---------------------------------------------------------------------------------------------------
--- Characters: every character that logs in with MailAll is remembered, per realm.
+-- Characters: every character that logs in with Standing Orders: Mail is remembered, per realm.
 
 local Trim, CleanName = Names.Trim, Names.Clean
 
@@ -129,7 +130,7 @@ local function AltsHere()
   local list = {}
   for name, rec in pairs(db.chars[realm] or {}) do
     if name ~= me and rec.faction == faction then
-      -- Saved before MailAll knew about surnames: the name is incomplete until they log in again.
+      -- Saved before Standing Orders: Mail knew about surnames: the name is incomplete until they log in again.
       local partial = SURNAMES and not rec.full
       list[#list + 1] = { name = name, class = rec.class, level = rec.level, partial = partial }
     end
@@ -208,7 +209,7 @@ local function StoreDestination(name)
   RefreshUI()
 end
 
-StaticPopupDialogs.MAILALL_NOT_MINE = {
+StaticPopupDialogs.STANDINGORDERSMAIL_NOT_MINE = {
   text = "|cffff8040%s isn't one of your characters.|r\n\nItems you send to them become theirs: you can't take them back.\n\n" ..
     "If they are your alt, log into them once with Standing Orders: Mail enabled and they'll be recognized.\n\nMail your items to %s?",
   button1 = "Send to them",
@@ -231,7 +232,7 @@ function MA:SetDestination(name)
   if not name then return end
   if IsMe(name) then return Err("%s is this character. Pick the character that should receive the items.", name) end
   if FindAlt(name) then return StoreDestination(name) end
-  StaticPopup_Show("MAILALL_NOT_MINE", name, name, name) -- the last one is passed to OnAccept
+  StaticPopup_Show("STANDINGORDERSMAIL_NOT_MINE", name, name, name) -- the last one is passed to OnAccept
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -497,7 +498,7 @@ local function Label(parent, text, template)
 end
 
 local function CreateSettings()
-  local f = CreateFrame("Frame", "MailAllSettingsFrame", UIParent, "BasicFrameTemplateWithInset")
+  local f = CreateFrame("Frame", "StandingOrdersMailSettingsFrame", UIParent, "BasicFrameTemplateWithInset")
   f:SetSize(380, 400)
   f:SetFrameStrata("DIALOG")
   f:SetClampedToScreen(true)
@@ -507,7 +508,7 @@ local function CreateSettings()
   f:SetScript("OnDragStart", f.StartMoving)
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
   f:Hide()
-  tinsert(UISpecialFrames, "MailAllSettingsFrame") -- Esc closes it
+  tinsert(UISpecialFrames, "StandingOrdersMailSettingsFrame") -- Esc closes it
 
   local title = f.TitleText or Label(f, "", "GameFontHighlight")
   if not f.TitleText then title:SetPoint("TOP", 0, -5) end
@@ -629,7 +630,7 @@ local mailButton
 
 local function CreateMailButtons()
   if not MailFrame or mailButton then return end
-  local gear = CreateFrame("Button", "MailAllSettingsButton", MailFrame, "UIPanelButtonTemplate")
+  local gear = CreateFrame("Button", "StandingOrdersMailSettingsButton", MailFrame, "UIPanelButtonTemplate")
   gear:SetSize(24, 22)
   gear:SetPoint("TOPRIGHT", MailFrame, "BOTTOMRIGHT", 0, -2)
   local icon = gear:CreateTexture(nil, "OVERLAY")
@@ -644,7 +645,7 @@ local function CreateMailButtons()
   end)
   gear:SetScript("OnLeave", GameTooltip_Hide)
 
-  local b = CreateFrame("Button", "MailAllButton", MailFrame, "UIPanelButtonTemplate")
+  local b = CreateFrame("Button", "StandingOrdersMailButton", MailFrame, "UIPanelButtonTemplate")
   b:SetSize(100, 22)
   b:SetPoint("RIGHT", gear, "LEFT", -2, 0)
   b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -717,7 +718,7 @@ function RefreshUI()
 end
 
 ---------------------------------------------------------------------------------------------------
--- Settings page (Esc > Options > AddOns > MailAll): points to the window.
+-- Settings page (Esc > Options > AddOns > Standing Orders: Mail): points to the window.
 
 local category
 
@@ -805,9 +806,9 @@ local function ListAlts()
   end
 end
 
-SLASH_MAILALL1 = "/som"
-SLASH_MAILALL2 = "/mailall" -- the old command, kept as an alias
-SlashCmdList.MAILALL = function(msg)
+SLASH_STANDINGORDERSMAIL1 = "/som"
+SLASH_STANDINGORDERSMAIL2 = "/mailall" -- the old command, kept as an alias
+SlashCmdList.STANDINGORDERSMAIL = function(msg)
   local cmd, rest = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = cmd:lower()
   if cmd == "" or cmd == "send" then
@@ -866,8 +867,11 @@ f:RegisterEvent("BAG_UPDATE_DELAYED")
 
 f:SetScript("OnEvent", function(_, event, arg1)
   if event == "ADDON_LOADED" and arg1 == ADDON then
-    MailAllDB = MailAllDB or {}
-    db = MailAllDB
+    -- Settings saved under the old name (MailAll, before the Standing Orders rename) move over once.
+    if not StandingOrdersMailDB and type(MailAllDB) == "table" then StandingOrdersMailDB = MailAllDB end
+    MailAllDB = nil
+    StandingOrdersMailDB = StandingOrdersMailDB or {}
+    db = StandingOrdersMailDB
     db.chars = db.chars or {}  -- [realm][name] = { faction, class, level, seen }
     db.dest = db.dest or {}    -- ["realm|faction"] = { name = "Bank" }
     if db.autopilot == nil then db.autopilot = false end

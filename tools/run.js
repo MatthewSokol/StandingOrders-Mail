@@ -1,7 +1,7 @@
-// MailAll's offline checks, the local stand-in for Mechanic's `mech` tools (which need Python).
+// StandingOrders_Mail's offline checks, the local stand-in for Mechanic's `mech` tools (which need Python).
 //   node tools/run.js           everything: Lua syntax, specs, smoke scenarios. Ends with GREEN or RED.
 //   node tools/run.js check     block/bracket balance of every Lua file (tools/check.js)
-//   node tools/run.js specs     MailAll/Tests/**/*_spec.lua, busted style (what `mech call sandbox.test` runs)
+//   node tools/run.js specs     StandingOrders_Mail/Tests/**/*_spec.lua, busted style (what `mech call sandbox.test` runs)
 //   node tools/run.js smoke     loads the addon in a Lua VM with stubbed WoW API and drives it (tools/smoke.lua)
 // Setup once: (cd tools && npm install)
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
@@ -10,7 +10,7 @@ try { fengari = require("fengari"); } catch (e) { console.log("fengari missing: 
 const { lua, lauxlib, lualib, to_luastring } = fengari;
 
 const ROOT = path.join(__dirname, "..");
-const ADDON = path.join(ROOT, "MailAll");
+const ADDON = path.join(ROOT, "StandingOrders_Mail");
 const what = process.argv[2] || "all";
 
 function walk(dir, test) {
@@ -72,7 +72,7 @@ function specs() {
 }
 
 function smoke() {
-  const toc = fs.readFileSync(path.join(ADDON, "MailAll.toc"), "utf8").split(/\r?\n/)
+  const toc = fs.readFileSync(path.join(ADDON, "StandingOrders_Mail.toc"), "utf8").split(/\r?\n/)
     .map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
   const scenarios = ["faves", "nofaves", "mechanic", "fail"];
   let ok = true;
@@ -81,9 +81,9 @@ function smoke() {
     const add = (e, what) => { if (e) lines.push("ERROR " + what + ": " + e); };
     add(v.run("SCENARIO = ...", "scenario", sc), "scenario");
     add(v.run(fs.readFileSync(path.join(__dirname, "wowstub.lua"), "utf8"), "wowstub"), "wowstub");
-    // LOADFILE (wowstub.lua) runs each file like WoW does: with ("MailAll", the shared addon table).
+    // LOADFILE (wowstub.lua) runs each file like WoW does: with ("StandingOrders_Mail", the shared addon table).
     for (const f of toc) {
-      add(v.run("LOADFILE(...)", "load", fs.readFileSync(path.join(ADDON, ...f.split("\\")), "utf8"), "MailAll/" + f.replace(/\\/g, "/")), f);
+      add(v.run("LOADFILE(...)", "load", fs.readFileSync(path.join(ADDON, ...f.split("\\")), "utf8"), "StandingOrders_Mail/" + f.replace(/\\/g, "/")), f);
     }
     add(v.run(fs.readFileSync(path.join(__dirname, "smoke.lua"), "utf8"), "smoke"), "smoke");
     v.run("__LOG = table.concat(LOG, '\\n')", "out");
