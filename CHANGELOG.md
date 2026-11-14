@@ -19,4 +19,4 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 ### Changed
 
-- **New name: Standing Orders: Mail**, part of the Standing Orders suite (Faves is now Standing Orders: Tags). The command is `/som`; `/mailall` still works. Your settings are kept.
+- **New name: Standing Orders: Mail**, part of the Standing Orders suite (Faves is now Standing Orders: Quartermaster). The command is `/som`; `/mailall` still works. Your settings are kept.

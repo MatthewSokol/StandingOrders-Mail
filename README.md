@@ -1,6 +1,6 @@
 # Standing Orders: Mail (Send to Alts)
 
-Send to alts from any mailbox in one click: it mails everything you picked to your bank alt, 12 items per letter. Pick what goes with the Mail mark from Standing Orders: Tags, or send everything that isn't soulbound. Part of the Standing Orders suite, made for WoW Forever.
+Send to alts from any mailbox in one click: it mails everything you picked to your bank alt, 12 items per letter. Pick what goes with the Mail mark from Standing Orders: Quartermaster, or send everything that isn't soulbound. Part of the Standing Orders suite, made for WoW Forever.
 
 ## Features
 
@@ -20,7 +20,7 @@ Send to alts from any mailbox in one click: it mails everything you picked to yo
 
 WoW Forever (interface 16001). Standing Orders: Mail only sends mail from a mailbox you opened yourself, and stops when you close it: it never plays for you.
 
-Standing Orders: Tags is optional, and recommended: without it, Standing Orders: Mail can only send everything that isn't soulbound, and nothing is protected.
+Standing Orders: Quartermaster is optional, and recommended: without it, Standing Orders: Mail can only send everything that isn't soulbound, and nothing is protected.
 
 ## What it sends
 
@@ -28,10 +28,10 @@ Pick one of two modes in the settings window, or with `/som mode faves|all`:
 
 | Mode | Sends |
 |---|---|
-| **Only items marked Mail in Standing Orders** (the default) | Items you've marked **Mail** in **Standing Orders: Tags**. It also marks new unbound BoE greens and blues Mail for you |
+| **Only items marked Mail in Standing Orders** (the default) | Items you've marked **Mail** in **Standing Orders: Quartermaster**. It also marks new unbound BoE greens and blues Mail for you |
 | **Everything that isn't soulbound** | Every unbound item in your bags, Junk and Mail included. Still skips Standing Orders Confirm, Locked and Always on me items, and what **VendorFlip** is holding |
 
-Standing Orders: Tags is optional. Without it only the second mode works, and nothing is protected: every unbound item goes. Standing Orders: Mail warns you each time it sends.
+Standing Orders: Quartermaster is optional. Without it only the second mode works, and nothing is protected: every unbound item goes. Standing Orders: Mail warns you each time it sends.
 
 ## Mailbox buttons
 
@@ -58,7 +58,7 @@ Forever names have a surname, and mail needs the full name ("Bob Smith"). Standi
 
 When the destination isn't one of your characters, Standing Orders: Mail asks you to confirm, and warns you in the settings window, the button's tooltip and chat every time it sends: items mailed to them are theirs.
 
-The destination character itself never sends (its autopilot stays quiet). Standing Orders: Tags turns items taken from your alts' mail back to Normal on the receiving character, so they aren't mailed on again.
+The destination character itself never sends (its autopilot stays quiet). Standing Orders: Quartermaster turns items taken from your alts' mail back to Normal on the receiving character, so they aren't mailed on again.
 
 ## Autopilot
 
