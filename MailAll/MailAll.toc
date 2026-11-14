@@ -1,6 +1,6 @@
 ## Interface: 16001
-## Title: MailAll
-## Notes: One-click mailing to your bank character: the items Faves has marked Mail, or everything that isn't soulbound. Autopilot sends when a mailbox opens.
+## Title: MailAll (Send to Alts)
+## Notes: Sends the items you pick to your bank alt from any mailbox in one click: Faves-marked items or everything unbound, 12 per letter.
 ## Author: MatthewSokol
 ## Version: @project-version@
 ## OptionalDeps: Faves, !Mechanic

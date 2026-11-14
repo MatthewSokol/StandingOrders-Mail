@@ -1,6 +1,26 @@
-# MailAll
+# MailAll (Send to Alts)
 
-A World of Warcraft **Forever** addon (interface 16001). It mails items to your bank character, with one click or automatically when you open a mailbox.
+Send to alts from any mailbox in one click: MailAll mails everything you picked to your bank alt, 12 items per letter. Pick what goes with the Faves addon's Mail mark, or send everything that isn't soulbound. Made for WoW Forever.
+
+## Features
+
+- **One click at the mailbox:** a Mail All button under the mail window sends every chosen item, letter after letter, and checks postage first.
+- **You choose what goes:** only items marked Mail in Faves, or everything unbound. Items Faves protects (Confirm, Locked, Always on me) never leave your bags.
+- **Your alts in a dropdown:** your characters on this realm and faction, by full name. Guild members and typed names work too, with a warning when they aren't yours.
+- **Optional autopilot:** sends a second after you open a mailbox. Off by default.
+- **Asks when it should:** no destination yet? The settings window opens instead of guessing.
+
+## How to use it
+
+1. Log into each of your characters once, so MailAll knows them.
+2. Open a mailbox and click **Mail All**. The first time, pick your bank alt in the window that opens.
+3. Click **Mail All** again. `/mailall config` opens the settings any time; `/mailall help` lists the commands.
+
+## Game versions and the rules
+
+WoW Forever (interface 16001). MailAll only sends mail from a mailbox you opened yourself, and stops when you close it: it never plays for you.
+
+Faves is optional, and recommended: without it, MailAll can only send everything that isn't soulbound, and nothing is protected.
 
 ## What it sends
 
@@ -8,7 +28,7 @@ Pick one of two modes in the settings window, or with `/mailall mode faves|all`:
 
 | Mode | Sends |
 |---|---|
-| **Only items marked Mail in Faves** (the default) | Items you've marked **Mail** in **[Faves](https://github.com/MatthewSokol/Faves)**. Faves also marks new unbound BoE greens and blues Mail for you |
+| **Only items marked Mail in Faves** (the default) | Items you've marked **Mail** in **Faves**. Faves also marks new unbound BoE greens and blues Mail for you |
 | **Everything that isn't soulbound** | Every unbound item in your bags, Junk and Mail included. Still skips Faves Confirm, Locked and Always on me items, and what **VendorFlip** is holding |
 
 Faves is optional. Without it only the second mode works, and nothing is protected: every unbound item goes. MailAll warns you each time it sends.
@@ -48,9 +68,9 @@ Off by default. Turn it on in the settings window or with `/mailall auto on`: wh
 
 `/mailall` (send), `/mailall config`, `/mailall mode faves|all`, `/mailall to <name>|clear`, `/mailall auto on|off`, `/mailall alts`, `/mailall forget <name>`, `/mailall status`, `/mailall debug`, `/mailall help`.
 
-## Screenshots
+## Support
 
-Coming with the first release, in `docs/screenshots` (every character name blurred).
+Report bugs and ideas in the CurseForge comments. MailAll is MIT licensed.
 
 ## For developers
 
