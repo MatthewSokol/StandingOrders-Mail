@@ -5,7 +5,7 @@
 ## Version: @project-version@
 ## OptionalDeps: StandingOrders_Quartermaster, !Mechanic
 ## SavedVariables: StandingOrdersMailDB, MailAllDB
-## IconTexture: Interface\Icons\INV_Letter_15
+## IconTexture: Interface\AddOns\StandingOrders_Mail\Media\Icon
 ## Category: Inventory
 ## X-Website: https://github.com/MatthewSokol/StandingOrders-Mail
 ## X-License: MIT

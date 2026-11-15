@@ -17,6 +17,8 @@ ns.MA = MA
 local QMA = _G.StandingOrdersQuartermaster -- loaded first when installed (## OptionalDeps: Quartermaster)
 local QM_URL = "curseforge.com/wow/addons/standing-orders-quartermaster"
 local NAME, QM = "Standing Orders: Mail", "Standing Orders: Quartermaster"
+local ICON = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Icon" -- the project logo, 128x128 TGA
+local ICON_TEXT = "|T" .. ICON .. ":16:16|t " -- the icon inline in tooltips
 local C = C_Container
 local NUM_BAGS = NUM_BAG_SLOTS or 4
 local ATTACH_MAX = ATTACHMENTS_MAX_SEND or 12
@@ -512,6 +514,10 @@ local function CreateSettings()
   local title = f.TitleText or Label(f, "", "GameFontHighlight")
   if not f.TitleText then title:SetPoint("TOP", 0, -5) end
   title:SetText(NAME)
+  local logo = f:CreateTexture(nil, "OVERLAY")
+  logo:SetTexture(ICON)
+  logo:SetSize(16, 16)
+  logo:SetPoint("RIGHT", title, "LEFT", -4, 0)
 
   f.message = Label(f, "", "GameFontNormal")
   f.message:SetPoint("TOPLEFT", 16, -32)
@@ -639,7 +645,7 @@ local function CreateMailButtons()
   gear:SetScript("OnClick", function() MA:ShowSettings() end)
   gear:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(NAME .. " settings")
+    GameTooltip:AddLine(ICON_TEXT .. NAME .. " settings")
     GameTooltip:Show()
   end)
   gear:SetScript("OnLeave", GameTooltip_Hide)
@@ -654,7 +660,7 @@ local function CreateMailButtons()
   end)
   b:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine("Mail All")
+    GameTooltip:AddLine(ICON_TEXT .. "Mail All")
     local dest = MA:GetDestination()
     if Mode() == "all" then
       GameTooltip:AddLine("Mails everything that isn't soulbound, 12 to a letter.", 1, 1, 1, true)
@@ -724,12 +730,16 @@ local category
 local function CreatePanel()
   local panel = CreateFrame("Frame")
   panel.name = NAME
+  local logo = panel:CreateTexture(nil, "ARTWORK")
+  logo:SetTexture(ICON)
+  logo:SetSize(32, 32)
+  logo:SetPoint("TOPLEFT", 16, -12)
   local title = Label(panel, NAME, "GameFontNormalLarge")
-  title:SetPoint("TOPLEFT", 16, -16)
+  title:SetPoint("LEFT", logo, "RIGHT", 8, 0)
   local note = Label(panel, "Mails items to a character you choose (per realm and faction): either the ones you've marked Mail in Standing Orders, " ..
     "or everything that isn't soulbound. " ..
     "Use the Mail All button under the mailbox, or turn on the autopilot to send when a mailbox opens.", "GameFontHighlight")
-  note:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
+  note:SetPoint("TOPLEFT", logo, "BOTTOMLEFT", 0, -8)
   note:SetWidth(560)
   local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
   open:SetSize(200, 24)

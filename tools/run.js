@@ -47,6 +47,13 @@ function check() {
     catch (e) { ok = false; console.log("FAIL  " + path.relative(ROOT, f) + "\n" + e.stdout); }
   }
   console.log(ok ? "check: all Lua files balance" : "check: FAILED");
+  // Textures the addon ships (the .toc's IconTexture and the logo the Lua uses) must exist as .tga or .blp.
+  const toc = fs.readFileSync(path.join(ADDON, "StandingOrders_Mail.toc"), "utf8");
+  const icon = (toc.match(/^## IconTexture:\s*Interface\\AddOns\\StandingOrders_Mail\\(.+?)\s*$/m) || [])[1];
+  const has = (rel) => [".tga", ".blp"].some((ext) => fs.existsSync(path.join(ADDON, ...rel.split("\\")) + ext));
+  if (!icon || !has(icon)) { ok = false; console.log("FAIL  .toc IconTexture missing or not in the addon: " + (icon || "(none)")); }
+  else if (!has("Media\\Icon")) { ok = false; console.log("FAIL  Media\\Icon.tga missing"); }
+  else console.log("check: icon textures present");
   return ok;
 }
 
