@@ -15,6 +15,7 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 - **Forever full names:** characters are saved and mailed by first name and surname.
 - **Settings pop up** when you try to send with no destination.
 - **Autopilot** (off by default): sends when a mailbox opens.
+- **Its own icon** in the AddOn List, the settings window, the options page and the mailbox tooltips.
 - **Mechanic support** for developers: debug lines and in-game tests show in Mechanic when it's installed. Players don't need it.
 
 ### Changed

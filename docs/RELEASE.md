@@ -44,7 +44,7 @@ Every row starts with an outline id (`2.2.1.4`), so you can say "2.2.1.4 is in t
 
 Each section collapses (`<details>`): its summary shows the id, title and done count (`7 / 12`), plus open problems if any. Keep finished sections closed and the rest `<details open>`; a section with an open problem, or with the row Claude is waiting on, stays open. `wow-env` is `node ~/.claude/skills/wow-mod-dev/scripts/wow-env.js`; the game must be closed for every `wow-env` command.
 
-Waiting since the last release (none yet): **5 changes, 17 rows**
+Waiting since the last release (none yet): **6 changes, 19 rows**
 
 Build under test: {commit} ({git describe})
 
@@ -116,6 +116,13 @@ The rest of this unit is proven by the standing rows 1.2, 2.3.2 and 3.2.
 - [ ] 2.2.5.3 Settings window, mailbox tooltips and Esc > Options > AddOns say Standing Orders: no MailAll or Faves left
 - [ ] 2.2.5.4 Settings move over: your destination, mode and autopilot are the same after the update (MailAllDB moves to StandingOrdersMailDB once)
 - [ ] 2.2.5.5 AddOns folder has only StandingOrders_Mail, no old MailAll folder; /som works and /mailall is gone
+
+</details>
+
+<details open><summary><b>2.2.6</b> Addon icon (#11) · 0 / 2</summary>
+
+- [ ] 2.2.6.1 AddOn List shows the medallion icon next to Standing Orders: Mail (after a full restart)
+- [ ] 2.2.6.2 The icon shows left of the settings window title, at the top of Esc > Options > AddOns > Standing Orders: Mail, and in the Mail All and gear tooltips; no green squares
 
 </details>
 
