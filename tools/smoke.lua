@@ -274,6 +274,27 @@ CHECK("turns: the autopilot waited, then sent once the page was clear", #SENT ==
 SLASH("auto off")
 FIRE("MAIL_CLOSED")
 
+-- Mailbox buttons when another addon replaces the mail window.
+local bar = StandingOrdersMailBar
+local tick = bar and rawget(bar, "__s_OnUpdate")
+MailFrame:Show()
+FIRE("MAIL_SHOW")
+CHECK("bar: under the mail window by default", bar and bar:IsShown() and bar.docked == true)
+MailFrame:SetAlpha(0) -- ForeverMail and Kerzo Postal Suite make it invisible
+CALL("bar: tick (mail window invisible)", tick, bar, 1)
+CHECK("bar: floats when the mail window is invisible", bar.docked == false and bar:IsShown())
+MailFrame:SetAlpha(1); MailFrame:Hide() -- TradeSkillMaster hides it
+CALL("bar: tick (mail window hidden)", tick, bar, 1)
+CHECK("bar: floats when the mail window is hidden", bar.docked == false and bar:IsShown())
+CALL("bar: drag it", rawget(bar, "__s_OnDragStop"), bar)
+CALL("bar: tooltip", rawget(bar, "__s_OnEnter"), bar)
+MailFrame:Show()
+CALL("bar: tick (mail window back)", tick, bar, 1)
+CHECK("bar: back under the mail window", bar.docked == true)
+FIRE("MAIL_CLOSED")
+CHECK("bar: hidden when the mailbox closes", not bar:IsShown())
+MailFrame:Hide()
+
 -- The routes window: model radios, a category button, suggestions, the item drop slot.
 local rw = StandingOrdersMailRoutesFrame
 CHECK("routes window: opened by /som routes", rw and rw:IsShown())

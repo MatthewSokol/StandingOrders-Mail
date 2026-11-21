@@ -26,6 +26,8 @@ local function stub(name)
       if k == "Hide" then rawset(t, "__shown", false); local s = rawget(t, "__s_OnHide"); if s then s(t) end return end
       if k == "SetScript" then rawset(t, "__s_" .. a[1], a[2]); return end
       if k == "GetScript" then return rawget(t, "__s_" .. a[1]) end
+      if k == "SetAlpha" then rawset(t, "__alpha", a[1]); return end
+      if k == "GetAlpha" or k == "GetEffectiveAlpha" then return rawget(t, "__alpha") or 1 end
       if k == "SetChecked" then rawset(t, "__checked", a[1] and true or false); return end
       if k == "GetChecked" then return rawget(t, "__checked") or false end
       if k == "SetEnabled" then rawset(t, "__enabled", a[1] and true or false); return end

@@ -1192,15 +1192,87 @@ function MA:ShowRoutes()
 end
 
 ---------------------------------------------------------------------------------------------------
--- Mailbox buttons: [Mail All (n)] [gear], under the mail window.
+-- Mailbox buttons: [Mail All (n)] [gear], in a holder of their own. Under the mail window while it's visible;
+-- when another addon replaces that window (TradeSkillMaster hides it, ForeverMail and Kerzo Postal Suite make
+-- it invisible and unclickable), the holder becomes a small bar you drag by its icon, kept where you leave it.
+-- The buttons used to be the mail window's children, so they vanished with it, or stayed clickable unseen.
 
-local mailButton
+local mailButton, holder
+
+local function MailWindowUsable()
+  if not (MailFrame and MailFrame:IsShown()) then return false end
+  local alpha = (MailFrame.GetEffectiveAlpha and MailFrame:GetEffectiveAlpha()) or (MailFrame.GetAlpha and MailFrame:GetAlpha()) or 1
+  return alpha > 0.1
+end
+
+local function PlaceHolder()
+  if not holder then return end
+  if not mailOpen then holder:Hide(); return end
+  local docked = MailWindowUsable()
+  if holder:IsShown() and holder.docked == docked then return end
+  holder.docked = docked
+  holder:ClearAllPoints()
+  if docked then
+    holder:SetPoint("TOPRIGHT", MailFrame, "BOTTOMRIGHT", 0, -2)
+    holder.grip:Hide(); holder.bg:Hide()
+    holder:EnableMouse(false)
+  else
+    local p = db.bar
+    if p then holder:SetPoint(p.point, UIParent, p.rel, p.x, p.y) else holder:SetPoint("TOP", UIParent, "TOP", 0, -140) end
+    holder.grip:Show(); holder.bg:Show()
+    holder:EnableMouse(true)
+  end
+  holder:Show()
+  Debug("mailbox buttons %s", docked and "under the mail window" or "on their own bar (the mail window is hidden or replaced)")
+end
+ns.PlaceHolder = PlaceHolder
+
+local function CreateHolder()
+  holder = CreateFrame("Frame", "StandingOrdersMailBar", UIParent)
+  holder:SetSize(152, 26)
+  holder:SetFrameStrata("HIGH")
+  holder:SetClampedToScreen(true)
+  holder:SetMovable(true)
+  holder:RegisterForDrag("LeftButton")
+  holder:SetScript("OnDragStart", function(self) if not self.docked then self:StartMoving() end end)
+  holder:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    local point, _, rel, x, y = self:GetPoint(1)
+    if point then db.bar = { point = point, rel = rel, x = x, y = y } end
+  end)
+  local bg = holder:CreateTexture(nil, "BACKGROUND")
+  bg:SetAllPoints()
+  bg:SetColorTexture(0, 0, 0, 0.6)
+  holder.bg = bg
+  local grip = holder:CreateTexture(nil, "ARTWORK")
+  grip:SetTexture(ICON)
+  grip:SetSize(20, 20)
+  grip:SetPoint("LEFT", 3, 0)
+  holder.grip = grip
+  holder:SetScript("OnEnter", function(self)
+    if self.docked then return end
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine(ICON_TEXT .. NAME)
+    GameTooltip:AddLine("Another addon replaced the mail window, so Mail All waits here. Drag the icon to move it.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  holder:SetScript("OnLeave", GameTooltip_Hide)
+  local tick = 0
+  holder:SetScript("OnUpdate", function(_, elapsed)
+    tick = tick + (elapsed or 0)
+    if tick < 0.5 then return end
+    tick = 0
+    PlaceHolder()
+  end)
+  holder:Hide()
+end
 
 local function CreateMailButtons()
   if not MailFrame or mailButton then return end
-  local gear = CreateFrame("Button", "StandingOrdersMailSettingsButton", MailFrame, "UIPanelButtonTemplate")
+  CreateHolder()
+  local gear = CreateFrame("Button", "StandingOrdersMailSettingsButton", holder, "UIPanelButtonTemplate")
   gear:SetSize(24, 22)
-  gear:SetPoint("TOPRIGHT", MailFrame, "BOTTOMRIGHT", 0, -2)
+  gear:SetPoint("RIGHT", holder, "RIGHT", -2, 0)
   local icon = gear:CreateTexture(nil, "OVERLAY")
   icon:SetTexture("Interface\\Buttons\\UI-OptionsButton")
   icon:SetSize(14, 14)
@@ -1213,7 +1285,7 @@ local function CreateMailButtons()
   end)
   gear:SetScript("OnLeave", GameTooltip_Hide)
 
-  local b = CreateFrame("Button", "StandingOrdersMailButton", MailFrame, "UIPanelButtonTemplate")
+  local b = CreateFrame("Button", "StandingOrdersMailButton", holder, "UIPanelButtonTemplate")
   b:SetSize(100, 22)
   b:SetPoint("RIGHT", gear, "LEFT", -2, 0)
   b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -1514,10 +1586,13 @@ f:SetScript("OnEvent", function(_, event, arg1)
   elseif event == "MAIL_SHOW" then
     mailOpen = true
     RememberProfessions()
+    PlaceHolder()
+    C_Timer.After(0.2, PlaceHolder) -- replacement windows hide or fade the mail window just after MAIL_SHOW
     RefreshUI()
     if db.autopilot then StartAutopilot(1) end
   elseif event == "MAIL_CLOSED" then
     mailOpen = false
+    PlaceHolder()
     if run.active and not run.waiting then Finish("The mailbox closed, so sending stopped.") end
     RefreshUI()
   elseif event == "MAIL_SEND_SUCCESS" or event == "MAIL_SUCCESS" then
