@@ -79,6 +79,29 @@ local MODE_TEXT = {
 }
 local function Mode() return Select.Mode(db and db.mode) end
 
+-- Forever has no realms to show, only rulesets (and its realm name can be empty), so it shows "PvP", "PvE",
+-- "RP-PvP", "RP-PvE" or "Hardcore" from the client's game rules, as CraftProfit and Accountant_Classic read them.
+-- Clients without those rules show the realm name.
+local function Ruleset()
+  local R, active = Enum and Enum.GameRule, C_GameRules and C_GameRules.IsGameRuleActive
+  if not (R and active) or (R.PvPRuleset == nil and R.RPRuleset == nil and R.HardcoreRuleset == nil) then return end
+  local function On(rule)
+    if rule == nil then return false end
+    local ok, v = pcall(active, rule)
+    return ok and v and true or false
+  end
+  if On(R.HardcoreRuleset) then return "Hardcore" end
+  local rp, pvp = On(R.RPRuleset), On(R.PvPRuleset)
+  return (rp and "RP-" or "") .. (pvp and "PvP" or "PvE")
+end
+ns.Ruleset = Ruleset
+
+local function Place()
+  local r = Ruleset()
+  if r then return r end
+  return (realm and realm ~= "") and realm or "?"
+end
+
 -- What the current mode sends, for messages ("your Mail items" / "your unbound items").
 local function WhatText() return Mode() == "all" and "your unbound items" or "your Mail items" end
 
@@ -365,7 +388,7 @@ local function StoreDestination(name)
       Warn("Items will be mailed to %s, who isn't one of your characters.", name)
     end
   else
-    Print("No destination set on %s (%s).", realm, faction or "?")
+    Print("No destination set on %s (%s).", Place(), faction or "?")
   end
   RefreshUI()
 end
@@ -743,7 +766,7 @@ end
 
 local function ListRoutes()
   local rules = Routes()
-  Print("Routes on %s (%s), %s:", realm, faction or "?", MODEL_TEXT[Model()])
+  Print("Routes on %s (%s), %s:", Place(), faction or "?", MODEL_TEXT[Model()])
   local any = false
   for _, c in ipairs(Route.CATEGORIES) do
     if rules.cats[c.key] then any = true; print("  " .. c.label .. " -> " .. DestText(rules.cats[c.key])) end
@@ -793,7 +816,7 @@ local function OpenDestMenu(owner)
   end
   MenuUtil.CreateContextMenu(owner, function(_, root)
     local cur = MA:GetDestination()
-    root:CreateTitle(("Your characters (%s, %s)"):format(realm, faction or "?"))
+    root:CreateTitle(("Your characters (%s, %s)"):format(Place(), faction or "?"))
     local alts = AltsHere()
     for _, a in ipairs(alts) do
       local label = ClassColored(a.name, a.class) .. (a.level and (" (" .. a.level .. ")") or "")
@@ -1204,7 +1227,7 @@ function RefreshRoutes()
   local f = routesFrame
   if not (f and f:IsShown()) then return end
   local rules, model = Routes(), Model()
-  f.where:SetText(("Routes on %s (%s). Items with no route go to the bank, %s."):format(realm, faction or "?",
+  f.where:SetText(("Routes on %s (%s). Items with no route go to the bank, %s."):format(Place(), faction or "?",
     DestText(MA:GetDestination())))
   for m, rb in pairs(f.models) do rb:SetChecked(model == m) end
   f.levelling:SetChecked(Levelling())
@@ -1396,7 +1419,7 @@ function RefreshUI()
     mailButton:SetEnabled(not run.active)
   end
   if settings and settings:IsShown() then
-    settings.destLabel:SetText(("Send to (%s, %s):"):format(realm, faction or "?"))
+    settings.destLabel:SetText(("Send to (%s, %s):"):format(Place(), faction or "?"))
     for mode, rb in pairs(settings.modes) do rb:SetChecked(Mode() == mode) end
     -- A disabled check button keeps its label's color, so grey it out too.
     settings.modes.marked:SetEnabled(MAIL_LEVEL ~= nil)
@@ -1490,7 +1513,7 @@ end
 local function Status()
   local dest = MA:GetDestination()
   Print("Status:")
-  print(("  %s (%s): send to %s"):format(realm, faction or "?", DestText(dest)))
+  print(("  %s (%s): send to %s"):format(Place(), faction or "?", DestText(dest)))
   print("  autopilot: " .. (db.autopilot and "on" or "off") .. ", mailbox open: " .. tostring(mailOpen) ..
     ", sending: " .. tostring(run.active))
   print("  mode: " .. MODE_TEXT[Mode()] .. (Mode() == "all" and (CUS and " (skips items Standing Orders protects)" or (" (|cffff8040nothing protected, no " .. CUS_NAME .. "|r)")) or ""))
@@ -1641,22 +1664,10 @@ f:SetScript("OnEvent", function(_, event, arg1)
     local first
     me, first = PlayerNames()
     faction = UnitFactionGroup("player")
-    -- The realm name can still be empty at PLAYER_LOGIN (seen on a clean install: "Send to (, Horde)", and
-    -- characters saved under an empty realm), so ask again each second until the game has it.
-    local tries = 0
-    local function Settle()
-      realm = (GetRealmName and GetRealmName()) or ""
-      if realm == "" and GetNormalizedRealmName then realm = GetNormalizedRealmName() or "" end
-      if realm == "" and tries < 30 then
-        tries = tries + 1
-        if tries == 1 then Debug("realm name not known yet; asking again each second") end
-        C_Timer.After(1, Settle)
-        return
-      end
-      RememberMe(first)
-      RefreshUI()
-    end
-    Settle()
+    -- Forever's realm name can be empty (it has rulesets, not realms): that's still the key characters are
+    -- saved under; the windows show the ruleset instead (Place()).
+    realm = (GetRealmName and GetRealmName()) or ""
+    RememberMe(first)
     RememberProfessions()
     C_Timer.After(5, AskPlayed)
     Debug("this character: %q (surnames %s)", me, SURNAMES and "on" or "off")

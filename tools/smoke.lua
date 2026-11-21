@@ -201,6 +201,13 @@ CHECK("levelling: felcloth to the cloth master", sentTo("Needle Worth", 14256))
 CHECK("levelling: this character keeps what its own recipes need", BAGS[0][3] ~= nil)
 SLASH("routes")
 CHECK("levelling: /som routes lists the need", CHAT_HAS("Tailoring %(levelling, 60%)"))
+-- Forever has rulesets, not realms: the windows and chat show the ruleset from the game rules.
+Enum = Enum or {}
+Enum.GameRule = { PvPRuleset = 1, RPRuleset = 2, HardcoreRuleset = 3 }
+C_GameRules = { IsGameRuleActive = function(r) return r == 1 or r == 2 end }
+SLASH("routes")
+CHECK("ruleset: shown instead of the realm", CHAT_HAS("Routes on RP%-PvP %("))
+C_GameRules = nil; Enum.GameRule = nil
 SLASH("model hub")
 bag(1, 2996)
 StandingOrdersMail:SetLevelling(false)

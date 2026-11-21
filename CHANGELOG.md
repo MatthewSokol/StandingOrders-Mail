@@ -33,4 +33,4 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 ### Fixed
 
 - **Mailbox buttons:** Mail All and the gear now go away when you walk away from the mailbox or close it, instead of staying at the top of the screen.
-- **Settings window:** names your realm even when the game reports it late at login, and greys out "Only items marked Mail" when Standing Orders: Custodian isn't installed.
+- **Settings window:** shows your ruleset (PvE, PvP, RP-PvE, RP-PvP or Hardcore) instead of an empty realm name on Forever, which has no realms, and greys out "Only items marked Mail" when Standing Orders: Custodian isn't installed.
