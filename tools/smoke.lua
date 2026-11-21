@@ -177,6 +177,26 @@ CHECK("direct: the bank never forwards", #SENT == n, #SENT - n)
 FIRE("MAIL_CLOSED")
 StandingOrdersMailDB.dest["Forever|Horde"] = { name = "Bank Keeper" }
 
+-- The routes window: model radios, a category button, suggestions, the item drop slot.
+local rw = StandingOrdersMailRoutesFrame
+CHECK("routes window: opened by /som routes", rw and rw:IsShown())
+if rw then
+  CALL("routes window: hub radio", rawget(rw.models.hub, "__s_OnClick"), rw.models.hub)
+  CHECK("routes window: model set", StandingOrdersMail:GetModel() == "hub")
+  local cats = StandingOrdersMailDB.routes["Forever|Horde"].cats
+  cats.herb = nil
+  CALL("routes window: herb button (no menu API: steps through characters)", rawget(rw.cats.herb, "__s_OnClick"), rw.cats.herb)
+  CHECK("routes window: herb routed to this character first", cats.herb == "Aldren Brightwater", cats.herb)
+  cats.lockbox = nil
+  CALL("routes window: use suggestions", rawget(rw.suggest, "__s_OnClick"), rw.suggest)
+  CHECK("routes window: suggestion filled the lockbox route", cats.lockbox == "Sly Fingers", cats.lockbox)
+  CURSOR_ITEM = 2589
+  CALL("routes window: drop an item", rawget(rw.slot, "__s_OnClick"), rw.slot)
+  CHECK("routes window: item route added", StandingOrdersMailDB.routes["Forever|Horde"].items[2589] == "Aldren Brightwater")
+  CALL("routes window: remove an item route", rawget(rw.items[1].remove, "__s_OnClick"))
+  CALL("routes window: close", rw.Hide, rw)
+end
+
 if SCENARIO == "mechanic" then
   local caps = MECH.registered.StandingOrders_Mail
   CHECK("mechanic: registered", caps ~= nil)

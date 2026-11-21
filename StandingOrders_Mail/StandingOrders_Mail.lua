@@ -238,6 +238,7 @@ local function DestText(name)
 end
 
 local RefreshUI -- defined with the UI below
+local RefreshRoutes -- the routes window's part of RefreshUI
 
 local function StoreDestination(name)
   db.dest[DestKey()] = name and { name = name } or nil
@@ -728,6 +729,13 @@ local function CreateSettings()
   send:SetScript("OnClick", function() MA:Send() end)
   f.send = send
 
+  local routes = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  routes:SetSize(90, 24)
+  routes:SetPoint("BOTTOMLEFT", 14, 12)
+  routes:SetText("Routes...")
+  routes:SetScript("OnClick", function() MA:ShowRoutes() end)
+  f.routes = routes
+
   local close = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
   close:SetSize(80, 24)
   close:SetPoint("RIGHT", send, "LEFT", -6, 0)
@@ -751,6 +759,207 @@ function MA:ShowSettings(message)
     end
   end
   settings:Show()
+  RefreshUI()
+end
+
+---------------------------------------------------------------------------------------------------
+-- Routes window (the Routes... button in the settings window): the routing model, a row per category,
+-- and item routes (drop an item on the slot, then pick its character).
+
+local routesFrame
+local ITEM_ROWS = 6
+
+-- A menu of this character and your alts here, plus "No route"; onPick(name or nil).
+local function OpenOwnerMenu(owner, current, onPick)
+  local mine = db.chars[realm] and db.chars[realm][me]
+  local people = { { name = me, class = mine and mine.class, note = " (this character)" } }
+  for _, a in ipairs(AltsHere()) do
+    if not a.partial then people[#people + 1] = a end
+  end
+  if not (MenuUtil and MenuUtil.CreateContextMenu) then
+    -- No menu API on this client: clicking steps through the characters, then back to "No route".
+    local nextOne = people[1]
+    for i, p in ipairs(people) do
+      if p.name == current then nextOne = people[i + 1] end
+    end
+    return onPick(nextOne and nextOne.name or nil)
+  end
+  MenuUtil.CreateContextMenu(owner, function(_, root)
+    root:CreateRadio("|cff888888No route (to the bank)|r", function() return current == nil end, function() onPick(nil) end)
+    for _, p in ipairs(people) do
+      root:CreateRadio(ClassColored(p.name, p.class) .. (p.level and (" (" .. p.level .. ")") or "") .. (p.note or ""),
+        function() return current == p.name end, function() onPick(p.name) end)
+    end
+  end)
+end
+
+local function OwnerText(name)
+  if not name then return "|cff888888No route (to the bank)|r" end
+  if IsMe(name) then return DestText(name) .. " |cff888888(kept here)|r" end
+  return DestText(name)
+end
+
+local function CreateRoutes()
+  local f = CreateFrame("Frame", "StandingOrdersMailRoutesFrame", UIParent, "BasicFrameTemplateWithInset")
+  f:SetSize(400, 520)
+  f:SetFrameStrata("DIALOG")
+  f:SetClampedToScreen(true)
+  f:SetMovable(true)
+  f:EnableMouse(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", f.StartMoving)
+  f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  f:Hide()
+  tinsert(UISpecialFrames, "StandingOrdersMailRoutesFrame")
+  local title = f.TitleText or Label(f, "", "GameFontHighlight")
+  if not f.TitleText then title:SetPoint("TOP", 0, -5) end
+  title:SetText(NAME .. ": routes")
+  local logo = f:CreateTexture(nil, "OVERLAY")
+  logo:SetTexture(ICON)
+  logo:SetSize(16, 16)
+  logo:SetPoint("RIGHT", title, "LEFT", -4, 0)
+
+  f.where = Label(f, "", "GameFontHighlight")
+  f.where:SetPoint("TOPLEFT", 16, -32)
+  f.where:SetWidth(368)
+
+  -- The routing model.
+  f.models = {}
+  local prev = f.where
+  local MODEL_NOTE = {
+    hub = "Through the bank: everything goes to the bank first; it forwards routed items when it opens a mailbox.",
+    direct = "Direct: routed items go straight to their character; the bank never forwards anything.",
+  }
+  for _, model in ipairs(Route.MODELS) do
+    local rb = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+    rb:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", prev == f.where and -4 or 0, prev == f.where and -4 or 6)
+    rb.Text:SetText(MODEL_NOTE[model])
+    rb.Text:SetWidth(330)
+    rb.Text:SetJustifyH("LEFT")
+    rb:SetScript("OnClick", function() MA:SetModel(model) end)
+    f.models[model] = rb
+    prev = rb
+  end
+
+  -- A row per category: its label and a button naming its character.
+  local catLabel = Label(f, "Categories", "GameFontNormal")
+  catLabel:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 4, -12)
+  f.cats = {}
+  prev = catLabel
+  for _, c in ipairs(Route.CATEGORIES) do
+    local label = Label(f, c.label, "GameFontHighlightSmall")
+    label:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, prev == catLabel and -8 or -10)
+    label:SetWidth(150)
+    local btn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    btn:SetSize(200, 20)
+    btn:SetPoint("LEFT", label, "LEFT", 160, 0)
+    btn:SetScript("OnClick", function(self)
+      OpenOwnerMenu(self, Routes().cats[c.key], function(name) MA:SetRoute("cat", c.key, name) end)
+    end)
+    f.cats[c.key] = btn
+    prev = label
+  end
+
+  local suggest = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  suggest:SetSize(150, 22)
+  suggest:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -10)
+  suggest:SetText("Use suggestions")
+  suggest:SetScript("OnClick", function()
+    local s, n = MA:SuggestRoutes(), 0
+    for _, c in ipairs(Route.CATEGORIES) do
+      if s[c.key] then MA:SetRoute("cat", c.key, s[c.key]); n = n + 1 end
+    end
+    if n == 0 then Print("No suggestions: log into each alt once (and open its profession windows) so its class and professions are known.") end
+  end)
+  suggest:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine("Use suggestions")
+    GameTooltip:AddLine("Fills the categories with no route from your characters' classes and professions: lockboxes to a rogue, cloth to a tailor, and so on.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  suggest:SetScript("OnLeave", GameTooltip_Hide)
+  f.suggest = suggest
+
+  -- Item routes: a drop slot, then the list.
+  local itemLabel = Label(f, "Items (win over their category)", "GameFontNormal")
+  itemLabel:SetPoint("TOPLEFT", suggest, "BOTTOMLEFT", 0, -12)
+  local slot = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  slot:SetSize(200, 22)
+  slot:SetPoint("LEFT", itemLabel, "RIGHT", 10, 0)
+  slot:SetText("Drop an item here")
+  local function TakeItem(self)
+    local kind, id
+    if GetCursorInfo then kind, id = GetCursorInfo() end
+    if kind ~= "item" or not id then return Print("Pick up an item from your bags, then click here.") end
+    ClearCursor()
+    OpenOwnerMenu(self, Routes().items[id], function(name) MA:SetRoute("item", id, name) end)
+  end
+  slot:SetScript("OnClick", TakeItem)
+  slot:SetScript("OnReceiveDrag", TakeItem)
+  f.slot = slot
+  f.items = {}
+  prev = itemLabel
+  for i = 1, ITEM_ROWS do
+    local row = Label(f, "", "GameFontHighlightSmall")
+    row:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, i == 1 and -10 or -6)
+    row:SetWidth(320)
+    local x = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    x:SetSize(22, 18)
+    x:SetText("x")
+    x:SetPoint("LEFT", row, "LEFT", 330, 0)
+    f.items[i] = { text = row, remove = x }
+    prev = row
+  end
+  f.more = Label(f, "", "GameFontDisableSmall")
+  f.more:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -6)
+
+  local close = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  close:SetSize(80, 24)
+  close:SetPoint("BOTTOMRIGHT", -14, 12)
+  close:SetText(CLOSE or "Close")
+  close:SetScript("OnClick", function() f:Hide() end)
+
+  f:SetScript("OnShow", function() RefreshUI() end)
+  return f
+end
+
+function RefreshRoutes()
+  local f = routesFrame
+  if not (f and f:IsShown()) then return end
+  local rules, model = Routes(), Model()
+  f.where:SetText(("Routes on %s (%s). Items with no route go to the bank, %s."):format(realm, faction or "?",
+    DestText(MA:GetDestination())))
+  for m, rb in pairs(f.models) do rb:SetChecked(model == m) end
+  for key, btn in pairs(f.cats) do btn:SetText(OwnerText(rules.cats[key])) end
+  local ids = {}
+  for id in pairs(rules.items) do ids[#ids + 1] = id end
+  table.sort(ids)
+  for i, row in ipairs(f.items) do
+    local id = ids[i]
+    if id then
+      local link = (GetItemInfo and select(2, GetItemInfo(id))) or ("item " .. id)
+      row.text:SetText(link .. "  ->  " .. OwnerText(rules.items[id]))
+      row.remove:Show()
+      row.remove:SetScript("OnClick", function() MA:SetRoute("item", id, nil) end)
+    else
+      row.text:SetText(i == 1 and "|cff888888None yet.|r" or "")
+      row.remove:Hide()
+    end
+  end
+  f.more:SetText(#ids > ITEM_ROWS and ("and %d more: /som routes lists them all"):format(#ids - ITEM_ROWS) or "")
+end
+
+function MA:ShowRoutes()
+  routesFrame = routesFrame or CreateRoutes()
+  if not routesFrame:IsShown() then
+    routesFrame:ClearAllPoints()
+    if settings and settings:IsShown() then
+      routesFrame:SetPoint("TOPLEFT", settings, "TOPRIGHT", 8, 0)
+    else
+      routesFrame:SetPoint("CENTER")
+    end
+  end
+  routesFrame:Show()
   RefreshUI()
 end
 
@@ -812,6 +1021,7 @@ end
 
 function RefreshUI()
   if not db then return end
+  RefreshRoutes()
   local dest = MA:GetDestination()
   local n = CountMailItems()
   if mailButton then
@@ -843,7 +1053,7 @@ function RefreshUI()
       settings.warning:SetText("")
     end
     settings.auto:SetChecked(db.autopilot)
-    settings.count:SetText(("%d stack%s to send (soulbound items can't be mailed)."):format(n, n == 1 and "" or "s"))
+    settings.count:SetText(("%d stack%s to send (soulbound items can't be mailed). Routing: %s."):format(n, n == 1 and "" or "s", MODEL_TEXT[Model()]))
     settings.send:SetEnabled(mailOpen and not run.active)
     settings.send:SetText(run.active and "Sending..." or "Send now")
   end
@@ -1000,6 +1210,7 @@ SlashCmdList.SOM = function(msg)
     MA:SetRoute(kind, key, (who:lower() ~= "clear" and who:lower() ~= "none") and who or nil)
   elseif cmd == "routes" then
     ListRoutes()
+    MA:ShowRoutes()
   elseif cmd == "alts" then
     ListAlts()
   elseif cmd == "forget" then

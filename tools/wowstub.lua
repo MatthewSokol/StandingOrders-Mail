@@ -191,3 +191,6 @@ C_Item = { GetItemInfoInstant = function(id)
   local c = ITEM_CLASS[id]
   if c then return id, nil, nil, nil, nil, c[1], c[2] end
 end }
+
+-- The cursor, for the routes window's item slot: set CURSOR_ITEM to an item ID.
+function GetCursorInfo() if CURSOR_ITEM then return "item", CURSOR_ITEM end end
