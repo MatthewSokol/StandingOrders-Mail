@@ -5,7 +5,9 @@
 //   --steps smoke,acceptance,upgrade   which journal steps must be proven (default: smoke,acceptance)
 //   --zip                              testing the release zip: skip the repo-vs-install comparison
 //   --wow-root <path>                  the WoW folder (default: $WOW_ROOT or the usual install path)
-//   --issue <n>                        the release checklist issue: reads its Problem/Resolved/Override lines
+//   --state <file>                     the checklist page's state (the JSON in its <script id="state">): its
+//                                      Problem flags, triage and overrides
+//   --issue <n>                        a release checklist issue: reads its Problem/Resolved/Override lines
 //   --checklist <file>                 the same, from a local text file (offline, or to test the gate)
 // Checks: the installed copy matches the repo; the test journal (StandingOrdersMailDB.journal) proves each step for
 // the installed version, after the install (or the user overrode it); BugGrabber has no Standing Orders: Mail errors
@@ -35,15 +37,25 @@ function checklistText() {
   return r.stdout;
 }
 const marks = { Problem: [], Resolved: [], Override: [] };
-const text = checklistText();
+let text = checklistText();
 for (const line of (text || "").split(/\r?\n/)) {
   const m = line.match(/^\s*(Problem|Resolved|Override):\s*(.+?)\s+-\s+(.*)$/i);
   if (m) marks[m[1][0].toUpperCase() + m[1].slice(1).toLowerCase()].push({ row: m[2].toLowerCase(), note: m[3] });
 }
-// Rows are named by outline id ("2.2.1.7"); docs/RELEASE.md maps each id to the journal step on its row.
-// Rows sit inside <details> sections; a row may be ticked ([x]) in a copy.
+// The checklist page: a flag is a Problem; it's resolved once its triage says fixed, or you override the row.
+if (arg("--state")) {
+  const st = JSON.parse(fs.readFileSync(arg("--state"), "utf8"));
+  text = text || "";
+  for (const [row, note] of Object.entries(st.flags || st.problems || {})) {
+    marks.Problem.push({ row: row.toLowerCase(), note: String(note) });
+    if ((st.triage && st.triage[row] && st.triage[row].fixed) || (st.overrides && st.overrides[row])) marks.Resolved.push({ row: row.toLowerCase(), note: "fixed or overridden" });
+  }
+  for (const [row, note] of Object.entries(st.overrides || {})) marks.Override.push({ row: row.toLowerCase(), note: String(note) });
+}
+// Rows are named by outline id ("2.2.1.7"); docs/RELEASE.md maps each id to the journal step on its row, written
+// in brackets: "(`acc-autopilot`)". A row may be ticked ([x]) in a copy.
 const rowStep = {};
-for (const m of fs.readFileSync(path.join(__dirname, "..", "docs", "RELEASE.md"), "utf8").matchAll(/^- \[[ xX]\] ([\d.]+) ((?:acc|upg|smoke|selftest)-[a-z-]+)/gm)) rowStep[m[1]] = m[2];
+for (const m of fs.readFileSync(path.join(__dirname, "..", "docs", "RELEASE.md"), "utf8").matchAll(/^- \[[ xX]\] ([\w.]+) .*?\(`((?:acc|upg|smoke|selftest)-[a-z-]+)`\)/gm)) rowStep[m[1]] = m[2];
 const overridden = (step) => marks.Override.find((o) => o.row === step.toLowerCase() || rowStep[o.row] === step);
 
 // 1. The installed copy, its version, and when it was installed.
@@ -91,7 +103,7 @@ for (const step of wanted) {
 }
 
 // 2b. Open problems: every Problem needs a matching Resolved (fixed and re-tested, deferred, or step fixed).
-if (text === null) console.log("skip  problems: pass --issue <n> (the release checklist) to check them");
+if (text === null) console.log("skip  problems: pass --state <page state> (the checklist page), --issue <n> or --checklist <file> to check them");
 else {
   const open = marks.Problem.filter((p) => !marks.Resolved.some((r) => r.row === p.row));
   if (open.length) for (const p of open) fail(`open problem on "${p.row}": ${p.note}`);
