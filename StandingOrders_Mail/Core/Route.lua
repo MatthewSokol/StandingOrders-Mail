@@ -31,7 +31,8 @@ local function Rank(p) return type(p) == "number" and p or 0 end
 Route.Rank = Rank
 function Route.IsMaster(p) return Rank(p) >= Route.MASTER end
 
-local TRADEGOODS = 7
+local TRADEGOODS, CONSUMABLE = 7, 0
+Route.ENDGAME_ITEM_LEVEL = 50 -- Major Healing Potion 55, Elixir of the Mongoose 56, flasks 60; Superior Healing Potion 45
 local LOCKBOXES = {}
 for _, id in ipairs({
   4632, 4633, 4634, 4636, 4637, 4638, 5758, 5759, 5760,   -- Bronze, Iron, Steel, Mithril, Thorium, Eternium lockboxes
@@ -48,7 +49,7 @@ for _, id in ipairs({
 -- Categories, in the order the routes window lists them. `subs` are Trade Goods subclasses; `ids` are
 -- items matched by ID; `class` and `profs` say who a suggestion picks (the first that a character has).
 Route.CATEGORIES = {
-  { key = "lockbox", label = "Lockboxes and junkboxes", ids = LOCKBOXES, class = "ROGUE" },
+  { key = "lockbox", label = "Locked items", ids = LOCKBOXES, class = "ROGUE" },
   { key = "cloth", label = "Cloth", subs = { [5] = true }, profs = { "Tailoring" } },
   { key = "leather", label = "Leather and hides", subs = { [6] = true }, profs = { "Leatherworking" } },
   { key = "metal", label = "Metal and stone", subs = { [7] = true }, profs = { "Blacksmithing", "Engineering", "Mining" } },
@@ -56,15 +57,24 @@ Route.CATEGORIES = {
   { key = "meat", label = "Meat and fish", subs = { [8] = true }, profs = { "Cooking" } },
   { key = "enchanting", label = "Enchanting materials", subs = { [12] = true }, ids = ENCHANT_MATS, profs = { "Enchanting" } },
   { key = "parts", label = "Engineering parts", subs = { [1] = true, [2] = true, [3] = true }, profs = { "Engineering" } },
+  -- Consumables (potions, elixirs, flasks, food, bandages, scrolls), split by item level: the level 60 ones
+  -- (flasks, Major potions, Heavy Runecloth Bandages) are for raiding, the rest for levelling characters.
+  { key = "consumable60", label = "Consumables, level 60", consumable = "endgame" },
+  { key = "consumable", label = "Consumables, levelling", consumable = "levelling" },
 }
 local BY_KEY = {}
 for _, c in ipairs(Route.CATEGORIES) do BY_KEY[c.key] = c end
 function Route.Get(key) return BY_KEY[key] end
 
--- The category of an item, or nil. classID and subclassID come from GetItemInfoInstant.
-function Route.Category(id, classID, subclassID)
+-- The category of an item, or nil. classID and subclassID come from GetItemInfoInstant, itemLevel from
+-- GetItemInfo (a consumable whose item level isn't known yet has no category, so it goes to the bank).
+function Route.Category(id, classID, subclassID, itemLevel)
   for _, c in ipairs(Route.CATEGORIES) do
     if c.ids and c.ids[id] then return c.key end
+  end
+  if classID == CONSUMABLE then
+    if not itemLevel then return nil end
+    return itemLevel >= Route.ENDGAME_ITEM_LEVEL and "consumable60" or "consumable"
   end
   if classID == TRADEGOODS and subclassID then
     for _, c in ipairs(Route.CATEGORIES) do

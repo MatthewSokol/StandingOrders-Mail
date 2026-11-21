@@ -195,3 +195,18 @@ describe("Route.Needs, shared materials", function()
     assert.equals("Older Smith", needs[2840])
   end)
 end)
+
+describe("Route.Category, consumables", function()
+  it("splits consumables by item level: level 60 ones for raiding, the rest for levelling", function()
+    assert.equals("consumable60", Route.Category(13446, 0, 1, 55)) -- Major Healing Potion
+    assert.equals("consumable60", Route.Category(13452, 0, 2, 56)) -- Elixir of the Mongoose
+    assert.equals("consumable", Route.Category(3928, 0, 1, 45))    -- Superior Healing Potion
+    assert.equals("consumable", Route.Category(1251, 0, 7, 1))     -- Linen Bandage
+  end)
+  it("leaves a consumable with no known item level unrouted", function()
+    assert.is_nil(Route.Category(13446, 0, 1, nil))
+  end)
+  it("calls lockboxes and junkboxes Locked items", function()
+    assert.equals("Locked items", Route.Get("lockbox").label)
+  end)
+end)

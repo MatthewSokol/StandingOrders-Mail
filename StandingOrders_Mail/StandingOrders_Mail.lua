@@ -435,10 +435,27 @@ local function HeldByVendorFlip(id)
 end
 
 local GetInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+
+-- An item's link for the routes window and chat. An item the client hasn't loaded yet shows as "item #<id>"
+-- once, and the routes window redraws when the game has it (Item:ContinueOnItemLoad).
+local loading = {}
+local function ItemLinkText(id)
+  local Info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+  local link = Info and select(2, Info(id))
+  if link then return link end
+  if not loading[id] and Item and Item.CreateFromItemID then
+    loading[id] = true
+    Item:CreateFromItemID(id):ContinueOnItemLoad(function() if RefreshRoutes then RefreshRoutes() end end)
+  end
+  return "|cff888888item #" .. id .. "|r"
+end
 local function ItemCategory(id)
   if not GetInstant then return Route.Category(id) end
   local _, _, _, _, _, classID, subclassID = GetInstant(id)
-  return Route.Category(id, classID, subclassID)
+  local itemLevel
+  local Info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+  if classID == 0 and Info then itemLevel = select(4, Info(id)) end -- consumables split by item level
+  return Route.Category(id, classID, subclassID, itemLevel)
 end
 
 -- Where this character sends an item (a name), or nil to keep it. A routed item goes even when the mode
@@ -744,7 +761,7 @@ end
 function MA:SetRoute(kind, key, name)
   local rules = Routes()
   local t = kind == "item" and rules.items or rules.cats
-  local what = kind == "item" and ((GetItemInfo and GetItemInfo(key)) or ("item " .. key)) or (Route.Get(key) and Route.Get(key).label or key)
+  local what = kind == "item" and ItemLinkText(key) or (Route.Get(key) and Route.Get(key).label or key)
   if not name then
     t[key] = nil
     Print("%s: no route (goes to the bank like everything else).", what)
@@ -777,7 +794,7 @@ local function ListRoutes()
   end
   for id, name in pairs(rules.items) do
     any = true
-    print("  " .. ((GetItemInfo and select(2, GetItemInfo(id))) or ("item " .. id)) .. " -> " .. DestText(name))
+    print("  " .. ItemLinkText(id) .. " -> " .. DestText(name))
   end
   if not any then print("  none: everything goes to the bank") end
   for name, rec in pairs(db.chars[realm] or {}) do
@@ -1088,7 +1105,7 @@ end
 
 local function CreateRoutes()
   local f = CreateFrame("Frame", "StandingOrdersMailRoutesFrame", UIParent, "BasicFrameTemplateWithInset")
-  f:SetSize(400, 560)
+  f:SetSize(400, 610)
   f:SetFrameStrata("DIALOG")
   f:SetClampedToScreen(true)
   f:SetMovable(true)
@@ -1157,6 +1174,19 @@ local function CreateRoutes()
     local btn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
     btn:SetSize(200, 20)
     btn:SetPoint("LEFT", label, "LEFT", 160, 0)
+    -- A dropdown, like "Send to": the arrow says it opens a list of your characters.
+    local arrow = btn:CreateTexture(nil, "OVERLAY")
+    arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
+    arrow:SetRotation(-math.pi / 2)
+    arrow:SetSize(10, 10)
+    arrow:SetPoint("RIGHT", -8, 0)
+    btn:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:AddLine(c.label)
+      GameTooltip:AddLine("Click to pick the character that gets these, or No route to send them to the bank.", 1, 1, 1, true)
+      GameTooltip:Show()
+    end)
+    btn:SetScript("OnLeave", GameTooltip_Hide)
     btn:SetScript("OnClick", function(self)
       OpenOwnerMenu(self, Routes().cats[c.key], function(name) MA:SetRoute("cat", c.key, name) end)
     end)
@@ -1203,16 +1233,30 @@ local function CreateRoutes()
   f.slot = slot
   f.items = {}
   prev = itemLabel
+  -- Each row: the item's icon and link (hover for its tooltip), its character, and x to remove it.
   for i = 1, ITEM_ROWS do
-    local row = Label(f, "", "GameFontHighlightSmall")
-    row:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, i == 1 and -10 or -6)
-    row:SetWidth(320)
+    local line = CreateFrame("Button", nil, f)
+    line:SetSize(320, 18)
+    line:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, i == 1 and -10 or -6)
+    local icon = line:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(16, 16)
+    icon:SetPoint("LEFT", 0, 0)
+    local row = Label(line, "", "GameFontHighlightSmall")
+    row:SetPoint("LEFT", icon, "RIGHT", 6, 0)
+    row:SetWidth(298)
+    line:SetScript("OnEnter", function(self)
+      if not self.id then return end
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      if GameTooltip.SetItemByID then GameTooltip:SetItemByID(self.id) else GameTooltip:SetHyperlink("item:" .. self.id) end
+      GameTooltip:Show()
+    end)
+    line:SetScript("OnLeave", GameTooltip_Hide)
     local x = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
     x:SetSize(22, 18)
     x:SetText("x")
-    x:SetPoint("LEFT", row, "LEFT", 330, 0)
-    f.items[i] = { text = row, remove = x }
-    prev = row
+    x:SetPoint("LEFT", line, "LEFT", 330, 0)
+    f.items[i] = { line = line, icon = icon, text = row, remove = x }
+    prev = line
   end
   f.more = Label(f, "", "GameFontDisableSmall")
   f.more:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -6)
@@ -1241,13 +1285,16 @@ function RefreshRoutes()
   table.sort(ids)
   for i, row in ipairs(f.items) do
     local id = ids[i]
+    row.line.id = id
     if id then
-      local link = (GetItemInfo and select(2, GetItemInfo(id))) or ("item " .. id)
-      row.text:SetText(link .. "  ->  " .. OwnerText(rules.items[id]))
+      row.text:SetText(ItemLinkText(id) .. "  ->  " .. OwnerText(rules.items[id]))
+      row.icon:SetTexture((GetInstant and select(5, GetInstant(id))) or "Interface\\Icons\\INV_Misc_QuestionMark")
+      row.icon:Show()
       row.remove:Show()
       row.remove:SetScript("OnClick", function() MA:SetRoute("item", id, nil) end)
     else
       row.text:SetText(i == 1 and "|cff888888None yet.|r" or "")
+      row.icon:Hide()
       row.remove:Hide()
     end
   end

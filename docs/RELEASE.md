@@ -30,7 +30,7 @@ tools, which need Python 3.10+ (see Mechanic's README to install them).
 
 ## Release checklist (step 3)
 
-**Waiting since the last release (none yet): 15 changes, 59 rows.**
+**Waiting since the last release (none yet): 16 changes, 63 rows.**
 
 To tick rows off, use the **Mail Release Checklist** page (https://claude.ai/artifact/G4Dn21v1NmNKQauTzvG5gn, private to you): ticks, Problem and Override buttons, saved into the page. `node tools/checklist-page.js <out.html> --state <state.json>` builds it from this checklist, keeping the page's ticks; Claude republishes it whenever the checklist changes.
 
@@ -149,7 +149,7 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 <summary><b>2.2.7 Routes: send items to their point of use</b> (#12) · open · 0 / 7</summary>
 
 - [ ] 2.2.7.1 **Routes...** in the settings window and `/som routes` open the routes window; it names this realm, faction and bank
-- [ ] 2.2.7.2 **Use suggestions** routes lockboxes to your rogue, and a profession category to a character at 300 in it (after each has logged in once)
+- [ ] 2.2.7.2 **Use suggestions** routes Locked items to your rogue, and a profession category to a character at 300 in it (after each has logged in once)
 - [ ] 2.2.7.3 Pick up an item, click the slot, pick a character: the item shows in the list and wins over its category; **x** removes it
 - [ ] 2.2.7.4 Through the bank, on an alt: routed items go to the bank with the rest
 - [ ] 2.2.7.5 Through the bank, on the bank: Mail All (or the autopilot) forwards routed items to their characters and keeps the rest (`acc-route-forward`) `auto validated · test journal`
@@ -239,6 +239,14 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 - [ ] 2.2.15.4 Log into each alt once: the dropdown lists every alt of your faction on that ruleset, and none from another ruleset
 
 </details>
+
+<details open>
+<summary><b>2.2.16 Routes window: dropdowns, consumables, item links</b> (#22) · open · 0 / 4</summary>
+
+- [ ] 2.2.16.1 `/som routes`: each category's character is a dropdown with an arrow; clicking it lists your characters on this ruleset and faction, and No route (to the bank)
+- [ ] 2.2.16.2 The first category is called **Locked items**, and the list ends with **Consumables, level 60** and **Consumables, levelling**
+- [ ] 2.2.16.3 Route each consumables category to a different alt, then Mail All: a level 60 consumable (a flask, a Major potion, Elixir of the Mongoose) goes to the first, a lower one (a Lesser Healing Potion, a Linen Bandage) to the second
+- [ ] 2.2.16.4 Items: each routed item shows its icon and its link (never "item 2455"), and hovering the row shows the item's tooltip
 
 - [ ] 2.3 No step is still flagged as a problem
 - [ ] 2.4 Gate: `<env> watch -- node tools/release-check.js --state <this page's state>` is GREEN `auto executed · when the game exits` `auto validated · release-check.js`

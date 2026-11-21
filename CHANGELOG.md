@@ -35,3 +35,4 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 - **Mailbox buttons:** Mail All and the gear now go away when you walk away from the mailbox or close it, instead of staying at the top of the screen.
 - **Forever rulesets:** Forever has no realms, so your characters, destination and routes are now kept per ruleset (PvE, PvP, RP-PvE, RP-PvP or Hardcore) and faction, and the windows name the ruleset instead of an empty realm. What earlier versions saved under a realm name moves over as each character logs in.
 - **Settings window:** greys out "Only items marked Mail" when Standing Orders: Custodian isn't installed.
+- **Routes window:** each category is a dropdown, lockboxes and junkboxes are called Locked items, two new categories hold consumables (level 60 ones and levelling ones), and routed items show their icon and link instead of an item number.
