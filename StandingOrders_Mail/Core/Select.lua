@@ -31,3 +31,10 @@ function Select.Letters(stacks, perLetter)
   if stacks <= 0 then return 0 end
   return math.ceil(stacks / (perLetter or 12))
 end
+
+-- Can this item be mailed at all, whatever the mode? Routes use this: a routed item is sent even when it
+-- isn't marked Mail, but never when it's soulbound, protected (Confirm and up) or held by VendorFlip.
+function Select.Mailable(item, level, levels, held)
+  if not (item and item.itemID) or item.isBound or held then return false end
+  return not (level and levels and levels.CONFIRM and level >= levels.CONFIRM)
+end

@@ -1,0 +1,109 @@
+-- Core/Route: which character an item goes to, with no WoW API calls (tested in Tests/Core/route_spec.lua).
+--
+-- Routes send items to their point of use: lockboxes to a rogue, cloth to a tailor. A route is set per
+-- item (wins) or per category, and points at one of your characters. Items with no route go to the bank
+-- character (the destination) as before.
+--
+-- Two models, per realm and faction:
+--   "hub"     Through the bank: every character mails everything to the bank, routed items too. When the
+--             bank opens a mailbox, it forwards the routed items to their characters.
+--   "direct"  Each character mails routed items straight to their character, the rest to the bank. The bank
+--             never forwards anything.
+
+local _, ns = ...
+ns = ns or _G.ns -- Mechanic's sandbox loads this file with require(), which passes no addon table
+local Route = {}
+ns.Route = Route
+
+Route.MODELS = { "hub", "direct" }
+function Route.Model(saved) return saved == "direct" and "direct" or "hub" end
+
+local TRADEGOODS = 7
+local LOCKBOXES = {}
+for _, id in ipairs({
+  4632, 4633, 4634, 4636, 4637, 4638, 5758, 5759, 5760,   -- Bronze, Iron, Steel, Mithril, Thorium, Eternium lockboxes
+  6354, 6355, 13875, 13918,                               -- locked chests
+  16882, 16883, 16884, 16885,                             -- junkboxes (pick pocketed)
+}) do LOCKBOXES[id] = true end
+local ENCHANT_MATS = {}
+for _, id in ipairs({
+  10940, 11083, 11137, 11176, 16204,                                     -- dusts
+  10938, 10939, 10998, 11082, 11134, 11135, 11174, 11175, 16202, 16203,  -- essences
+  10978, 11084, 11138, 11139, 11177, 11178, 14343, 14344, 20725,         -- shards, Nexus Crystal
+}) do ENCHANT_MATS[id] = true end
+
+-- Categories, in the order the routes window lists them. `subs` are Trade Goods subclasses; `ids` are
+-- items matched by ID; `class` and `profs` say who a suggestion picks (the first that a character has).
+Route.CATEGORIES = {
+  { key = "lockbox", label = "Lockboxes and junkboxes", ids = LOCKBOXES, class = "ROGUE" },
+  { key = "cloth", label = "Cloth", subs = { [5] = true }, profs = { "Tailoring" } },
+  { key = "leather", label = "Leather and hides", subs = { [6] = true }, profs = { "Leatherworking" } },
+  { key = "metal", label = "Metal and stone", subs = { [7] = true }, profs = { "Blacksmithing", "Engineering", "Mining" } },
+  { key = "herb", label = "Herbs", subs = { [9] = true }, profs = { "Alchemy" } },
+  { key = "meat", label = "Meat and fish", subs = { [8] = true }, profs = { "Cooking" } },
+  { key = "enchanting", label = "Enchanting materials", subs = { [12] = true }, ids = ENCHANT_MATS, profs = { "Enchanting" } },
+  { key = "parts", label = "Engineering parts", subs = { [1] = true, [2] = true, [3] = true }, profs = { "Engineering" } },
+}
+local BY_KEY = {}
+for _, c in ipairs(Route.CATEGORIES) do BY_KEY[c.key] = c end
+function Route.Get(key) return BY_KEY[key] end
+
+-- The category of an item, or nil. classID and subclassID come from GetItemInfoInstant.
+function Route.Category(id, classID, subclassID)
+  for _, c in ipairs(Route.CATEGORIES) do
+    if c.ids and c.ids[id] then return c.key end
+  end
+  if classID == TRADEGOODS and subclassID then
+    for _, c in ipairs(Route.CATEGORIES) do
+      if c.subs and c.subs[subclassID] then return c.key end
+    end
+  end
+end
+
+-- The character an item is routed to, or nil. rules = { items = { [id] = name }, cats = { [key] = name } }.
+function Route.Owner(rules, id, cat)
+  if not rules then return nil end
+  return (rules.items and rules.items[id]) or (cat and rules.cats and rules.cats[cat]) or nil
+end
+
+-- Where this character sends an item, or nil to keep it.
+--   model   "hub" or "direct"
+--   me      this character; bank: the destination (may be nil)
+--   owner   Route.Owner's answer; wanted: the mode picks it (marked Mail, or "everything")
+--   ok      it can be mailed at all (not soulbound, not protected, not held by VendorFlip)
+function Route.Dest(model, me, bank, owner, wanted, ok)
+  if not ok then return nil end
+  if owner == me then return nil end
+  if me == bank then
+    return model == "hub" and owner or nil       -- the bank forwards routed items, only in the hub model
+  end
+  if model == "direct" and owner then return owner end
+  if owner or wanted then return bank end        -- hub: routed items go to the bank too
+  return nil
+end
+
+-- Suggested category routes from your characters: chars = list of { name, class, level, profs = { [name] = true } }.
+-- Returns { [key] = name } for each category that some character fits, the highest level winning.
+-- Categories already routed in `rules` are left out.
+function Route.Suggest(chars, rules)
+  local out = {}
+  local function better(a, b) return not b or (a.level or 0) > (b.level or 0) or ((a.level or 0) == (b.level or 0) and a.name < b.name) end
+  for _, c in ipairs(Route.CATEGORIES) do
+    if not (rules and rules.cats and rules.cats[c.key]) then
+      local best
+      if c.class then
+        for _, ch in ipairs(chars) do
+          if ch.class == c.class and better(ch, best) then best = ch end
+        end
+      end
+      for _, prof in ipairs(c.profs or {}) do
+        if best then break end
+        for _, ch in ipairs(chars) do
+          if ch.profs and ch.profs[prof] and better(ch, best) then best = ch end
+        end
+      end
+      if best then out[c.key] = best.name end
+    end
+  end
+  return out
+end
