@@ -4,9 +4,9 @@ The pipeline (the same for every addon):
 
 1. You say you're ready to release.
 2. Claude applies the lessons from earlier releases (`~/.claude/addon-release-lessons.md`).
-3. Claude gives you the task list (below, filled in for the version).
+3. Claude gives you the task list: the release checklist below, on its checklist page.
 4. Claude evaluates Mechanic's output, in the checklist and at the end.
-5. Repeat until it's a **green run**: every automated check passes and every in-game item is ticked.
+5. Repeat until it's a **green run**: every automated check passes and every in-game row is ticked.
 6. Claude writes the steps to publish on CurseForge (and any other site you choose).
 
 ## Green run
@@ -22,193 +22,235 @@ A green run means all of these, on the release commit:
 | Lint | `mech call addon.lint '{"addon": "StandingOrders_Mail"}'` (when installed) | no errors; warnings reviewed |
 | In-game tests | `/reload`, then `/mech tests`, or `mech call addon.output '{"agent_mode": true}'` | loaded, names, mailapi pass; custodian and destination pass or warn as expected |
 | In-game errors | Mechanic's Errors tab (or BugSack) after the checklist | no Standing Orders: Mail errors |
-| Test journal and gate | `wow-env watch -- node tools/release-check.js --issue <n>` after a pass | GREEN: every step proven (or overridden) for the installed build, no Standing Orders: Mail errors, no open problems |
-| Release checklist | below | every box ticked |
+| Test journal and gate | `<env> watch -- node tools/release-check.js --state <page state>` after a pass | GREEN: every step proven (or overridden) for the installed build, no Standing Orders: Mail errors, no open problems |
+| Release checklist | below | every row ticked |
 
 `node tools/run.js` runs the first three and prints **GREEN** or **RED**. It's the stand-in for the `mech`
 tools, which need Python 3.10+ (see Mechanic's README to install them).
 
-## Release checklist
+## Release checklist (step 3)
 
-This is the **standing** checklist: it fills as work happens, so you can cut a release when it gets too long (dev-routine, "The next-release checklist"). Copy it into the release's GitHub issue at release time.
+**Waiting since the last release (none yet): 11 changes, 38 rows.**
 
-- **Unit groups:** each unit of work since the last release gets its own group under acceptance (`2.2.n <title> (#PR)`), added when the unit starts and kept current as its PRs change. It's removed if the unit is dropped, and gets its candidate version in the header once it merges (`2.2.1 Standing Orders: Mail addon (#1) · 1.0.0`).
-- **Standing rows:** setup, smoke, the gate and deploy stay across releases.
-- **After a release ships:** remove the released groups, untick the standing rows, and reset the waiting count.
+To tick rows off, use the **Mail Release Checklist** page (private to you): ticks, Problem and Override buttons, saved into the page. `node tools/checklist-page.js <out.html> --state <state.json>` builds it from this checklist, keeping the page's ticks; Claude republishes it whenever the checklist changes.
 
-Every row starts with an outline id (`2.2.1.4`), so you can say "2.2.1.4 is in trouble"; ids only need to hold for the pass under way. Row tags (dev-routine's checklist convention):
+This is a standing checklist: it fills as work happens, so you can cut a release when it gets too long. When a unit of
+work starts, Claude adds its group under 2.2 (`2.2.n <title> (#PR)`) with its rows, keeps them current as the PRs
+change, removes the group if the work is dropped, writes the candidate version into its header once it merges, and
+updates the count above (How to test mentions the new count). Smoke (2.1), the gate and deploy are standing rows. After
+a release ships, the released groups are removed and the standing rows unticked.
 
-- **auto executed · <trigger>:** Claude runs the row, unasked, as soon as the trigger is met, and ticks it when it succeeds.
-- **auto validated:** a check proves the row (the test journal, the gate, a script). Don't tick these yourself: Claude ticks them when the proof passes. If the proof fails or can't run, you can override it with a note (below), and it ships as a known issue.
-- Both tags: rows Claude runs that prove themselves, like the gate. Untagged rows are yours: they need eyes in game.
+Put the build under test at the top (`git describe --tags --always` and the commit). `<env>` is
+`node ~/.claude/skills/wow-mod-dev/scripts/wow-env.js --client _forever_`; every `<env>` command needs the game
+fully closed.
 
-Each section collapses (`<details>`): its summary shows the id, title and done count (`7 / 12`), plus open problems if any. Keep finished sections closed and the rest `<details open>`; a section with an open problem, or with the row Claude is waiting on, stays open. `wow-env` is `node ~/.claude/skills/wow-mod-dev/scripts/wow-env.js`; the game must be closed for every `wow-env` command.
+**Ids:** every row starts with an outline id (`2.4`), so you can say "2.4 is in trouble". With more than one client pass,
+each pass gets a letter in front (`A.2.4`). Ids only need to hold for the pass under way. Each section folds open and
+closed: its summary shows the id, title and done count (`7 / 12`, plus open problems); finished sections start closed,
+and a section with an open problem or the row Claude is waiting on stays open.
 
-Waiting since the last release (none yet): **10 changes, 38 rows**
+**Who does each row** (dev-routine's convention; on a checklist page they're badges):
+- **auto executed · \<trigger\>**: Claude runs the row unasked as soon as the trigger is met, and ticks it when it succeeds.
+- **auto validated · \<proof\>**: a check proves it: the command's own output (a saved snapshot, `wow-env status`, a
+  verified restore) or the **test journal**, the steps the addon saves in game (`acc-…`, `smoke-…`, in brackets on the
+  row) that `tools/release-check.js` reads after the game exits. Your checkbox is disabled and Claude ticks it when the
+  proof passes. If the proof fails or can't run, you can **Override** it with a note: the row shows "overridden: known
+  issue" and the note goes into the release notes' known issues. Only you override.
+- **Both** tags: rows Claude runs that prove themselves, like the gate.
+- **Untagged**: yours to do and tick, because they need eyes in game.
 
-Build under test: {commit} ({git describe})
+<details open>
+<summary><b>1 Automated</b> · 0 / 3</summary>
 
-Open problems: 0
-
-<details open><summary><b>1</b> Stage 1 - automated · 0 / 6</summary>
-
-- [ ] 1.1 Candidate picked (pipeline.js candidates; default the newest); its CHANGELOG entry is right
-- [ ] 1.2 pipeline.js prep {version} passed (clean checkout: check, test, package, verify zip)   [auto executed · after the candidate is picked] [auto validated]
-- [ ] 1.3 mech validate and lint clean (if the mech CLI is installed)   [auto executed · after prep] [auto validated]
-- [ ] 1.4 Privacy: no real character, realm, guild or account names in files, history, screenshots   [auto executed · after prep]
-- [ ] 1.5 Terms: nothing in this release crosses the game's terms or the botting line (wow-mod-dev rules 1 and 2)   [auto executed · after prep]
-- [ ] 1.6 ## Interface: matches the current Forever build (/dump (select(4, GetBuildInfo())))
-
-</details>
-
-<details open><summary><b>2.1</b> Stage 2 - smoke (<code>_forever_</code>) · 0 / 7</summary>
-
-- [ ] 2.1.1 wow-env snapshot pre-{version}   [auto executed · game closed]
-- [ ] 2.1.2 Clean install: wow-env profile clean --addon StandingOrders_Mail; restart; self-test passes   [auto validated]
-- [ ] 2.1.3 Without dev addons: wow-env profile disable !Mechanic Mechanic; /reload; no errors   [auto validated]
-- [ ] 2.1.4 With no other addons: wow-env profile only StandingOrders_Mail !BugGrabber BugSack; /reload; works alone   [auto validated]
-- [ ] 2.1.5 Without Custodian: wow-env profile disable Custodian; restart; Custodian mode greyed out, send warns
-- [ ] 2.1.6 wow-env restore; upgrade: wow-env profile upgrade --addon StandingOrders_Mail --from {last release}; destination kept   [auto validated]
-- [ ] 2.1.7 wow-env restore   [auto executed · after you say the pass is done]
+- [ ] 1.1 `node tools/run.js` is GREEN (Lua balance, specs, smoke scenarios), and `install.ps1` installed it (`node tools/verify-install.js`) `auto executed · after each change` `auto validated · run.js and verify-install.js`
+- [ ] 1.2 Privacy and terms: no real character, realm, guild or account names in files, history or screenshots, and nothing crosses the game's terms or the botting line (every send starts at a mailbox you opened) `auto executed · after each change`
+- [ ] 1.3 `## Interface:` matches the current Forever build: in game, `/dump (select(4, GetBuildInfo()))` says 16001
 
 </details>
 
-<b>2.2</b> Stage 2 - acceptance (<code>_forever_</code>, with Custodian): one group per unit of work since the last release.
+<details open>
+<summary><b>2 Smoke, then acceptance</b> · 0 / 2 sections</summary>
 
-<details open><summary><b>2.2.1</b> Standing Orders: Mail addon (#1) · 0 / 8</summary>
+<details open>
+<summary><b>2.1 Smoke</b> (standing) · 0 / 8</summary>
 
-- [ ] 2.2.1.1 Mailbox shows Mail All (n) and the gear; the count matches your Mail items
-- [ ] 2.2.1.2 acc-no-destination: no destination → Mail All opens the settings window   [auto validated]
-- [ ] 2.2.1.3 Dropdown lists your alts on this realm and faction by full name, class colored, with level
-- [ ] 2.2.1.4 acc-send-marked: Custodian mode sends only Mail items, 12 per letter; soulbound and Locked stay   [auto validated]
-- [ ] 2.2.1.5 acc-send-all: everything mode skips Confirm/Locked/Always on me and VendorFlip holds   [auto validated]
-- [ ] 2.2.1.6 acc-not-mine-confirmed: a name that isn't yours asks first and shows the orange warning   [auto validated]
-- [ ] 2.2.1.7 acc-autopilot: autopilot sends about a second after the mailbox opens; quiet on the bank character   [auto validated]
-- [ ] 2.2.1.8 acc-letter-failed: a wrong name fails, the items come back, the error says to check the name   [auto validated]
-
-</details>
-
-<details open><summary><b>2.2.2</b> Self-test and test journal (#5) · 0 / 2</summary>
-
-- [ ] 2.2.2.1 smoke-selftest: at login (or /mech tests) loaded, names and mailapi pass; custodian and destination pass or warn as expected   [auto validated]
-- [ ] 2.2.2.2 StandingOrdersMailDB.journal holds version, step, ok and counts only: no character, realm or guild names   [auto executed · when the game exits]
+- [ ] 2.1.1 `<env> snapshot pre-<version>` `auto executed · game closed` `auto validated · snapshot saved`
+- [ ] 2.1.2 A new player's setup: `<env> profile clean --addon StandingOrders_Mail --addon !BugGrabber` (no saved data, and BugSack starts with no errors; restore brings the old ones back), then `<env> profile only StandingOrders_Mail !BugGrabber BugSack` (every other addon off) `auto executed · game closed` `auto validated · wow-env status`
+- [ ] 2.1.3 Start the game. At character select, open AddOns: only Standing Orders: Mail (with its medallion icon, not "Out of date"), !BugGrabber and BugSack are ticked
+- [ ] 2.1.4 Log in: no Lua errors, and the self-test passes (`smoke-selftest`) `auto validated · test journal`
+- [ ] 2.1.5 Open a mailbox: Mail All and the gear sit under the mail window; "Only items marked Mail" is greyed out (no Custodian) and Mail All warns that nothing is protected
+- [ ] 2.1.6 Exit the game fully and tell Claude the clean install is done (closing the game restores nothing, so restart as often as you like)
+- [ ] 2.1.7 `<env> restore` puts your saved settings and every addon's on/off state back `auto executed · after you say the clean install is done` `auto validated · restore verified`
+- [ ] 2.1.8 Upgrade: start the game and log in with your own data and addons: your destination, mode and routes are back, and no Standing Orders: Mail errors `auto validated · test journal and BugGrabber`
 
 </details>
 
-<details open><summary><b>2.2.3</b> Version from the tag, pipeline, release gate (#2, #4, #6) · 0 / 1</summary>
+<details open>
+<summary><b>2.2 Acceptance: changes since the last release</b> · 0 / 38</summary>
 
-- [ ] 2.2.3.1 The installed .toc's Version is the build's git describe, not @project-version@ (verify-install)   [auto executed · after install] [auto validated]
+One group per unit of work, added when the work starts; the candidate version goes in its header once it merges. Start
+with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 
-The rest of this unit is proven by the standing rows 1.2, 2.3.2 and 3.2.
+<details open>
+<summary><b>2.2.1 Mail to a bank character: modes, destination, autopilot</b> (#1) · open · 0 / 8</summary>
 
-</details>
-
-<details open><summary><b>2.2.4</b> CurseForge listing name and summary (#7) · 0 / 1</summary>
-
-- [ ] 2.2.4.1 AddOn List tooltip is the one-sentence summary (the title is 2.2.5.1)
-
-</details>
-
-<details open><summary><b>2.2.5</b> New name: Standing Orders: Mail (#9) · 0 / 5</summary>
-
-- [ ] 2.2.5.1 AddOn List shows "Standing Orders: Mail"; the tooltip starts "Send to alts"
-- [ ] 2.2.5.2 /som help lists the commands; chat lines start with "Standing Orders: Mail"
-- [ ] 2.2.5.3 Settings window, mailbox tooltips and Esc > Options > AddOns say Standing Orders: no MailAll or Faves left
-- [ ] 2.2.5.4 Settings move over: your destination, mode and autopilot are the same after the update (MailAllDB moves to StandingOrdersMailDB once)
-- [ ] 2.2.5.5 AddOns folder has only StandingOrders_Mail, no old MailAll folder; /som works and /mailall is gone
+- [ ] 2.2.1.1 At a mailbox, **Mail All (n)** and the gear sit under the mail window, and the count matches your Mail items
+- [ ] 2.2.1.2 With no destination yet, Mail All opens the settings window instead of sending (`acc-no-destination`) `auto validated · test journal`
+- [ ] 2.2.1.3 The dropdown lists your alts on this realm and faction by full name, class colored, with their level
+- [ ] 2.2.1.4 Marked mode: Mail All sends only items marked Mail, 12 per letter; soulbound and Locked items stay (`acc-send-marked`) `auto validated · test journal`
+- [ ] 2.2.1.5 Everything mode (`/som mode all`): Locked and Always on me items and VendorFlip's held items stay (`acc-send-all`) `auto validated · test journal`
+- [ ] 2.2.1.6 A typed name that isn't yours asks first, then shows the orange warning (`acc-not-mine-confirmed`) `auto validated · test journal`
+- [ ] 2.2.1.7 With the autopilot on, Mail All sends about a second after the mailbox opens (`acc-autopilot`) `auto validated · test journal`
+- [ ] 2.2.1.8 A wrong name: the letter fails, the items come back, and the error says to check the name (`acc-letter-failed`) `auto validated · test journal`
 
 </details>
 
-<details open><summary><b>2.2.6</b> Addon icon (#11) · 0 / 2</summary>
+<details open>
+<summary><b>2.2.2 Self-test and test journal</b> (#5) · open · 0 / 2</summary>
 
-- [ ] 2.2.6.1 AddOn List shows the medallion icon next to Standing Orders: Mail (after a full restart)
-- [ ] 2.2.6.2 The icon shows left of the settings window title, at the top of Esc > Options > AddOns > Standing Orders: Mail, and in the Mail All and gear tooltips; no green squares
-
-</details>
-
-<details open><summary><b>2.2.7</b> Routes to the point of use (#12) · 0 / 7</summary>
-
-- [ ] 2.2.7.1 Routes... (settings window) and /som routes open the routes window; it names this realm, faction and bank
-- [ ] 2.2.7.2 Use suggestions fills lockboxes with your rogue and cloth with your tailor (after each has logged in once)
-- [ ] 2.2.7.3 Drop an item on the slot, pick a character: the item route shows in the list and wins over its category; x removes it
-- [ ] 2.2.7.4 acc-route-direct: Direct model, on an alt: Mail All sends the lockbox to the rogue, the cloth to the tailor, the rest to the bank (one letter each)   [auto validated]
-- [ ] 2.2.7.5 Through the bank, on an alt: routed items go to the bank with the rest
-- [ ] 2.2.7.6 acc-route-forward: Through the bank, on the bank: Mail All (or the autopilot) forwards routed items to their characters and keeps the rest   [auto validated]
-- [ ] 2.2.7.7 Direct model, on the bank: Mail All says the bank never sends; the autopilot stays quiet
+- [ ] 2.2.2.1 `/mech tests` (with Mechanic) or the login self-test: loaded, names and mailapi pass; custodian and destination pass or warn as expected (`smoke-selftest`) `auto validated · test journal`
+- [ ] 2.2.2.2 The test journal in `StandingOrdersMailDB` holds versions, step ids and counts only: no character, realm or guild names `auto executed · when the game exits`
 
 </details>
 
-<details open><summary><b>2.2.8</b> Profession roles: levelling and masters (#13) · 0 / 5</summary>
+<details open>
+<summary><b>2.2.3 Version from the tag, pipeline, release gate</b> (#2, #4, #6) · open · 0 / 1</summary>
 
-- [ ] 2.2.8.1 Open a profession window on a levelling character (below 300): /som routes lists "<profession> (levelling, rank): n materials"
-- [ ] 2.2.8.2 On another character, Mail All sends that character a material from its orange or yellow recipes (through the bank: via the bank)
-- [ ] 2.2.8.3 A grey recipe's material isn't sent to the levelling character: it goes to the bank, or to the category's master
-- [ ] 2.2.8.4 Use suggestions picks a character at 300 for a profession category, never one still levelling
-- [ ] 2.2.8.5 Untick "Levelling characters get..." in the Routes window: the levelling material goes the category's way instead
+- [ ] 2.2.3.1 The installed `.toc`'s Version is the build's `git describe`, not `@project-version@` `auto executed · after install` `auto validated · verify-install.js`
 
 </details>
 
-<details open><summary><b>2.2.9</b> Custodian, Quartermaster's new name (#14) · 0 / 3</summary>
+<details open>
+<summary><b>2.2.4 CurseForge listing name and summary</b> (#7) · open · 0 / 1</summary>
 
-- [ ] 2.2.9.1 With Standing Orders: Custodian installed (folder StandingOrders_Custodian), "Only items marked Mail" works and Mail All sends Custodian's Mail items
-- [ ] 2.2.9.2 /som help ends "Mark items Mail in Standing Orders: Custodian: Alt+Click in your bags, or /soc mail <item>"; nothing in Mail says Quartermaster
-- [ ] 2.2.9.3 With Custodian turned off: the warnings say "Standing Orders: Custodian isn't installed" with the standing-orders-custodian link
+- [ ] 2.2.4.1 The AddOn List tooltip is the one-sentence summary ("Send to alts: mails the items you pick…")
 
 </details>
 
-<details open><summary><b>2.2.10</b> Who gets a shared material (#15) · 0 / 4</summary>
+<details open>
+<summary><b>2.2.5 Renamed to Standing Orders: Mail</b> (#9) · open · 0 / 4</summary>
 
-- [ ] 2.2.10.1 Log in: no "Total time played" lines in chat, and typing /played still prints them
-- [ ] 2.2.10.2 /som routes shows each levelling character's days played and idle days (after each has logged in once)
+- [ ] 2.2.5.1 After a full restart, the AddOn List shows **Standing Orders: Mail** once, and no MailAll (Claude moved the old folder to a backup)
+- [ ] 2.2.5.2 `/som help` lists the commands, chat lines start with "Standing Orders: Mail", and `/mailall` is gone (the game answers with its unknown-command line)
+- [ ] 2.2.5.3 The settings window, mailbox tooltips and Esc > Options > AddOns say Standing Orders, never MailAll or Faves
+- [ ] 2.2.5.4 Your destination, mode and autopilot are the same as before the update: Claude moved the saved data over from MailAll's file
+
+</details>
+
+<details open>
+<summary><b>2.2.6 The medallion icon</b> (#10, #11) · open · 0 / 2</summary>
+
+- [ ] 2.2.6.1 The AddOn List shows the medallion icon next to Standing Orders: Mail
+- [ ] 2.2.6.2 The icon sits left of the settings window title, beside the title at Esc > Options > AddOns > Standing Orders: Mail, and at the start of the Mail All and gear tooltips; no green squares
+
+</details>
+
+<details open>
+<summary><b>2.2.7 Routes: send items to their point of use</b> (#12) · open · 0 / 7</summary>
+
+- [ ] 2.2.7.1 **Routes...** in the settings window and `/som routes` open the routes window; it names this realm, faction and bank
+- [ ] 2.2.7.2 **Use suggestions** routes lockboxes to your rogue, and a profession category to a character at 300 in it (after each has logged in once)
+- [ ] 2.2.7.3 Pick up an item, click the slot, pick a character: the item shows in the list and wins over its category; **x** removes it
+- [ ] 2.2.7.4 Through the bank, on an alt: routed items go to the bank with the rest
+- [ ] 2.2.7.5 Through the bank, on the bank: Mail All (or the autopilot) forwards routed items to their characters and keeps the rest (`acc-route-forward`) `auto validated · test journal`
+- [ ] 2.2.7.6 Direct, on an alt: routed items go straight to their characters, one letter each, and the rest to the bank (`acc-route-direct`) `auto validated · test journal`
+- [ ] 2.2.7.7 Direct, on the bank: Mail All says the bank never sends, and the autopilot stays quiet
+
+</details>
+
+<details open>
+<summary><b>2.2.8 Profession roles: levelling and masters</b> (#13) · open · 0 / 5</summary>
+
+- [ ] 2.2.8.1 On a character below 300, open its profession window: `/som routes` lists "<profession> (levelling, <rank>): <n> materials for skill-ups"
+- [ ] 2.2.8.2 On another character, Mail All sends that character a material from its orange or yellow recipes (through the bank: by way of the bank)
+- [ ] 2.2.8.3 A material only grey recipes use isn't sent to the levelling character: it goes to the bank, or to the category's master
+- [ ] 2.2.8.4 A material this character's own recipes need stays in its bags
+- [ ] 2.2.8.5 Untick "Levelling characters get..." in the routes window: that material goes the category's way instead
+
+</details>
+
+<details open>
+<summary><b>2.2.9 Custodian, Quartermaster's new name</b> (#14) · open · 0 / 3</summary>
+
+- [ ] 2.2.9.1 With Standing Orders: Custodian loaded, "Only items marked Mail" works and Mail All sends the items marked Mail in Custodian
+- [ ] 2.2.9.2 `/som help` ends with "...or /soc mail <item>", and nothing in Mail says Quartermaster
+- [ ] 2.2.9.3 With Custodian turned off, the warnings say "Standing Orders: Custodian isn't installed" with its CurseForge address
+
+</details>
+
+<details open>
+<summary><b>2.2.10 Who gets a shared material</b> (#15) · open · 0 / 4</summary>
+
+- [ ] 2.2.10.1 Log in: no "Total time played" lines in chat, and typing `/played` still prints them
+- [ ] 2.2.10.2 `/som routes` shows each levelling character's days played and idle days (after each has logged in once)
 - [ ] 2.2.10.3 A material a tailor and a First Aid character both need goes to the tailor
-- [ ] 2.2.10.4 A material two levelling characters of the same profession need goes to the active one, not the parked one (lots of /played at a low level)
+- [ ] 2.2.10.4 A material two levelling characters of one profession need goes to the active one, not the parked one (lots of `/played` at a low level)
 
 </details>
 
-<details open><summary><b>2.3</b> Stage 2 - gate · 0 / 2</summary>
+<details open>
+<summary><b>2.2.11 Checklist page</b> (#8, #16) · open · 0 / 1</summary>
 
-- [ ] 2.3.1 No step is still flagged as a Problem   [auto validated]
-- [ ] 2.3.2 Gate: node tools/release-check.js --issue {this issue} is GREEN   [auto executed · when the game exits] [auto validated]
-
-</details>
-
-<details open><summary><b>3</b> Stage 3 - deploy · 0 / 8</summary>
-
-- [ ] 3.1 Release tag v{version} on the candidate's commit on main (pipeline.js released {version}; lightweight)   [auto executed · after the gate is GREEN]
-- [ ] 3.2 release.ps1 builds dist\StandingOrders_Mail-{version}.zip from the tag; tools/verify-zip.ps1 ok   [auto executed · after the tag] [auto validated]
-- [ ] 3.3 wow-env profile zip dist\StandingOrders_Mail-{version}.zip; log in once; self-test passes   [auto validated]
-- [ ] 3.4 Gate on the zip: node tools/release-check.js --zip --steps smoke --issue {this issue} is GREEN   [auto executed · when the game exits] [auto validated]
-- [ ] 3.5 wow-env restore   [auto executed · after the zip test]
-- [ ] 3.6 Screenshots current, every name blurred or made up (docs/screenshots)
-- [ ] 3.7 Go-ahead: Claude lists every overridden row and deferred problem with its note; you confirm them as the known issues that ship
-- [ ] 3.8 After your go-ahead: git push origin v{version} (by name, never --tags), then upload (Publishing)
+- [ ] 2.2.11.1 On this page, rows tick, Problem and Override keep their notes, and your ticks are still there after reloading the page
 
 </details>
 
-When a fix lands: restamp the build, untick stage 1, the smoke rows and every row the fix touches, and
-start again from stage 1. Candidate tags (`candidate/vX.Y.Z`) never leave the machine.
+</details>
 
-### Problems and overrides
+- [ ] 2.3 No step is still flagged as a problem
+- [ ] 2.4 Gate: `<env> watch -- node tools/release-check.js --state <this page's state>` is GREEN `auto executed · when the game exits` `auto validated · release-check.js`
 
-Write these as comments on the release issue, one per line, naming the row by its outline id (`2.2.1.4`):
+</details>
 
-- `Problem: <row> - <what went wrong>` flags a row. A problem is a **failed test**. Claude triages every open one when you finish a pass or ask:
-  - **Blocks the release (the default):** Claude adds a **Fix** row under it (`2.2.1.4.fix`: find the cause with wow-mod-debug, fix it on a branch, restamp the build) and **Re-test** rows for you (`2.2.1.4.retest`): that row, the smoke rows and every row the fix touched, unticked.
-  - **Deferred, only on your word:** filed in `BACKLOG.md` or a GitHub issue with your note, and listed as a known issue in the release notes.
-  - **The row's text was wrong:** Claude fixes the text and you re-check that row.
+<details open>
+<summary><b>3 Deploy</b> · 0 / 20</summary>
 
-  Claude closes it with `Resolved: <row> - fixed | deferred | step fixed`. The flag clears only when the re-test passes.
-- `Override: <row> - <note>` is only for an auto validated row whose proof failed or can't run, and only you write it: Claude never writes or edits an Override line. The gate counts that row as passed, lists it, and the note goes into the release notes' known issues. The gate can't tell who wrote a line, so the go-ahead lists every override and deferred problem for you to confirm, and an override you don't recognize there counts as an open problem.
+- [ ] 3.1 The CurseForge project ID is in the `.toc` (`## X-Curse-Project-ID`) `auto executed · when you send the ID`
+- [ ] 3.2 SEO tuned with the wow-mod-seo skill: `docs/listing.md` refreshed (name, summary, categories, the README as the description, screenshot captions), and `node ~/.claude/skills/wow-mod-seo/scripts/lint-listing.js docs/listing.md --toc StandingOrders_Mail/StandingOrders_Mail.toc --readme README.md` is clean `auto executed · before prep` `auto validated · lint-listing.js`
+- [ ] 3.3.1 Shot `mailbox`: in a quiet spot (no players near, or face a wall), the mail window with Mail All (n) and the gear under it
+- [ ] 3.3.2 Shot `settings`: `/som config` beside the mailbox, with a destination picked
+- [ ] 3.3.3 Shot `routes`: `/som routes` with a few category routes (lockboxes, cloth) and one item route
+- [ ] 3.3.4 Shot `warning`: type a name that isn't yours, and capture the popup asking first
+- [ ] 3.3.5 Claude takes the new files from `_forever_\Screenshots`, crops them, hides every name, saves them as `docs/screenshots/<shot>.png` and adds them to `docs/listing.md`; you check each picture `auto executed · when you say the shots are done`
+- [ ] 3.3 You review the listing: name, summary, first lines of the description, categories and screenshots, side by side with two or three similar addons, with every character name hidden, and say it's good
+- [ ] 3.4 The open PRs merged in order (fast-forward) and each unit's candidate cut (`pipeline.js candidate`) `auto executed · when you say the tests pass` `auto validated · git log`
+- [ ] 3.5 Candidate picked (`pipeline.js candidates`; default the newest) and `pipeline.js prep <version>` passed in a clean checkout `auto executed · when you say you're ready` `auto validated · prep`
+- [ ] 3.6 `pipeline.js released <version>` tags the candidate's commit on `main` (lightweight, local) `auto executed · after prep passes` `auto validated · git tag`
+- [ ] 3.7 `powershell -ExecutionPolicy Bypass -File ./release.ps1` builds `dist/StandingOrders_Mail-<version>.zip`, and `tools/verify-zip.ps1` passes `auto executed · after the tag` `auto validated · verify-zip.ps1`
+- [ ] 3.8 Zip under test: `<env> profile zip dist\StandingOrders_Mail-<version>.zip`; log in once; the addon list shows the version, and the self-test passes (`smoke-selftest`) `auto validated · test journal`
+- [ ] 3.9 `<env> restore` `auto executed · after the zip test` `auto validated · restore verified`
+- [ ] 3.10 Go-ahead: Claude lists every overridden row and deferred problem with its note, and you confirm them as the known issues that ship
+- [ ] 3.11 After your go-ahead: `git push origin v<version>` (only that tag), then the CurseForge steps 3.11.1–3.11.4
+- [ ] 3.11.1 CurseForge → your project → Description: set the editor to Markdown, select everything in it, and paste the README up to "For developers"
+- [ ] 3.11.2 Images → Upload: the four screenshots with their captions from `docs/listing.md`, in the order above; star (feature) only `mailbox`
+- [ ] 3.11.3 Files → Upload File: `<repo>\dist\StandingOrders_Mail-<version>.zip`; display name `Standing Orders: Mail <version>`; release type Release; game version WoW Forever (Interface 16001); Standing Orders: Custodian as an optional dependency; the version's `CHANGELOG.md` entry as the changelog, in Markdown
+- [ ] 3.11.4 When CurseForge approves the file (minutes to hours), install it from the CurseForge app on a clean profile, `/reload` once and check the addon list shows the version
 
-The gate (`--issue <n>`) needs zero open problems: every `Problem:` line needs a matching `Resolved:` line.
+</details>
+
+A fix sends the build back to stage 1: restamp it, and untick the smoke rows and every row the fix touches. Candidate
+tags (`candidate/vX.Y.Z`) never leave the machine.
+
+**Problems.** A problem you note on a row (the Problem button on the checklist page) is a failed test. Claude triages
+every open one the next time it reads the page (when you finish a pass, or ask):
+- **Blocks the release** (the default): Claude adds a **Fix** row under it (`<id>.fix`: find the cause with
+  wow-mod-debug, fix on a branch, restamp the build) and **Re-test** rows for you (`<id>.retest`): that step, the smoke
+  rows, and every row the fix touches. The flag clears only when the re-test passes.
+- **Deferred**, only on your word ("not this release"): filed in `BACKLOG.md` or an issue with your note, and listed
+  as a known issue in the release notes.
+- **The step was wrong**, not the code: Claude fixes the row's text and you re-check that row.
+
+The gate needs zero open problems. It reads the page's state (`--state`: its flags, triage and overrides); `--checklist
+<file>` and `--issue <n>` still read `Problem:`, `Resolved:` and `Override:` lines from a file or a GitHub issue.
 
 ## Publishing
 
-CurseForge (manual upload, as for Waterboy Reimagined):
-1. Create the project (first release only): category Mail / Inventory, game version WoW Forever (16001), license MIT, Custodian as an **optional dependency**. Add `## X-Curse-Project-ID: <id>` to the .toc afterwards (in the next release commit).
-2. Upload `dist\StandingOrders_Mail-<version>.zip`, release type Release, with the version's `CHANGELOG.md` entry as the notes.
-3. Check the file page: version, game version and dependency are right.
+CurseForge (manual upload, as for Waterboy Reimagined): the deploy rows 3.11.1–3.11.3 above. The project is created
+once, before the first release: category Mail, additional Bags & Inventory, game version WoW Forever (16001), license
+MIT, Standing Orders: Custodian as an **optional dependency**; then its ID goes in the `.toc` (row 3.1).
 
-Packager instead of uploads (later, optional): link the repo in CurseForge and keep `.pkgmeta` as it is. Then pushing `vX.Y.Z` is the upload, so check the project's packaging settings before the first push.
+Packager instead of uploads (later, optional): link the repo in CurseForge and keep `.pkgmeta` as it is. Then pushing
+`vX.Y.Z` is the upload, so check the project's packaging settings before the first push.
 
-After publishing: confirm the version on the file page and in an addon manager. Other sites (WoWInterface, Wago, GitHub Releases) get their steps when you pick them; add `## X-Wago-ID:` / `## X-WoWI-ID:` once those projects exist.
+After publishing: confirm the version on the file page and in an addon manager. Other sites (WoWInterface, Wago, GitHub
+Releases) get their steps when you pick them; add `## X-Wago-ID:` / `## X-WoWI-ID:` once those projects exist.
