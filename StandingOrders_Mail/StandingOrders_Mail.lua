@@ -151,7 +151,7 @@ local function RememberMe(first)
   local _, class = UnitClass("player")
   local old = chars[me]
   chars[me] = { faction = faction, class = class, level = UnitLevel("player"), seen = time(), full = SURNAMES or nil,
-    profs = old and old.profs, needs = old and old.needs }
+    profs = old and old.profs, needs = old and old.needs, played = old and old.played }
 end
 
 -- This character's professions (name -> rank), or nil when the client can't say yet.
@@ -247,6 +247,37 @@ local function ScanCraft()
   RecordNeeds(prof, rank, ids)
 end
 
+-- /played, saved with the character: shared levelling materials go to the more active character
+-- (Route.Activity). Asked once a session, a few seconds after login, with the chat frames' "Total time
+-- played" lines held back; typing /played yourself also updates it.
+local heldChat -- chat frames that stopped listening for TIME_PLAYED_MSG while we asked
+local function ReleaseChat()
+  for _, cf in ipairs(heldChat or {}) do cf:RegisterEvent("TIME_PLAYED_MSG") end
+  heldChat = nil
+end
+local function AskPlayed()
+  if not RequestTimePlayed or heldChat then return end
+  heldChat = {}
+  for i = 1, (NUM_CHAT_WINDOWS or 10) do
+    local cf = _G["ChatFrame" .. i]
+    if cf and cf.IsEventRegistered and cf:IsEventRegistered("TIME_PLAYED_MSG") then
+      cf:UnregisterEvent("TIME_PLAYED_MSG")
+      heldChat[#heldChat + 1] = cf
+    end
+  end
+  RequestTimePlayed()
+  C_Timer.After(10, ReleaseChat) -- no answer: give the chat frames back anyway
+end
+local function SavePlayed(total)
+  local rec = realm and db.chars[realm] and db.chars[realm][me]
+  if rec and type(total) == "number" then rec.played = total end
+  if heldChat then C_Timer.After(0, ReleaseChat) end
+end
+local function PlayedText(rec)
+  if not (rec and rec.played) then return "/played unknown" end
+  return ("%.1f days played, %.1f idle"):format(rec.played / Route.DAY, Route.Idle(rec.level, rec.played) / Route.DAY)
+end
+
 local scanQueued = {}
 local function QueueScan(fn)
   if scanQueued[fn] then return end
@@ -303,7 +334,7 @@ local function NeedsHere()
   local chars = {}
   for name, rec in pairs(db.chars[realm] or {}) do
     if rec.faction == faction and rec.needs and (rec.full or not SURNAMES) then
-      chars[#chars + 1] = { name = name, profs = rec.profs, needs = rec.needs }
+      chars[#chars + 1] = { name = name, level = rec.level, played = rec.played, profs = rec.profs, needs = rec.needs }
     end
   end
   return Route.Needs(chars)
@@ -650,8 +681,8 @@ local function ListRoutes()
         for _ in pairs(ids) do n = n + 1 end
         local rank = rec.profs and rec.profs[prof]
         local role = Route.IsMaster(rank) and "master" or ("levelling, " .. Route.Rank(rank))
-        print(("  %s %s (%s): %d materials for skill-ups%s"):format(DestText(name), prof, role, Route.IsMaster(rank) and 0 or n,
-          Levelling() and "" or " (off)"))
+        print(("  %s %s (%s): %d materials for skill-ups, %s%s"):format(DestText(name), prof, role, Route.IsMaster(rank) and 0 or n,
+          PlayedText(rec), Levelling() and "" or " (off)"))
       end
     end
   end
@@ -1366,6 +1397,7 @@ f:RegisterEvent("MAIL_FAILED")
 pcall(f.RegisterEvent, f, "MAIL_SEND_SUCCESS")
 pcall(f.RegisterEvent, f, "MAIL_SUCCESS")
 f:RegisterEvent("BAG_UPDATE_DELAYED")
+f:RegisterEvent("TIME_PLAYED_MSG")
 for _, event in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE" }) do
   pcall(f.RegisterEvent, f, event) -- whichever this client has (the profession windows)
 end
@@ -1390,6 +1422,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
     realm, faction = GetRealmName(), UnitFactionGroup("player")
     RememberMe(first)
     RememberProfessions()
+    C_Timer.After(5, AskPlayed)
     Debug("this character: %q (surnames %s)", me, SURNAMES and "on" or "off")
     CreateMailButtons()
     CreatePanel()
@@ -1419,6 +1452,8 @@ f:SetScript("OnEvent", function(_, event, arg1)
     OnSent()
   elseif event == "MAIL_FAILED" then
     OnFailed()
+  elseif event == "TIME_PLAYED_MSG" then
+    SavePlayed(arg1)
   elseif event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_UPDATE" then
     QueueScan(ScanTradeSkill)
   elseif event == "CRAFT_SHOW" or event == "CRAFT_UPDATE" then

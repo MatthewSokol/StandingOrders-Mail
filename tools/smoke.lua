@@ -211,6 +211,30 @@ CHECK("levelling off: the bolt goes the category's way (to the bank, hub)", sent
 StandingOrdersMail:SetLevelling(true)
 FIRE("MAIL_CLOSED")
 
+-- /played: asked once after login, without the chat frame printing it, and saved with the character.
+CHECK("played: asked once after login", PLAYED_ASKED == 1, PLAYED_ASKED)
+CHECK("played: the chat frame didn't get it", CHATFRAME_GOT_PLAYED == false)
+CHECK("played: the chat frame listens again afterwards", ChatFrame1:IsEventRegistered("TIME_PLAYED_MSG") == true)
+CHECK("played: saved", StandingOrdersMailDB.chars.Forever["Aldren Brightwater"].played == 3 * 86400)
+
+-- Shared materials: Tailoring beats First Aid; between two tailors, the active one beats the parked one.
+chars["Bandage Guy"] = { faction = "Horde", class = "PRIEST", level = 60, played = 5 * 86400, full = true, profs = { ["First Aid"] = 250 }, needs = { ["First Aid"] = { [4306] = true } } }
+chars["Parked Tailor"] = { faction = "Horde", class = "MAGE", level = 20, played = 100 * 86400, full = true, profs = { Tailoring = 120 }, needs = { Tailoring = { [4306] = true, [2997] = true } } }
+chars["Low Tailor"].level, chars["Low Tailor"].played = 20, 2 * 86400
+chars["Low Tailor"].needs.Tailoring[2997] = true
+SLASH("model direct")
+for i = 1, 20 do BAGS[0][i] = nil end
+bag(1, 4306); bag(2, 2997)
+FIRE("MAIL_SHOW")
+CALL("/som (shared materials)", SLASH, "")
+RUNTIMERS()
+CHECK("shared: silk to a levelling tailor, not First Aid", sentTo("Parked Tailor", 4306) or sentTo("Low Tailor", 4306))
+CHECK("shared: the active tailor beats the parked one", sentTo("Low Tailor", 2997))
+SLASH("routes")
+CHECK("shared: /som routes shows /played and idle time", CHAT_HAS("100.0 days played, 99.2 idle"))
+FIRE("MAIL_CLOSED")
+SLASH("model hub")
+
 -- The routes window: model radios, a category button, suggestions, the item drop slot.
 local rw = StandingOrdersMailRoutesFrame
 CHECK("routes window: opened by /som routes", rw and rw:IsShown())

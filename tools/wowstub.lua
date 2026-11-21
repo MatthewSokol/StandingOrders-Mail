@@ -10,7 +10,8 @@ local function log(s) LOG[#LOG + 1] = s end
 -- like the real client, which stops the rest of the file loading.
 KNOWN_EVENTS = { ADDON_LOADED = true, PLAYER_LOGIN = true, PLAYER_LEVEL_UP = true, MAIL_SHOW = true,
   MAIL_CLOSED = true, MAIL_FAILED = true, MAIL_SEND_SUCCESS = true, MAIL_SUCCESS = true, BAG_UPDATE_DELAYED = true,
-  TRADE_SKILL_SHOW = true, TRADE_SKILL_UPDATE = true, CRAFT_SHOW = true, CRAFT_UPDATE = true }
+  TRADE_SKILL_SHOW = true, TRADE_SKILL_UPDATE = true, CRAFT_SHOW = true, CRAFT_UPDATE = true,
+  TIME_PLAYED_MSG = true }
 
 local frames = {}
 local function stub(name)
@@ -33,6 +34,8 @@ local function stub(name)
         if not KNOWN_EVENTS[a[1]] then error("Frame:RegisterEvent(): Attempt to register unknown event \"" .. tostring(a[1]) .. "\"", 2) end
         local ev = rawget(t, "__ev") or {}; ev[a[1]] = true; rawset(t, "__ev", ev); return
       end
+      if k == "UnregisterEvent" then local ev = rawget(t, "__ev"); if ev then ev[a[1]] = nil end return end
+      if k == "IsEventRegistered" then local ev = rawget(t, "__ev"); return ev and ev[a[1]] or false end
       return nil
     end
   end })
@@ -204,3 +207,17 @@ function GetTradeSkillLine() return TRADE_SKILLS.line[1], TRADE_SKILLS.line[2], 
 function GetTradeSkillInfo(i) local r = TRADE_SKILLS[i]; if r then return r[1], r[2] end end
 function GetTradeSkillNumReagents(i) return #TRADE_SKILLS[i][3] end
 function GetTradeSkillReagentItemLink(i, r) return "|cffffffff|Hitem:" .. TRADE_SKILLS[i][3][r] .. "::::::::60:::::|h[x]|h|r" end
+
+-- /played: the default chat frame prints it; RequestTimePlayed answers with TIME_PLAYED_MSG (total, this level).
+NUM_CHAT_WINDOWS = 1
+PLAYED = { total = 3 * 86400, level = 3600 }
+ChatFrame1 = CreateFrame("Frame", "ChatFrame1")
+ChatFrame1:RegisterEvent("TIME_PLAYED_MSG")
+PLAYED_ASKED = 0
+function RequestTimePlayed()
+  PLAYED_ASKED = PLAYED_ASKED + 1
+  C_Timer.After(0, function()
+    CHATFRAME_GOT_PLAYED = ChatFrame1:IsEventRegistered("TIME_PLAYED_MSG")
+    FIRE("TIME_PLAYED_MSG", PLAYED.total, PLAYED.level)
+  end)
+end
