@@ -19,6 +19,7 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 - **Mechanic support** for developers: debug lines and in-game tests show in Mechanic when it's installed. Players don't need it.
 
 - **Routes:** send items to the character that uses them (lockboxes to your rogue, cloth to your tailor), by category or by item, with suggestions from your characters' classes and professions. The Routes... window sets them; `/som route` and `/som routes` too.
+- **Levelling and masters:** a character below 300 in a profession gets the materials of its orange and yellow recipes, read from its profession window; category suggestions only pick masters (300).
 - **Through the bank or direct:** routed items either go to the bank, which forwards them when it opens a mailbox, or straight to their character. Per realm and faction; `/som model hub|direct`.
 
 ### Changed

@@ -44,7 +44,7 @@ Every row starts with an outline id (`2.2.1.4`), so you can say "2.2.1.4 is in t
 
 Each section collapses (`<details>`): its summary shows the id, title and done count (`7 / 12`), plus open problems if any. Keep finished sections closed and the rest `<details open>`; a section with an open problem, or with the row Claude is waiting on, stays open. `wow-env` is `node ~/.claude/skills/wow-mod-dev/scripts/wow-env.js`; the game must be closed for every `wow-env` command.
 
-Waiting since the last release (none yet): **7 changes, 26 rows**
+Waiting since the last release (none yet): **8 changes, 31 rows**
 
 Build under test: {commit} ({git describe})
 
@@ -135,6 +135,16 @@ The rest of this unit is proven by the standing rows 1.2, 2.3.2 and 3.2.
 - [ ] 2.2.7.5 Through the bank, on an alt: routed items go to the bank with the rest
 - [ ] 2.2.7.6 acc-route-forward: Through the bank, on the bank: Mail All (or the autopilot) forwards routed items to their characters and keeps the rest   [auto validated]
 - [ ] 2.2.7.7 Direct model, on the bank: Mail All says the bank never sends; the autopilot stays quiet
+
+</details>
+
+<details open><summary><b>2.2.8</b> Profession roles: levelling and masters (#13) · 0 / 5</summary>
+
+- [ ] 2.2.8.1 Open a profession window on a levelling character (below 300): /som routes lists "<profession> (levelling, rank): n materials"
+- [ ] 2.2.8.2 On another character, Mail All sends that character a material from its orange or yellow recipes (through the bank: via the bank)
+- [ ] 2.2.8.3 A grey recipe's material isn't sent to the levelling character: it goes to the bank, or to the category's master
+- [ ] 2.2.8.4 Use suggestions picks a character at 300 for a profession category, never one still levelling
+- [ ] 2.2.8.5 Untick "Levelling characters get..." in the Routes window: the levelling material goes the category's way instead
 
 </details>
 

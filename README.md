@@ -67,7 +67,14 @@ Routes send items to the character that uses them: lockboxes to your rogue, felc
 
 - **Categories:** lockboxes and junkboxes, cloth, leather, metal and stone, herbs, meat and fish, enchanting materials, engineering parts. Each can go to one of your characters, or nowhere special (to the bank).
 - **Items:** drop an item on the slot and pick its character. An item route wins over its category.
-- **Use suggestions** fills the empty categories from your characters' classes and professions (a rogue for lockboxes, a tailor for cloth). A character's professions are known once it has logged in with Standing Orders: Mail.
+- **Use suggestions** fills the empty categories: a rogue for lockboxes, and for the rest a character at 300 in the profession (a master holds everything of its kind). A character's professions are known once it has logged in with Standing Orders: Mail.
+
+Professions work two ways:
+
+- **Levelling (below 300):** when a character opens a profession window, Mail saves the materials of the recipes that still give it skill (orange and yellow). Those go to it; grey recipes' materials stay with the bank, or with the category's master. When two characters need the same material, the lower rank gets it. Turn this off with the checkbox in the Routes window.
+- **Master (300):** gets its category's materials through a category route.
+
+An item route wins over a levelling need, and a levelling need wins over a category route.
 
 A routed item is sent even when it isn't marked Mail, but never when it's soulbound, protected in Standing Orders (Confirm, Locked, Always on me) or held by VendorFlip. Items routed to the character you're on stay in its bags.
 

@@ -27,7 +27,7 @@ Follow `docs/RELEASE.md` (the pipeline, the green run, the task list and publish
 ## Notes
 
 - `db.mode`: "marked" sends `StandingOrdersQuartermaster.GetLevel(id) == StandingOrdersQuartermaster.LEVELS.MAIL`; "all" sends everything unbound except VendorFlip's held items. Neither ever sends anything Quartermaster would guard (Confirm/Locked/Always on me).
-- Routes (`Core/Route.lua`, `db.routes` and `db.model` per "realm|faction"): category or item -> one of your characters. "hub" (the default): every character sends routed items to the bank, which forwards them; "direct": straight to their character, and the bank never sends. A routed item goes even if it isn't marked Mail, never if `Select.Mailable` says no.
+- Routes (`Core/Route.lua`, `db.routes` and `db.model` per "realm|faction"): category or item -> one of your characters. "hub" (the default): every character sends routed items to the bank, which forwards them; "direct": straight to their character, and the bank never sends. A routed item goes even if it isn't marked Mail, never if `Select.Mailable` says no. Professions: `chars[..].profs[prof]` is the rank and `needs[prof]` the orange/yellow materials saved at the profession window; below `Route.MASTER` (300) a character is levelling and gets those (item route > need > category route). A "main" role is in BACKLOG.md.
 - Alts are only known once each has logged in with Standing Orders: Mail enabled (`StandingOrdersMailDB.chars[realm][name]`).
 - Quartermaster turns items taken from a player's mail back to Normal on the receiving character, so the bank character doesn't mail them on again.
 - A brand-new addon folder needs a full game restart, not `/reload`.
