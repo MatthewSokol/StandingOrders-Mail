@@ -30,7 +30,7 @@ tools, which need Python 3.10+ (see Mechanic's README to install them).
 
 ## Release checklist (step 3)
 
-**Waiting since the last release (none yet): 14 changes, 55 rows.**
+**Waiting since the last release (none yet): 15 changes, 59 rows.**
 
 To tick rows off, use the **Mail Release Checklist** page (https://claude.ai/artifact/G4Dn21v1NmNKQauTzvG5gn, private to you): ticks, Problem and Override buttons, saved into the page. `node tools/checklist-page.js <out.html> --state <state.json>` builds it from this checklist, keeping the page's ticks; Claude republishes it whenever the checklist changes.
 
@@ -229,6 +229,14 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 - [ ] 2.2.14.2 Turn one of them off and `/reload`: it turns white, without the check
 
 </details>
+
+<details open>
+<summary><b>2.2.15 Clean-install fixes, and Forever rulesets instead of realms</b> (#20, #21) · open · 0 / 4</summary>
+
+- [ ] 2.2.15.1 With TradeSkillMaster's mail window, Mail All and the gear sit on top of it at its right edge and move with it (also in 2.2.12.3)
+- [ ] 2.2.15.2 Walk away from a mailbox, and close one with Escape: Mail All and the gear go away each time
+- [ ] 2.2.15.3 Upgrade, with your own data (2.1.8): `/som status` lists your characters under their ruleset (PvP, PvE, RP-PvE, RP-PvP or Hardcore), not under an empty or server name, and your destination, routes and routing model are the same as before
+- [ ] 2.2.15.4 Log into each alt once: the dropdown lists every alt of your faction on that ruleset, and none from another ruleset
 
 </details>
 

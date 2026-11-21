@@ -85,3 +85,66 @@ function Names.Migrate(chars, dest, realm, first, full)
   end
   return updated
 end
+
+-- Forever has rulesets, not realms: characters group by ruleset ("PvE", "PvP", "RP-PvE", "RP-PvP",
+-- "Hardcore") and faction. Its realm names, when it gives one, are internal server names that end with the
+-- ruleset and differ between characters of one ruleset ("CAMWOW EU4 Realm 4 PvP", "CAMWOWEU5Realm4RPPvP").
+-- The ruleset such a name ends with, or nil.
+Names.RULESETS = { PvE = true, PvP = true, ["RP-PvE"] = true, ["RP-PvP"] = true, Hardcore = true }
+function Names.RulesetOf(realmName)
+  local s = Names.SquashRealm(realmName)
+  if s == "" then return nil end
+  if s:find("hardcore", 1, true) then return "Hardcore" end
+  if s:sub(-5) == "rppvp" then return "RP-PvP" end
+  if s:sub(-3) == "pvp" then return "PvP" end
+  if s:sub(-5) == "rppve" or s:sub(-2) == "rp" then return "RP-PvE" end
+  if s:sub(-3) == "pve" or s:sub(-6) == "normal" then return "PvE" end
+end
+
+-- Moves what earlier versions saved under a realm name to the ruleset `group`, once this character
+-- (`me`, on realm name `realmName`) logs in. A realm name that ends with this ruleset, or is this
+-- character's own, moves whole. An empty realm name could hold several rulesets' characters: only this
+-- character moves, and its destination, routes and settings are copied (each ruleset's first login takes a
+-- copy). Never overwrites what the new key already has. db: { chars, dest, routes, model, levelling }.
+-- Returns the number of characters moved.
+local function Copy(v)
+  if type(v) ~= "table" then return v end
+  local c = {}
+  for k, x in pairs(v) do c[k] = Copy(x) end
+  return c
+end
+
+function Names.Regroup(db, group, realmName, me)
+  local moved = 0
+  if not (db and db.chars and group) then return 0 end
+  db.chars[group] = db.chars[group] or {}
+  local into = db.chars[group]
+  local function whole(k)
+    return k ~= group and not Names.RULESETS[k] and k ~= ""
+      and (Names.RulesetOf(k) == group or Names.SquashRealm(k) == Names.SquashRealm(realmName))
+  end
+  for k, list in pairs(db.chars) do
+    if k ~= group and (whole(k) or k == "") then
+      for name, rec in pairs(list) do
+        if whole(k) or name == me then
+          if not into[name] or (rec.seen or 0) > (into[name].seen or 0) then into[name] = rec end
+          list[name] = nil
+          moved = moved + 1
+        end
+      end
+      if next(list) == nil then db.chars[k] = nil end
+    end
+  end
+  for _, t in ipairs({ db.dest, db.routes, db.model, db.levelling }) do
+    local todo = {} -- new keys can't be added while pairs() walks the table
+    for key in pairs(t or {}) do
+      local k, f = key:match("^(.-)|([^|]*)$")
+      if k and k ~= group and (whole(k) or k == "") then todo[#todo + 1] = { key, group .. "|" .. f, whole(k) } end
+    end
+    for _, m in ipairs(todo) do
+      if t[m[2]] == nil then t[m[2]] = m[3] and t[m[1]] or Copy(t[m[1]]) end
+      if m[3] then t[m[1]] = nil end
+    end
+  end
+  return moved
+end

@@ -26,8 +26,10 @@ local ATTACH_MAX = ATTACHMENTS_MAX_SEND or 12
 -- Pacing: wait for attachments to land before sending, and for the server between letters.
 local ATTACH_SETTLE, NEXT_LETTER, SERVER_TIMEOUT = 0.3, 0.5, 15
 
+-- realm: the key characters, destinations and routes are saved under: the ruleset on Forever ("PvP",
+-- "RP-PvE"...), else the realm name. realmName: what GetRealmName() says (empty or a server name on Forever).
+local realm, realmName, me, faction
 local db
-local realm, me, faction
 local mailOpen = false
 
 ---------------------------------------------------------------------------------------------------
@@ -96,6 +98,8 @@ local function Ruleset()
 end
 ns.Ruleset = Ruleset
 
+local function PlaceWord() return Ruleset() and "ruleset" or "realm" end
+
 local function Place()
   local r = Ruleset()
   if r then return r end
@@ -129,7 +133,7 @@ local function PlayerNames()
 end
 
 local function IsKnownRealm(r)
-  return Names.IsKnownRealm(db and db.chars, realm, r, GetNormalizedRealmName and GetNormalizedRealmName())
+  return Names.IsKnownRealm(db and db.chars, realmName or realm, r, GetNormalizedRealmName and GetNormalizedRealmName())
 end
 
 -- The character record when `name` is one of yours, plus its realm key and stored name.
@@ -1440,7 +1444,7 @@ function RefreshUI()
     elseif dest and not FindAlt(dest) then
       settings.warning:SetText(("Warning: %s isn't one of your characters. Items mailed to them are theirs, and you can't take them back."):format(dest))
     elseif #AltsHere() == 0 then
-      settings.warning:SetText("No other characters known on this realm and faction yet: log into each alt once with Standing Orders: Mail enabled.")
+      settings.warning:SetText("No other characters known on this " .. PlaceWord() .. " and faction yet: log into each alt once with Standing Orders: Mail enabled.")
     else
       settings.warning:SetText("")
     end
@@ -1468,7 +1472,7 @@ local function CreatePanel()
   logo:SetPoint("TOPLEFT", 16, -12)
   local title = Label(panel, NAME, "GameFontNormalLarge")
   title:SetPoint("LEFT", logo, "RIGHT", 8, 0)
-  local note = Label(panel, "Mails items to a character you choose (per realm and faction): either the ones you've marked Mail in Standing Orders, " ..
+  local note = Label(panel, "Mails items to a character you choose (per " .. PlaceWord() .. " and faction): either the ones you've marked Mail in Standing Orders, " ..
     "or everything that isn't soulbound. " ..
     "Use the Mail All button under the mailbox, or turn on the autopilot to send when a mailbox opens.", "GameFontHighlight")
   note:SetPoint("TOPLEFT", logo, "BOTTOMLEFT", 0, -8)
@@ -1498,7 +1502,7 @@ local function Help()
   print("  /som - mail " .. WhatText() .. " to the destination (mailbox must be open)")
   print("  /som config - open the settings")
   print("  /som mode marked|all - send only items marked Mail, or everything that isn't soulbound (now: " .. Mode() .. ")")
-  print("  /som to <name> - set the destination for this realm and faction (/som to clear removes it)")
+  print("  /som to <name> - set the destination for this " .. PlaceWord() .. " and faction (/som to clear removes it)")
   print("  /som auto on|off - send when a mailbox opens (now: " .. (db.autopilot and "on" or "off") .. ")")
   print("  /som model hub|direct - routed items go through the bank, or straight to their character (now: " .. Model() .. ")")
   print("  /som route <category|item link|item ID> <character>|clear - send those items to that character")
@@ -1664,9 +1668,16 @@ f:SetScript("OnEvent", function(_, event, arg1)
     local first
     me, first = PlayerNames()
     faction = UnitFactionGroup("player")
-    -- Forever's realm name can be empty (it has rulesets, not realms): that's still the key characters are
-    -- saved under; the windows show the ruleset instead (Place()).
-    realm = (GetRealmName and GetRealmName()) or ""
+    -- Forever has rulesets, not realms (its realm name is empty or a server name that differs between your
+    -- characters), so its characters are kept per ruleset and faction, and what earlier versions saved per
+    -- realm name moves over as each character logs in (Names.Regroup).
+    realmName = (GetRealmName and GetRealmName()) or ""
+    local ruleset = Ruleset()
+    realm = ruleset or realmName
+    if ruleset then
+      local moved = Names.Regroup(db, ruleset, realmName, me)
+      if moved > 0 then Debug("moved %d character(s) saved under realm names to %s", moved, ruleset) end
+    end
     RememberMe(first)
     RememberProfessions()
     C_Timer.After(5, AskPlayed)

@@ -100,3 +100,65 @@ describe("Names.Migrate", function()
     assert.is_not_nil(c.Forever.Bank)
   end)
 end)
+
+describe("Names.RulesetOf", function()
+  it("reads the ruleset at the end of a Forever server name", function()
+    assert.equals("PvP", Names.RulesetOf("CAMWOW EU4 Realm 4 PvP"))
+    assert.equals("RP-PvP", Names.RulesetOf("CAMWOWEU5Realm4RPPvP"))
+    assert.equals("RP-PvE", Names.RulesetOf("Testrealm RP"))
+    assert.equals("PvE", Names.RulesetOf("Testrealm PvE"))
+    assert.equals("Hardcore", Names.RulesetOf("Testrealm Hardcore 2"))
+    assert.is_nil(Names.RulesetOf(""))
+    assert.is_nil(Names.RulesetOf("Argent Dawn"))
+  end)
+end)
+
+describe("Names.Regroup", function()
+  local function fresh()
+    return {
+      chars = {
+        [""] = { ["Aldren Brightwater"] = { seen = 5 }, ["Mira Dunhollow"] = { seen = 6 } },
+        ["CAMWOWEU4Realm4PvP"] = { ["Bank Keeper"] = { seen = 7 } },
+        ["CAMWOWEU4Realm4PvE"] = { ["Pve Alt"] = { seen = 8 } },
+      },
+      dest = { ["|Horde"] = { name = "Bank Keeper" }, ["CAMWOWEU4Realm4PvP|Horde"] = { name = "Bank Keeper" } },
+      routes = { ["|Horde"] = { cats = { cloth = "Mira Dunhollow" } } },
+      model = { ["CAMWOWEU4Realm4PvP|Horde"] = "direct" },
+      levelling = {},
+    }
+  end
+
+  it("moves a server name of this ruleset whole, and only this character from the empty realm", function()
+    local db = fresh()
+    local moved = Names.Regroup(db, "PvP", "", "Aldren Brightwater")
+    assert.equals(2, moved)
+    assert.is_true(db.chars.PvP["Bank Keeper"] ~= nil)
+    assert.is_true(db.chars.PvP["Aldren Brightwater"] ~= nil)
+    assert.is_nil(db.chars.CAMWOWEU4Realm4PvP)
+    assert.is_true(db.chars[""]["Mira Dunhollow"] ~= nil) -- may be on another ruleset: moves on its own login
+    assert.is_true(db.chars.CAMWOWEU4Realm4PvE["Pve Alt"] ~= nil)
+    assert.equals("direct", db.model["PvP|Horde"])
+    assert.is_nil(db.model["CAMWOWEU4Realm4PvP|Horde"])
+  end)
+
+  it("copies the empty realm's routes, so another ruleset can take its own copy", function()
+    local db = fresh()
+    Names.Regroup(db, "PvP", "", "Aldren Brightwater")
+    db.routes["PvP|Horde"].cats.cloth = "Changed"
+    assert.equals("Mira Dunhollow", db.routes["|Horde"].cats.cloth)
+  end)
+
+  it("never overwrites what the ruleset already has, and is a no-op the second time", function()
+    local db = fresh()
+    db.dest["PvP|Horde"] = { name = "Kept" }
+    Names.Regroup(db, "PvP", "", "Aldren Brightwater")
+    assert.equals("Kept", db.dest["PvP|Horde"].name)
+    assert.equals(0, Names.Regroup(db, "PvP", "", "Aldren Brightwater"))
+  end)
+
+  it("moves this character's own server name whole even without a ruleset in it", function()
+    local db = { chars = { Testrealm = { ["Aldren Brightwater"] = {}, ["Mira Dunhollow"] = {} } }, dest = {} }
+    assert.equals(2, Names.Regroup(db, "PvE", "Testrealm", "Aldren Brightwater"))
+    assert.is_nil(db.chars.Testrealm)
+  end)
+end)
