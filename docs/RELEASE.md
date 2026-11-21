@@ -32,7 +32,7 @@ tools, which need Python 3.10+ (see Mechanic's README to install them).
 
 **Waiting since the last release (none yet): 11 changes, 38 rows.**
 
-To tick rows off, use the **Mail Release Checklist** page (private to you): ticks, Problem and Override buttons, saved into the page. `node tools/checklist-page.js <out.html> --state <state.json>` builds it from this checklist, keeping the page's ticks; Claude republishes it whenever the checklist changes.
+To tick rows off, use the **Mail Release Checklist** page (https://claude.ai/artifact/G4Dn21v1NmNKQauTzvG5gn, private to you): ticks, Problem and Override buttons, saved into the page. `node tools/checklist-page.js <out.html> --state <state.json>` builds it from this checklist, keeping the page's ticks; Claude republishes it whenever the checklist changes.
 
 This is a standing checklist: it fills as work happens, so you can cut a release when it gets too long. When a unit of
 work starts, Claude adds its group under 2.2 (`2.2.n <title> (#PR)`) with its rows, keeps them current as the PRs
