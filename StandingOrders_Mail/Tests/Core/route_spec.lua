@@ -132,8 +132,8 @@ describe("Route.Needs", function()
   it("routes orange and yellow materials to the levelling character", function()
     assert.equals(TAILOR, needs[2592])
   end)
-  it("gives a shared material to the lower rank", function()
-    assert.equals("Low Tailor", needs[2589])
+  it("with nothing else known, gives a shared material to the higher rank", function()
+    assert.equals(TAILOR, needs[2589])
   end)
   it("ignores masters and professions a character no longer has", function()
     assert.is_nil(needs[2840])
@@ -152,5 +152,46 @@ describe("Route.Owner with needs", function()
   end)
   it("falls back to the category (the master) for the rest", function()
     assert.equals("Master Tailor", Route.Owner(rules, 2589, "cloth", needs))
+  end)
+end)
+
+describe("Route.Activity", function()
+  local DAY = Route.DAY
+  it("counts /played beyond the level's usual time as idle", function()
+    assert.equals(0, Route.Idle(20, nil))
+    assert.equals(0, Route.Idle(20, DAY / 2))
+    assert.is_true(Route.Idle(20, 100 * DAY) > 99 * DAY)
+  end)
+  it("rates a level 20 with 3 days played well above one with 100 days", function()
+    assert.is_true(Route.Activity(20, 100, 3 * DAY) > 10 * Route.Activity(20, 100, 100 * DAY))
+  end)
+  it("rates more progress higher at the same pace", function()
+    assert.is_true(Route.Activity(40, 150, nil) > Route.Activity(30, 150, nil))
+    assert.is_true(Route.Activity(30, 200, nil) > Route.Activity(30, 100, nil))
+  end)
+end)
+
+describe("Route.Needs, shared materials", function()
+  local DAY = Route.DAY
+  it("gives a primary profession the material over a secondary one", function()
+    local needs = Route.Needs({
+      { name = "Bandage Guy", level = 60, played = 5 * DAY, profs = { ["First Aid"] = 250 }, needs = { ["First Aid"] = { [4306] = true } } },
+      { name = "Silk Sewer", level = 20, played = 1 * DAY, profs = { Tailoring = 90 }, needs = { Tailoring = { [4306] = true } } },
+    })
+    assert.equals("Silk Sewer", needs[4306])
+  end)
+  it("gives it to the more active of two characters, not the parked one", function()
+    local needs = Route.Needs({
+      { name = "Parked Alt", level = 20, played = 100 * DAY, profs = { Tailoring = 120 }, needs = { Tailoring = { [2592] = true } } },
+      { name = "Active Alt", level = 20, played = 3 * DAY, profs = { Tailoring = 80 }, needs = { Tailoring = { [2592] = true } } },
+    })
+    assert.equals("Active Alt", needs[2592])
+  end)
+  it("uses level and rank between two characters at the same pace", function()
+    local needs = Route.Needs({
+      { name = "Young Smith", level = 25, played = 1 * DAY, profs = { Blacksmithing = 100 }, needs = { Blacksmithing = { [2840] = true } } },
+      { name = "Older Smith", level = 40, played = 3 * DAY, profs = { Blacksmithing = 150 }, needs = { Blacksmithing = { [2840] = true } } },
+    })
+    assert.equals("Older Smith", needs[2840])
   end)
 end)

@@ -82,26 +82,57 @@ function Route.Owner(rules, id, cat, needs)
   return (cat and rules and rules.cats and rules.cats[cat]) or nil
 end
 
--- Which levelling character needs each item: { [itemID] = name }. chars = list of { name,
--- profs = { [prof] = rank }, needs = { [prof] = { [itemID] = true } } }. Professions at Route.MASTER need
--- nothing. When two characters need the same item, the lower rank gets it (it gains more), then the name.
+-- Secondary professions lose a shared material to a primary one (Tailoring beats First Aid for cloth).
+Route.SECONDARY = { Cooking = true, ["First Aid"] = true, Fishing = true }
+Route.MAX_LEVEL = 60
+local DAY, WEEK = 86400, 7 * 86400
+
+-- The /played a character usually needs to reach a level (seconds): about level squared times 170 seconds,
+-- so 19 hours at 20, 2.4 days at 35 and 7 days at 60.
+function Route.Expected(level) return (level or 1) ^ 2 * 170 end
+
+-- /played beyond what the level needs (seconds): time spent parked rather than played. 0 when unknown.
+function Route.Idle(level, played)
+  if not played then return 0 end
+  return math.max(0, played - Route.Expected(level))
+end
+
+-- How active a character is in a profession (higher is more active): its progress, the character's level
+-- out of 60 plus its rank out of 300, divided by 1 + its idle weeks. A level 20 with 100 days played has
+-- 99 idle days, so it scores far below a level 20 with 3 days, whatever its rank: lots of /played at a low
+-- level means a parked character (a bank or auction alt), not an active one.
+function Route.Activity(level, rank, played)
+  local progress = (level or 0) / Route.MAX_LEVEL + Rank(rank) / Route.MASTER
+  return progress / (1 + Route.Idle(level, played) / WEEK)
+end
+
+-- Which levelling character gets each item: { [itemID] = name }. chars = list of { name, level, played
+-- (seconds), profs = { [prof] = rank }, needs = { [prof] = { [itemID] = true } } }. Professions at
+-- Route.MASTER need nothing. When several need the same item: a primary profession beats a secondary one,
+-- then the more active character (Route.Activity) wins, then the higher rank, then the name.
 function Route.Needs(chars)
-  local out, rankOf = {}, {}
+  local out, best = {}, {}
+  local function beats(a, b)
+    if a.primary ~= b.primary then return a.primary end
+    if a.activity ~= b.activity then return a.activity > b.activity end
+    if a.rank ~= b.rank then return a.rank > b.rank end
+    return a.name < b.name
+  end
   for _, ch in ipairs(chars) do
     for prof, ids in pairs(ch.needs or {}) do
       local rank = Rank(ch.profs and ch.profs[prof])
       if ch.profs and ch.profs[prof] and rank < Route.MASTER then
+        local cand = { name = ch.name, primary = not Route.SECONDARY[prof], rank = rank,
+          activity = Route.Activity(ch.level, rank, ch.played) }
         for id in pairs(ids) do
-          local cur = out[id]
-          if not cur or rank < rankOf[id] or (rank == rankOf[id] and ch.name < cur) then
-            out[id], rankOf[id] = ch.name, rank
-          end
+          if not best[id] or beats(cand, best[id]) then out[id], best[id] = ch.name, cand end
         end
       end
     end
   end
   return out
 end
+Route.DAY = DAY
 
 -- Where this character sends an item, or nil to keep it.
 --   model   "hub" or "direct"
