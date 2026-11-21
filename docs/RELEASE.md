@@ -44,7 +44,7 @@ Every row starts with an outline id (`2.2.1.4`), so you can say "2.2.1.4 is in t
 
 Each section collapses (`<details>`): its summary shows the id, title and done count (`7 / 12`), plus open problems if any. Keep finished sections closed and the rest `<details open>`; a section with an open problem, or with the row Claude is waiting on, stays open. `wow-env` is `node ~/.claude/skills/wow-mod-dev/scripts/wow-env.js`; the game must be closed for every `wow-env` command.
 
-Waiting since the last release (none yet): **6 changes, 19 rows**
+Waiting since the last release (none yet): **7 changes, 26 rows**
 
 Build under test: {commit} ({git describe})
 
@@ -123,6 +123,18 @@ The rest of this unit is proven by the standing rows 1.2, 2.3.2 and 3.2.
 
 - [ ] 2.2.6.1 AddOn List shows the medallion icon next to Standing Orders: Mail (after a full restart)
 - [ ] 2.2.6.2 The icon shows left of the settings window title, at the top of Esc > Options > AddOns > Standing Orders: Mail, and in the Mail All and gear tooltips; no green squares
+
+</details>
+
+<details open><summary><b>2.2.7</b> Routes to the point of use (#13) · 0 / 7</summary>
+
+- [ ] 2.2.7.1 Routes... (settings window) and /som routes open the routes window; it names this realm, faction and bank
+- [ ] 2.2.7.2 Use suggestions fills lockboxes with your rogue and cloth with your tailor (after each has logged in once)
+- [ ] 2.2.7.3 Drop an item on the slot, pick a character: the item route shows in the list and wins over its category; x removes it
+- [ ] 2.2.7.4 acc-route-direct: Direct model, on an alt: Mail All sends the lockbox to the rogue, the cloth to the tailor, the rest to the bank (one letter each)   [auto validated]
+- [ ] 2.2.7.5 Through the bank, on an alt: routed items go to the bank with the rest
+- [ ] 2.2.7.6 acc-route-forward: Through the bank, on the bank: Mail All (or the autopilot) forwards routed items to their characters and keeps the rest   [auto validated]
+- [ ] 2.2.7.7 Direct model, on the bank: Mail All says the bank never sends; the autopilot stays quiet
 
 </details>
 

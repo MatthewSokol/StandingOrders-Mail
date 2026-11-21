@@ -7,6 +7,7 @@ Send to alts from any mailbox in one click: it mails everything you picked to yo
 - **One click at the mailbox:** a Mail All button under the mail window sends every chosen item, letter after letter, and checks postage first.
 - **You choose what goes:** only items marked Mail in Standing Orders, or everything unbound. Items Standing Orders protects (Confirm, Locked, Always on me) never leave your bags.
 - **Your alts in a dropdown:** your characters on this realm and faction, by full name. Guild members and typed names work too, with a warning when they aren't yours.
+- **Routes to the point of use:** lockboxes to your rogue, cloth to your tailor. Either through the bank, which forwards them, or straight to their character.
 - **Optional autopilot:** sends a second after you open a mailbox. Off by default.
 - **Asks when it should:** no destination yet? The settings window opens instead of guessing.
 
@@ -60,13 +61,30 @@ When the destination isn't one of your characters, Standing Orders: Mail asks yo
 
 The destination character itself never sends (its autopilot stays quiet). Standing Orders: Quartermaster turns items taken from your alts' mail back to Normal on the receiving character, so they aren't mailed on again.
 
+## Routes
+
+Routes send items to the character that uses them: lockboxes to your rogue, felcloth to your tailor. Set them in the **Routes...** window (from the settings window, or `/som routes`):
+
+- **Categories:** lockboxes and junkboxes, cloth, leather, metal and stone, herbs, meat and fish, enchanting materials, engineering parts. Each can go to one of your characters, or nowhere special (to the bank).
+- **Items:** drop an item on the slot and pick its character. An item route wins over its category.
+- **Use suggestions** fills the empty categories from your characters' classes and professions (a rogue for lockboxes, a tailor for cloth). A character's professions are known once it has logged in with Standing Orders: Mail.
+
+A routed item is sent even when it isn't marked Mail, but never when it's soulbound, protected in Standing Orders (Confirm, Locked, Always on me) or held by VendorFlip. Items routed to the character you're on stay in its bags.
+
+Pick how routed items travel, per realm and faction:
+
+| Model | What happens |
+|---|---|
+| **Through the bank** (the default) | Every character mails everything to the bank, routed items too. When the bank opens a mailbox, it forwards routed items to their characters (with the autopilot on, by itself). One place to see all your stock; costs a second letter |
+| **Direct** | Each character mails routed items straight to their character, and the rest to the bank. The bank never forwards anything. One letter, no bank login needed |
+
 ## Autopilot
 
 Off by default. Turn it on in the settings window or with `/som auto on`: when you open a mailbox, Standing Orders: Mail sends after a second. In "everything" mode that empties your bags of every unbound item, so mark what you want to keep Locked in Standing Orders first.
 
 ## Commands
 
-`/som` (send), `/som config`, `/som mode marked|all`, `/som to <name>|clear`, `/som auto on|off`, `/som alts`, `/som forget <name>`, `/som status`, `/som debug`, `/som help`.
+`/som` (send), `/som config`, `/som mode marked|all`, `/som to <name>|clear`, `/som auto on|off`, `/som model hub|direct`, `/som route <category|item> <character>|clear`, `/som routes`, `/som alts`, `/som forget <name>`, `/som status`, `/som debug`, `/som help`.
 
 ## Support
 
