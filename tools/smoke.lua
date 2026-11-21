@@ -157,6 +157,23 @@ CHECK("direct: cloth to the tailor", sentTo("Needle Worth", 14256))
 CHECK("direct: the rest to the bank", sentTo("Bank Keeper", 700))
 CHECK("journal: acc-route-direct", journaled("acc-route-direct"))
 
+-- Minimum stack (default 50%): 5 of a 20 stack stays, 15 of a 20 stack goes; at 0 any amount goes.
+for i = 1, 20 do BAGS[0][i] = nil end
+MAX_STACK[14256], MAX_STACK[2589] = 20, 20
+bag(1, 14256, { stackCount = 5 }); bag(2, 2589, { stackCount = 8 }); bag(3, 2589, { stackCount = 7 })
+n = #SENT
+CALL("/som (minimum stack)", SLASH, "")
+RUNTIMERS()
+CHECK("min stack: 25% of a stack stays", BAGS[0][1] ~= nil)
+CHECK("min stack: two stacks adding up to 75% go", BAGS[0][2] == nil and BAGS[0][3] == nil)
+SLASH("minstack 0")
+CHECK("min stack: /som minstack 0 sets any amount", StandingOrdersMailDB.minStack == 0)
+CALL("/som (any amount)", SLASH, "")
+RUNTIMERS()
+CHECK("min stack: at 0 the small stack goes too", BAGS[0][1] == nil)
+SLASH("minstack 50")
+MAX_STACK[14256], MAX_STACK[2589] = nil, nil
+
 -- Through the bank: this character is the bank and forwards routed items only.
 SLASH("model hub")
 StandingOrdersMailDB.dest["Forever|Horde"] = { name = "Aldren Brightwater" }

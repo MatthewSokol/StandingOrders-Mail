@@ -30,7 +30,7 @@ tools, which need Python 3.10+ (see Mechanic's README to install them).
 
 ## Release checklist (step 3)
 
-**Waiting since the last release (none yet): 16 changes, 63 rows.**
+**Waiting since the last release (none yet): 17 changes, 68 rows.**
 
 To tick rows off, use the **Mail Release Checklist** page (https://claude.ai/artifact/G4Dn21v1NmNKQauTzvG5gn, private to you): ticks, Problem and Override buttons, saved into the page. `node tools/checklist-page.js <out.html> --state <state.json>` builds it from this checklist, keeping the page's ticks; Claude republishes it whenever the checklist changes.
 
@@ -249,6 +249,15 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 - [ ] 2.2.16.4 Items: each routed item shows its icon and its link (never "item 2455"), and hovering the row shows the item's tooltip
 
 - [ ] 2.3 No step is still flagged as a problem
+
+<details open>
+<summary><b>2.2.17 Radio buttons, When to send, minimum stack</b> (#23) · open · 0 / 5</summary>
+
+- [ ] 2.2.17.1 `/som config`: "What to send" is two radio buttons (clicking either label picks it, and the other clears); with Custodian off, "Only items marked Mail" is grey and can't be picked
+- [ ] 2.2.17.2 The autopilot sits under its own **When to send** heading, apart from What to send
+- [ ] 2.2.17.3 `/som routes`: Through the bank and Direct are radio buttons too
+- [ ] 2.2.17.4 The minimum stack slider starts at 50% ("Only mail an item once I hold 50% of a stack"); drag it to Any and to Full: the line above it follows, and the Mail All count changes with it
+- [ ] 2.2.17.5 With 5 of a 20 stack (for example Linen Cloth) and the slider at 50%, Mail All leaves it in your bags; with 12 it goes; `/som minstack 0` sends the 5 too
 - [ ] 2.4 Gate: `<env> watch -- node tools/release-check.js --state <this page's state>` is GREEN `auto executed · when the game exits` `auto validated · release-check.js`
 
 </details>

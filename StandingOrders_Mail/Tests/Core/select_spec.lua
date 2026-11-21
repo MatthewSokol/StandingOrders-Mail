@@ -78,3 +78,25 @@ describe("Select.Mailable", function()
     assert.is_false(Select.Mailable(nil))
   end)
 end)
+
+describe("Select.FullEnough", function()
+  it("sends an item once you hold at least the minimum share of a stack, counting all of it", function()
+    assert.is_true(Select.FullEnough(12, 20, 50))  -- 60%
+    assert.is_true(Select.FullEnough(10, 20, 50))  -- exactly 50%
+    assert.is_false(Select.FullEnough(9, 20, 50))
+    assert.is_true(Select.FullEnough(1, 20, 0))    -- 0: any amount
+  end)
+  it("always sends items that don't stack, or whose stack size isn't known", function()
+    assert.is_true(Select.FullEnough(1, 1, 100))
+    assert.is_true(Select.FullEnough(1, nil, 100))
+  end)
+end)
+
+describe("Select.MinStack", function()
+  it("defaults to 50 and keeps saved values between 0 and 100", function()
+    assert.equals(50, Select.MinStack(nil))
+    assert.equals(0, Select.MinStack(0))
+    assert.equals(100, Select.MinStack(250))
+    assert.equals(30, Select.MinStack("30"))
+  end)
+end)

@@ -50,6 +50,12 @@ function CreateFrame(kind, name, parent, template)
   if name then _G[name] = f end
   if template == "BasicFrameTemplateWithInset" then rawset(f, "TitleText", stub("TitleText")) end
   if template == "UICheckButtonTemplate" then rawset(f, "Text", stub("Text")) end
+  if template == "UIRadioButtonTemplate" then rawset(f, "text", stub("text")) end
+  if template == "OptionsSliderTemplate" and name then
+    for _, s in ipairs({ "Low", "High", "Text" }) do _G[name .. s] = stub(name .. s) end
+    rawset(f, "SetValue", function(self, v) rawset(self, "__value", v); local s = rawget(self, "__s_OnValueChanged"); if s then s(self, v) end end)
+    rawset(f, "GetValue", function(self) return rawget(self, "__value") or 0 end)
+  end
   return f
 end
 
@@ -220,6 +226,9 @@ C_Item = { GetItemInfoInstant = function(id)
   local c = ITEM_CLASS[id]
   if c then return id, nil, nil, nil, nil, c[1], c[2] end
 end }
+-- Stack sizes for the minimum stack: MAX_STACK[id] = n (unset: unknown, so the item always goes).
+MAX_STACK = {}
+C_Item.GetItemMaxStackSize = function(id) return MAX_STACK[id] end
 
 -- The cursor, for the routes window's item slot: set CURSOR_ITEM to an item ID.
 function GetCursorInfo() if CURSOR_ITEM then return "item", CURSOR_ITEM end end

@@ -471,12 +471,28 @@ local function ItemDest(info, skip, bank, rules, model, needs)
   return Route.Dest(model, me, bank, owner, wanted, wanted or Select.Mailable(info, level, levels, held))
 end
 
+local function MaxStack(id)
+  if C_Item and C_Item.GetItemMaxStackSize then return C_Item.GetItemMaxStackSize(id) end
+  local Info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+  return Info and select(8, Info(id))
+end
+
 local function Collect(skip)
   local list, bank, rules, model, needs = {}, MA:GetDestination(), Routes(), Model(), NeedsHere()
+  -- The minimum stack (Select.FullEnough) counts all of an item in your bags, so add them up first.
+  local pct, totals = Select.MinStack(db and db.minStack), {}
   for bag = 0, NUM_BAGS do
     for slot = 1, (C.GetContainerNumSlots(bag) or 0) do
       local info = C.GetContainerItemInfo(bag, slot)
-      local to = info and not info.isLocked and ItemDest(info, skip, bank, rules, model, needs)
+      if info and info.itemID then totals[info.itemID] = (totals[info.itemID] or 0) + (info.stackCount or 1) end
+    end
+  end
+  local enough = {}
+  for id, n in pairs(totals) do enough[id] = Select.FullEnough(n, MaxStack(id), pct) end
+  for bag = 0, NUM_BAGS do
+    for slot = 1, (C.GetContainerNumSlots(bag) or 0) do
+      local info = C.GetContainerItemInfo(bag, slot)
+      local to = info and not info.isLocked and enough[info.itemID] and ItemDest(info, skip, bank, rules, model, needs)
       if to then list[#list + 1] = { bag = bag, slot = slot, id = info.itemID, link = info.hyperlink, to = to } end
     end
   end
@@ -916,7 +932,7 @@ end
 
 local function CreateSettings()
   local f = CreateFrame("Frame", "StandingOrdersMailSettingsFrame", UIParent, "BasicFrameTemplateWithInset")
-  f:SetSize(380, 500)
+  f:SetSize(380, 590)
   f:SetFrameStrata("DIALOG")
   f:SetClampedToScreen(true)
   f:SetMovable(true)
@@ -986,20 +1002,55 @@ local function CreateSettings()
   whatLabel:SetPoint("TOPLEFT", f.warning, "BOTTOMLEFT", 0, -10)
   f.modes = {}
   local prev = whatLabel
+  -- One or the other, so radio buttons (the label is clickable too).
   for _, mode in ipairs({ "marked", "all" }) do
-    local rb = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-    rb:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", prev == whatLabel and -4 or 0, prev == whatLabel and -2 or 4)
+    local rb = CreateFrame("CheckButton", "StandingOrdersMailMode_" .. mode, f, "UIRadioButtonTemplate")
+    rb:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", prev == whatLabel and 2 or 0, prev == whatLabel and -6 or -4)
+    rb.Text = rawget(rb, "Text") or rawget(rb, "text") or _G["StandingOrdersMailMode_" .. mode .. "Text"]
+    rb.Text:SetFontObject("GameFontNormalSmall")
     rb.Text:SetText(MODE_TEXT[mode])
-    rb:SetScript("OnClick", function() MA:SetMode(mode) end)
+    rb:SetHitRectInsets(0, -260, 0, 0)
+    rb:SetScript("OnClick", function(self) self:SetChecked(true); MA:SetMode(mode) end)
     f.modes[mode] = rb
     prev = rb
   end
   f.modeNote = Label(f, "", "GameFontHighlightSmall")
-  f.modeNote:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 26, 2)
-  f.modeNote:SetWidth(322)
+  f.modeNote:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 20, -2)
+  f.modeNote:SetWidth(326)
 
+  -- Minimum stack: a slider from 0 (any amount) to 100 (full stacks only), in steps of 10.
+  local minLabel = Label(f, "", "GameFontNormalSmall")
+  minLabel:SetPoint("TOPLEFT", f.modeNote, "BOTTOMLEFT", -20, -10)
+  f.minLabel = minLabel
+  local slider = CreateFrame("Slider", "StandingOrdersMailMinStack", f, "OptionsSliderTemplate")
+  slider:SetPoint("TOPLEFT", minLabel, "BOTTOMLEFT", 4, -8)
+  slider:SetWidth(200)
+  slider:SetMinMaxValues(0, 100)
+  slider:SetValueStep(10)
+  if slider.SetObeyStepOnDrag then slider:SetObeyStepOnDrag(true) end
+  local low, high = _G.StandingOrdersMailMinStackLow, _G.StandingOrdersMailMinStackHigh
+  if low then low:SetText("Any") end
+  if high then high:SetText("Full") end
+  local title = _G.StandingOrdersMailMinStackText
+  if title then title:SetText("") end
+  slider:SetScript("OnValueChanged", function(_, v)
+    v = Select.MinStack(v)
+    if db and db.minStack ~= v then db.minStack = v; RefreshUI() end
+  end)
+  slider:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine("Minimum stack")
+    GameTooltip:AddLine("An item is mailed once you hold at least this much of a full stack of it, counting all of it in your bags: 12 Linen Cloth of a 20 stack is 60%. Items that don't stack always go. Any: send every amount.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  slider:SetScript("OnLeave", GameTooltip_Hide)
+  f.minStack = slider
+
+  -- When to send: separate from what to send.
+  local whenLabel = Label(f, "When to send:", "GameFontHighlight")
+  whenLabel:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", -4, -18)
   local auto = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-  auto:SetPoint("TOPLEFT", f.modeNote, "BOTTOMLEFT", -26, -6)
+  auto:SetPoint("TOPLEFT", whenLabel, "BOTTOMLEFT", -4, -2)
   auto.Text:SetText("Autopilot: send when I open a mailbox")
   auto:SetScript("OnClick", function(self)
     db.autopilot = self:GetChecked() and true or false
@@ -1134,20 +1185,24 @@ local function CreateRoutes()
     hub = "Through the bank: everything goes to the bank first; it forwards routed items when it opens a mailbox.",
     direct = "Direct: routed items go straight to their character; the bank never forwards anything.",
   }
+  -- One or the other, so radio buttons (the label is clickable too).
   for _, model in ipairs(Route.MODELS) do
-    local rb = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-    rb:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", prev == f.where and -4 or 0, prev == f.where and -4 or 6)
+    local rb = CreateFrame("CheckButton", "StandingOrdersMailModel_" .. model, f, "UIRadioButtonTemplate")
+    rb:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", prev == f.where and 2 or 0, prev == f.where and -8 or -10)
+    rb.Text = rawget(rb, "Text") or rawget(rb, "text") or _G["StandingOrdersMailModel_" .. model .. "Text"]
+    rb.Text:SetFontObject("GameFontNormalSmall")
     rb.Text:SetText(MODEL_NOTE[model])
     rb.Text:SetWidth(330)
     rb.Text:SetJustifyH("LEFT")
-    rb:SetScript("OnClick", function() MA:SetModel(model) end)
+    rb:SetHitRectInsets(0, -330, -4, -4)
+    rb:SetScript("OnClick", function(self) self:SetChecked(true); MA:SetModel(model) end)
     f.models[model] = rb
     prev = rb
   end
 
   -- Levelling characters: the materials of their orange and yellow recipes.
   local lvl = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-  lvl:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -2)
+  lvl:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", -6, -10)
   lvl.Text:SetText("Levelling characters get the materials for their orange and yellow recipes")
   lvl.Text:SetWidth(330)
   lvl.Text:SetJustifyH("LEFT")
@@ -1472,6 +1527,9 @@ function RefreshUI()
   if settings and settings:IsShown() then
     settings.destLabel:SetText(("Send to (%s, %s):"):format(Place(), faction or "?"))
     for mode, rb in pairs(settings.modes) do rb:SetChecked(Mode() == mode) end
+    local pct = Select.MinStack(db.minStack)
+    settings.minLabel:SetText(pct == 0 and "Mail any amount of an item" or ("Only mail an item once I hold %d%% of a stack"):format(pct))
+    if settings.minStack:GetValue() ~= pct then settings.minStack:SetValue(pct) end
     -- A disabled check button keeps its label's color, so grey it out too.
     settings.modes.marked:SetEnabled(MAIL_LEVEL ~= nil)
     if MAIL_LEVEL then settings.modes.marked.Text:SetTextColor(1, 0.82, 0) else settings.modes.marked.Text:SetTextColor(0.5, 0.5, 0.5) end
@@ -1551,6 +1609,7 @@ local function Help()
   print("  /som mode marked|all - send only items marked Mail, or everything that isn't soulbound (now: " .. Mode() .. ")")
   print("  /som to <name> - set the destination for this " .. PlaceWord() .. " and faction (/som to clear removes it)")
   print("  /som auto on|off - send when a mailbox opens (now: " .. (db.autopilot and "on" or "off") .. ")")
+  print("  /som minstack <0-100> - only mail an item once you hold that % of a stack (now: " .. Select.MinStack(db and db.minStack) .. "%; 0: any amount)")
   print("  /som model hub|direct - routed items go through the bank, or straight to their character (now: " .. Model() .. ")")
   print("  /som route <category|item link|item ID> <character>|clear - send those items to that character")
   print("  /som routes - list routes and suggestions")
@@ -1630,6 +1689,13 @@ SlashCmdList.SOM = function(msg)
     if v == "marked" or v == "all" then MA:SetMode(v)
     elseif v == "" then Print("Mode: %s.", MODE_TEXT[Mode()])
     else Err("Use /som mode marked or all.") end
+  elseif cmd == "minstack" then
+    local v = tonumber((rest:gsub("%%", "")))
+    if v then
+      db.minStack = Select.MinStack(v)
+      Print(db.minStack == 0 and "Mailing any amount of an item." or "Mailing an item once you hold %d%% of a stack.", db.minStack)
+      RefreshUI()
+    else Err("Use /som minstack <0-100> (now %d%%; 0 mails any amount).", Select.MinStack(db.minStack)) end
   elseif cmd == "model" then
     local v = rest:lower()
     if v == "hub" or v == "bank" then MA:SetModel("hub")

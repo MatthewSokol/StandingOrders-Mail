@@ -38,3 +38,17 @@ function Select.Mailable(item, level, levels, held)
   if not (item and item.itemID) or item.isBound or held then return false end
   return not (level and levels and levels.CONFIRM and level >= levels.CONFIRM)
 end
+
+-- The minimum stack: an item goes only when you hold at least `pct` percent of a full stack of it, counting
+-- every stack of it in your bags (12 Linen Cloth of a 20 stack is 60%). Items that don't stack always go;
+-- so does everything when `pct` is 0 or the stack size isn't known. The default is 50.
+Select.MIN_STACK_DEFAULT = 50
+function Select.MinStack(saved)
+  local n = tonumber(saved)
+  if not n then return Select.MIN_STACK_DEFAULT end
+  return math.max(0, math.min(100, math.floor(n + 0.5)))
+end
+function Select.FullEnough(total, maxStack, pct)
+  if not (maxStack and maxStack > 1) or not pct or pct <= 0 then return true end
+  return (total or 0) * 100 >= pct * maxStack
+end

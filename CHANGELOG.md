@@ -8,6 +8,7 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 ### Added
 
+- **Minimum stack:** an item is mailed only once you hold at least 50% of a full stack of it (counting all of it in your bags); a slider in the settings window and `/som minstack <0-100>` change it, and 0 mails any amount.
 - **Mail All button** under the mailbox: mails items 12 to a letter, skipping soulbound items.
 - **Two modes:** only items marked Mail in Standing Orders: Custodian, or everything that isn't soulbound (still skipping Custodian's Confirm, Locked and Always on me items, and VendorFlip's held items).
 - **Custodian is optional:** without it only "everything" mode works, with a warning that nothing is protected.
@@ -35,4 +36,5 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 - **Mailbox buttons:** Mail All and the gear now go away when you walk away from the mailbox or close it, instead of staying at the top of the screen.
 - **Forever rulesets:** Forever has no realms, so your characters, destination and routes are now kept per ruleset (PvE, PvP, RP-PvE, RP-PvP or Hardcore) and faction, and the windows name the ruleset instead of an empty realm. What earlier versions saved under a realm name moves over as each character logs in.
 - **Settings window:** greys out "Only items marked Mail" when Standing Orders: Custodian isn't installed.
+- **Settings window:** "What to send" is a pair of radio buttons, the autopilot sits under its own "When to send" heading, and the routes window's Through the bank and Direct are radio buttons too.
 - **Routes window:** each category is a dropdown, lockboxes and junkboxes are called Locked items, two new categories hold consumables (level 60 ones and levelling ones), and routed items show their icon and link instead of an item number.
