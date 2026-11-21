@@ -71,7 +71,7 @@ Routes send items to the character that uses them: lockboxes to your rogue, felc
 
 Professions work two ways:
 
-- **Levelling (below 300):** when a character opens a profession window, Mail saves the materials of the recipes that still give it skill (orange and yellow). Those go to it; grey recipes' materials stay with the bank, or with the category's master. When two characters need the same material, the lower rank gets it. Turn this off with the checkbox in the Routes window.
+- **Levelling (below 300):** when a character opens a profession window, Mail saves the materials of the recipes that still give it skill (orange and yellow). Those go to it; grey recipes' materials stay with the bank, or with the category's master. When two characters need the same material, a primary profession beats a secondary one (Tailoring gets the cloth before First Aid), then the more active character gets it. Activity weighs the profession rank, the character's level and `/played`, where `/played` beyond what the level usually needs counts as idle: a level 20 with 100 days played is parked (a bank or auction alt) and loses to a level 20 with 3 days. Mail asks for `/played` once a session, quietly; `/som routes` shows each levelling character's days played and idle. Turn this off with the checkbox in the Routes window.
 - **Master (300):** gets its category's materials through a category route.
 
 An item route wins over a levelling need, and a levelling need wins over a category route.

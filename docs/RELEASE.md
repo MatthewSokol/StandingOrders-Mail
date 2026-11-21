@@ -44,7 +44,7 @@ Every row starts with an outline id (`2.2.1.4`), so you can say "2.2.1.4 is in t
 
 Each section collapses (`<details>`): its summary shows the id, title and done count (`7 / 12`), plus open problems if any. Keep finished sections closed and the rest `<details open>`; a section with an open problem, or with the row Claude is waiting on, stays open. `wow-env` is `node ~/.claude/skills/wow-mod-dev/scripts/wow-env.js`; the game must be closed for every `wow-env` command.
 
-Waiting since the last release (none yet): **9 changes, 34 rows**
+Waiting since the last release (none yet): **10 changes, 38 rows**
 
 Build under test: {commit} ({git describe})
 
@@ -153,6 +153,15 @@ The rest of this unit is proven by the standing rows 1.2, 2.3.2 and 3.2.
 - [ ] 2.2.9.1 With Standing Orders: Custodian installed (folder StandingOrders_Custodian), "Only items marked Mail" works and Mail All sends Custodian's Mail items
 - [ ] 2.2.9.2 /som help ends "Mark items Mail in Standing Orders: Custodian: Alt+Click in your bags, or /soc mail <item>"; nothing in Mail says Quartermaster
 - [ ] 2.2.9.3 With Custodian turned off: the warnings say "Standing Orders: Custodian isn't installed" with the standing-orders-custodian link
+
+</details>
+
+<details open><summary><b>2.2.10</b> Who gets a shared material (#15) · 0 / 4</summary>
+
+- [ ] 2.2.10.1 Log in: no "Total time played" lines in chat, and typing /played still prints them
+- [ ] 2.2.10.2 /som routes shows each levelling character's days played and idle days (after each has logged in once)
+- [ ] 2.2.10.3 A material a tailor and a First Aid character both need goes to the tailor
+- [ ] 2.2.10.4 A material two levelling characters of the same profession need goes to the active one, not the parked one (lots of /played at a low level)
 
 </details>
 
