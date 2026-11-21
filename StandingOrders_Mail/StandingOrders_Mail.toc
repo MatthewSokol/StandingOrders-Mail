@@ -13,6 +13,7 @@
 Core\Names.lua
 Core\Select.lua
 Core\Route.lua
+Core\Compat.lua
 StandingOrders_Mail.lua
 SelfTest.lua
 Mechanic.lua

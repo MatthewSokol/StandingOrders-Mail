@@ -96,6 +96,7 @@ Standing Orders: Mail takes turns at the mailbox and never mixes its letters wit
 - **It waits its turn.** While another addon is opening or sending mail (TradeSkillMaster, Posty, Bulk Mail Inbox, Kerzo Postal Suite and ForeverMail all take turns the same way), Mail All waits, and the autopilot waits up to 30 seconds.
 - **Its letters carry only its items.** A letter starts from an empty Send Mail page. If another addon puts items there (Blackthornes Butler fills it for you, for one), Mail All stops and says so instead of sending them along.
 - **It stays where you can click it.** When another addon replaces the mail window (TradeSkillMaster hides it; ForeverMail and Kerzo Postal Suite make it invisible), Mail All and the gear move to a small bar of their own. Drag it by its icon; it stays where you leave it.
+- **It shows which it works with.** The settings window lists them (TradeSkillMaster, Bulk Mail, Bulk Mail Inbox, Blackthornes Butler, Posty, ForeverMail, Kerzo Postal Suite): green with a check when one is on and Mail is working alongside it, white when it's installed but off, gray when it isn't installed.
 - **It forwards what Open All brings in.** With the autopilot on, items taken from the inbox by any addon's Open All are sent once the mailbox is quiet. On the bank (through the bank), that forwards routed items to their characters.
 
 ## Commands

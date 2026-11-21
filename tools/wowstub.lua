@@ -168,7 +168,15 @@ function IsInGuild() return false end
 function GetNumGuildMembers() return 0 end
 function Ambiguate(n) return n end
 tinsert = table.insert
-C_AddOns = { GetAddOnMetadata = function(_, k) if k == "Version" then return "1.0.0" end end }
+-- Other addons: INSTALLED[folder] = true has a Title; LOADED[folder] = true is loaded now.
+INSTALLED, LOADED = {}, {}
+C_AddOns = {
+  GetAddOnMetadata = function(name, k)
+    if k == "Version" then return "1.0.0" end
+    if k == "Title" and INSTALLED[name] then return name end
+  end,
+  IsAddOnLoaded = function(name) return LOADED[name] == true end,
+}
 RAID_CLASS_COLORS = { MAGE = { colorStr = "ff3fc7eb" } }
 UISpecialFrames = {}
 StaticPopupDialogs = {}

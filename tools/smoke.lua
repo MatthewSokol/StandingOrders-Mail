@@ -317,6 +317,17 @@ FIRE("MAIL_CLOSED")
 CHECK("bar: hidden when the mailbox closes", not bar:IsShown())
 MailFrame:Hide()
 
+-- The settings window lists the mail addons Mail works with: green with a check when loaded.
+INSTALLED.TradeSkillMaster, LOADED.TradeSkillMaster, INSTALLED.Posty_Forever = true, true, true
+StandingOrdersMail:ShowSettings()
+local works = StandingOrdersMailSettingsFrame.works
+CHECK("works with: TradeSkillMaster on, with a check", works[1]:GetText():find("ff33ff99TradeSkillMaster") and works[1]:GetText():find("ReadyCheck%-Ready"))
+CHECK("works with: Bulk Mail not installed, gray", works[2]:GetText():find("ffbbbbbbBulk Mail"))
+local posty
+for _, fs in ipairs(works) do if fs:GetText():find("Posty") then posty = fs:GetText() end end
+CHECK("works with: Posty installed but off, no check", posty and not posty:find("ReadyCheck") and not posty:find("ff33ff99"))
+StandingOrdersMailSettingsFrame:Hide()
+
 -- The routes window: model radios, a category button, suggestions, the item drop slot.
 local rw = StandingOrdersMailRoutesFrame
 CHECK("routes window: opened by /som routes", rw and rw:IsShown())

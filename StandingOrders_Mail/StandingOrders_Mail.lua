@@ -9,7 +9,7 @@
 -- (events, sending, UI); Mechanic.lua hooks into the Mechanic dev hub when it's installed.
 
 local ADDON, ns = ...
-local Names, Select, Route = ns.Names, ns.Select, ns.Route
+local Names, Select, Route, Compat = ns.Names, ns.Select, ns.Route, ns.Compat
 local MA = {}
 _G.StandingOrdersMail = MA
 ns.MA = MA
@@ -833,6 +833,36 @@ end
 ---------------------------------------------------------------------------------------------------
 -- Settings window (pops up next to the mailbox, or /som config)
 
+-- The supported mail addons (Core/Compat) as text lines, like Custodian's bag list: green with the addon's own
+-- icon and a check when it's loaded (Mail is working alongside it now), white with its icon when it's
+-- installed but off, gray with a gray dot when it isn't installed.
+local MailAddons
+do
+  local CHECK, NO_ICON, MISSING = "Interface\\RaidFrame\\ReadyCheck-Ready", "Interface\\Icons\\INV_Letter_15", "Interface\\COMMON\\Indicator-Gray"
+  local function Tex(path) return "|T" .. path .. ":16:16|t" end
+  local function Meta(folder, key)
+    local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+    if not get then return nil end
+    local ok, value = pcall(get, folder, key)
+    return ok and value or nil
+  end
+  local function Loaded(folder)
+    local is = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+    return is and is(folder) and true or false
+  end
+  function MailAddons()
+    local list = Compat.Entries(Loaded, function(folder) return Meta(folder, "Title") ~= nil end)
+    for _, e in ipairs(list) do
+      local icon = Meta(e.folder, "IconTexture") or NO_ICON
+      if e.state == "on" then e.text = Tex(icon) .. " |cff33ff99" .. e.label .. "|r " .. Tex(CHECK)
+      elseif e.state == "installed" then e.text = Tex(icon) .. " " .. e.label
+      else e.text = Tex(MISSING) .. " |cffbbbbbb" .. e.label .. "|r" end
+    end
+    return list
+  end
+  ns.MailAddons = MailAddons
+end
+
 local function Label(parent, text, template)
   local fs = parent:CreateFontString(nil, "ARTWORK", template or "GameFontNormal")
   fs:SetJustifyH("LEFT")
@@ -842,7 +872,7 @@ end
 
 local function CreateSettings()
   local f = CreateFrame("Frame", "StandingOrdersMailSettingsFrame", UIParent, "BasicFrameTemplateWithInset")
-  f:SetSize(380, 400)
+  f:SetSize(380, 500)
   f:SetFrameStrata("DIALOG")
   f:SetClampedToScreen(true)
   f:SetMovable(true)
@@ -936,6 +966,21 @@ local function CreateSettings()
   f.count = Label(f, "", "GameFontHighlightSmall")
   f.count:SetPoint("TOPLEFT", auto, "BOTTOMLEFT", 4, -4)
   f.count:SetWidth(348)
+
+  -- Works with these mail addons: two columns, like Custodian's bag list; refreshed in RefreshUI.
+  local worksLabel = Label(f, "Works with these mail addons", "GameFontNormal")
+  worksLabel:SetPoint("TOPLEFT", f.count, "BOTTOMLEFT", 0, -12)
+  local legend = Label(f, "Green with a check: on now, and Mail works alongside it. White: installed but off. Gray: not installed.", "GameFontDisableSmall")
+  legend:SetPoint("TOPLEFT", worksLabel, "BOTTOMLEFT", 0, -3)
+  legend:SetWidth(348)
+  f.works = {}
+  for i = 1, #Compat.LIST do
+    local fs = Label(f, "", "GameFontHighlightSmall")
+    local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+    fs:SetPoint("TOPLEFT", legend, "BOTTOMLEFT", col * 174, -6 - row * 18)
+    fs:SetWidth(170)
+    f.works[i] = fs
+  end
 
   local send = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
   send:SetSize(110, 24)
@@ -1361,6 +1406,9 @@ function RefreshUI()
     settings.count:SetText(("%d stack%s to send (soulbound items can't be mailed). Routing: %s."):format(n, n == 1 and "" or "s", MODEL_TEXT[Model()]))
     settings.send:SetEnabled(mailOpen and not run.active)
     settings.send:SetText(run.active and "Sending..." or "Send now")
+    for i, e in ipairs(MailAddons()) do
+      if settings.works[i] then settings.works[i]:SetText(e.text) end
+    end
   end
 end
 

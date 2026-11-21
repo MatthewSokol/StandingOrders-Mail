@@ -30,7 +30,7 @@ tools, which need Python 3.10+ (see Mechanic's README to install them).
 
 ## Release checklist (step 3)
 
-**Waiting since the last release (none yet): 13 changes, 53 rows.**
+**Waiting since the last release (none yet): 14 changes, 55 rows.**
 
 To tick rows off, use the **Mail Release Checklist** page (https://claude.ai/artifact/G4Dn21v1NmNKQauTzvG5gn, private to you): ticks, Problem and Override buttons, saved into the page. `node tools/checklist-page.js <out.html> --state <state.json>` builds it from this checklist, keeping the page's ticks; Claude republishes it whenever the checklist changes.
 
@@ -86,7 +86,7 @@ and a section with an open problem or the row Claude is waiting on stays open.
 </details>
 
 <details open>
-<summary><b>2.2 Acceptance: changes since the last release</b> · 0 / 53</summary>
+<summary><b>2.2 Acceptance: changes since the last release</b> · 0 / 55</summary>
 
 One group per unit of work, added when the work starts; the candidate version goes in its header once it merges. Start
 with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
@@ -202,7 +202,7 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 - [ ] 2.2.12.2 In WowUp, install TradeSkillMaster, Bulk Mail, Bulk Mail Inbox, Blackthornes Butler Forever (and Blackthornes Tradeskills Forever if it asks for it), Posty Forever, ForeverMail and Kerzo Postal Suite, then tell Claude (their folders: TradeSkillMaster, BulkMail2, BulkMail2Inbox, Blackthornes_Butler, Posty_Forever, ForeverMail, KerzoPostalEnhacer; each bundles its own libraries)
 - [ ] 2.2.12.3 TradeSkillMaster: `<env> profile only StandingOrders_Mail StandingOrders_Custodian TradeSkillMaster !BugGrabber BugSack`; full restart; open a mailbox: Mail All and the gear show on their own bar beside TSM's mail window and work (and move back under the default window if you switch TSM to it); TSM's Mailing tab still empties the mailbox and sends its operations; the two never send the same items twice; no errors from either `auto executed · game closed`
 - [ ] 2.2.12.4 Bulk Mail and Bulk Mail Inbox: `<env> profile only StandingOrders_Mail StandingOrders_Custodian BulkMail2 BulkMail2Inbox !BugGrabber BugSack`; full restart; give one item a Bulk Mail AutoSend rule and a Mail route: whichever sends first, the other skips it without errors; Bulk Mail Inbox still opens mail and its window doesn't cover Mail All `auto executed · game closed`
-- [ ] 2.2.12.5 Blackthornes Butler Forever (it fills mail through Blackthornes Tradeskills Forever: install that too): `<env> profile only StandingOrders_Mail StandingOrders_Custodian Blackthornes_Butler Blackthornes_Tradeskills !BugGrabber BugSack`; full restart; let Butler fill the Send Mail page: Mail All says the page already has items, Mail's autopilot waits, and both send normally once the page is clear; Butler doesn't fill a new letter after Mail's; no errors `auto executed · game closed`
+- [ ] 2.2.12.5 Blackthornes Butler Forever (it fills mail through Blackthornes Tradeskills Forever: install that too): `<env> profile only StandingOrders_Mail StandingOrders_Custodian Blackthornes_Butler Blackthornes_TS !BugGrabber BugSack`; full restart; let Butler fill the Send Mail page: Mail All says the page already has items, Mail's autopilot waits, and both send normally once the page is clear; Butler doesn't fill a new letter after Mail's; no errors `auto executed · game closed`
 - [ ] 2.2.12.6 Posty Forever (Postal for Forever): `<env> profile only StandingOrders_Mail StandingOrders_Custodian Posty_Forever !BugGrabber BugSack`; full restart; Posty's Open All and select buttons don't overlap Mail All and the gear; Mail All sends; Posty's contacts don't change Mail's destination; Alt+Click on a bag item with the Send Mail page open: Posty attaches it and Custodian also changes its level (Custodian's to fix; reported); no errors `auto executed · game closed`
 - [ ] 2.2.12.7 ForeverMail (replaces the mail window): `<env> profile only StandingOrders_Mail StandingOrders_Custodian ForeverMail !BugGrabber BugSack`; full restart; open a mailbox: Mail All and the gear show on their own bar, not invisible under ForeverMail's window, and Mail All sends, and ForeverMail's own rules still work; no errors `auto executed · game closed`
 - [ ] 2.2.12.8 Kerzo Postal Suite (replaces the mail window): `<env> profile only StandingOrders_Mail StandingOrders_Custodian KerzoPostalEnhacer !BugGrabber BugSack`; full restart; the same as 2.2.12.7, with Kerzo's mail rules `auto executed · game closed`
@@ -219,6 +219,14 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 - [ ] 2.2.13.2 With TradeSkillMaster's mail window, the same bar shows; switch TSM to the default WoW mail window and they move back under it within a second
 - [ ] 2.2.13.3 Click Mail All while another addon is opening mail (Posty's Open All): it says the mailbox is busy, and works a moment later; a letter never carries another addon's items
 - [ ] 2.2.13.4 Autopilot on, on the bank (through the bank): open all mail with Posty or TSM: the routed items that arrive go on to their characters once the inbox is quiet, and the rest stays
+
+</details>
+
+<details open>
+<summary><b>2.2.14 Works with these mail addons, in the settings window</b> (#19) · open · 0 / 2</summary>
+
+- [ ] 2.2.14.1 `/som config`: under "Works with these mail addons", in two columns, each of the seven shows: green with its own icon and a check when it's on, white with its icon when installed but off, gray with a gray dot when not installed; the line under the heading explains the colors
+- [ ] 2.2.14.2 Turn one of them off and `/reload`: it turns white, without the check
 
 </details>
 
