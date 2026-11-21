@@ -12,7 +12,6 @@ Work to pick from. One line per item: `- [ ] **Title:** what and why (source; le
 ## Later
 
 - [ ] **Mains who craft on request:** a master who is also your main (or seriously played) gets no materials unless it asks. It marks items as planned for crafting, and they keep auto-mailing to it until it has enough. Mail would add a "main" role that suggestions and category routes skip, plus request routes; the planning belongs in a new addon, Standing Orders: Professional (user profession case 3, 2026-11-21; level minor)
-
 - [ ] **Mechanic CLI:** install Python 3.10+ and mech so validate, lint and sandbox.test join the pipeline (user declined for now; level none)
 - [ ] **Suite:** Quartermaster as the parent settings entry for SellAll and Standing Orders: Mail, shared titles, one download (discussed; level minor)
 
