@@ -235,6 +235,45 @@ CHECK("shared: /som routes shows /played and idle time", CHAT_HAS("100.0 days pl
 FIRE("MAIL_CLOSED")
 SLASH("model hub")
 
+-- Other mail addons: Mail takes turns, and never sends their items.
+SLASH("model hub")
+for i = 1, 20 do BAGS[0][i] = nil end
+bag(1, 700); bag(2, 701)
+FIRE("MAIL_SHOW")
+MAIL_BUSY = 3
+n = #SENT
+CALL("/som (another addon's mail command in flight)", SLASH, "")
+CHECK("turns: refused while another addon is busy", #SENT == n and CHAT_HAS("Another addon is busy with the mailbox"))
+MAIL_BUSY = 0
+FOREIGN[5] = 999
+CALL("/som (another addon's items on the page)", SLASH, "")
+RUNTIMERS()
+CHECK("turns: refused while the page holds another addon's items", #SENT == n and CHAT_HAS("already has items on it"))
+FOREIGN = {}
+FOREIGN_ON_ATTACH = 999
+CALL("/som (another addon fills the page mid-letter)", SLASH, "")
+RUNTIMERS()
+CHECK("turns: a letter with another addon's item isn't sent", #SENT == n and CHAT_HAS("keep them out of its letters"))
+CHECK("turns: our items went back to the bags", BAGS[0][1] and not BAGS[0][1].isLocked)
+FOREIGN = {}
+CALL("/som (a mail command starts while the items settle)", SLASH, "")
+MAIL_BUSY = 2
+RUNTIMERS()
+CHECK("turns: waits for the other addon, then sends", #SENT == n + 1 and BAGS[0][1] == nil, #SENT - n)
+
+-- The autopilot waits while another addon (Blackthornes Butler, say) has items on the Send Mail page.
+bag(1, 702)
+SLASH("auto on")
+FIRE("MAIL_CLOSED")
+FOREIGN[3] = 998
+n = #SENT
+FIRE("MAIL_SHOW")
+C_Timer.After(3, function() FOREIGN = {} end) -- the other addon's letter goes out after a few seconds
+RUNTIMERS()
+CHECK("turns: the autopilot waited, then sent once the page was clear", #SENT == n + 1, #SENT - n)
+SLASH("auto off")
+FIRE("MAIL_CLOSED")
+
 -- The routes window: model radios, a category button, suggestions, the item drop slot.
 local rw = StandingOrdersMailRoutesFrame
 CHECK("routes window: opened by /som routes", rw and rw:IsShown())

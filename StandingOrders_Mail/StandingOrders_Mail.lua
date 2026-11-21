@@ -450,6 +450,32 @@ local function SendSlotsUsed()
 end
 
 ---------------------------------------------------------------------------------------------------
+-- Taking turns with other mail addons. TradeSkillMaster, Bulk Mail Inbox, Kerzo Postal Suite and others
+-- wait on C_Mail.IsCommandPending before a mail command, and so does Mail: it never sends while another
+-- addon is taking mail or sending. Their items on the Send Mail page never go out in Mail's letters.
+
+local WAIT_TURN, WAIT_MAX = 0.3, 15 -- seconds between checks, and the longest a letter waits for its turn
+local NOT_OURS = "Another addon put items on the Send Mail page, so Mail All stopped to keep them out of its letters. Send or clear them, then click Mail All again."
+
+local function MailBusy()
+  return (C_Mail and C_Mail.IsCommandPending and C_Mail.IsCommandPending()) and true or false
+end
+
+-- true when every item on the Send Mail page is one Mail attached (tried: the bag items it put there).
+local function OnlyOurs(tried)
+  local ours = {}
+  for _, it in ipairs(tried) do ours[it.id] = (ours[it.id] or 0) + 1 end
+  for i = 1, ATTACH_MAX do
+    local _, id = GetSendMailItem(i)
+    if id then
+      if not ours[id] or ours[id] == 0 then return false end
+      ours[id] = ours[id] - 1
+    end
+  end
+  return true
+end
+
+---------------------------------------------------------------------------------------------------
 -- Sending: up to 12 items per letter, one letter at a time, waiting for the server in between.
 
 local run = { active = false, id = 0 }
@@ -499,6 +525,13 @@ end
 function SendLetter()
   if not run.active then return end
   if not mailOpen then return Finish("The mailbox closed, so sending stopped.") end
+  if MailBusy() then
+    run.waited = (run.waited or 0) + WAIT_TURN
+    if run.waited > WAIT_MAX then return Finish("Another addon kept the mailbox busy, so sending stopped. Click Mail All to try again.") end
+    return C_Timer.After(WAIT_TURN, SendLetter)
+  end
+  run.waited = 0
+  if SendSlotsUsed() > 0 then return Finish(NOT_OURS) end
   local items = Collect(run.skip)
   if #items == 0 then return Finish() end
 
@@ -531,24 +564,61 @@ function SendLetter()
       if next(run.skip) then return C_Timer.After(NEXT_LETTER, SendLetter) end
       return Finish("Couldn't attach any items to the letter.")
     end
+    if not OnlyOurs(tried) then
+      if ClearSendMail then ClearSendMail() end -- everything goes back to the bags, theirs too
+      return Finish(NOT_OURS)
+    end
     local price = GetSendMailPrice and GetSendMailPrice() or (30 * attached)
     if price > GetMoney() then
       if ClearSendMail then ClearSendMail() end
       return Finish("Not enough money for postage.")
     end
-    run.batch, run.waiting = attached, true
-    run.id = run.id + 1
-    local id = run.id
-    Debug("sending letter with %d items to %s", attached, run.dest)
-    SendMail(run.dest, ("Standing Orders: %d item%s"):format(attached, attached == 1 and "" or "s"), "")
-    C_Timer.After(SERVER_TIMEOUT, function()
-      if run.active and run.waiting and run.id == id then
-        run.waiting = false
-        if ClearSendMail then ClearSendMail() end
-        Finish("No answer from the server, so sending stopped.")
+    local waited = 0
+    local function SendNow()
+      if not run.active then return end
+      if not mailOpen then return Finish("The mailbox closed, so sending stopped.") end
+      if MailBusy() then -- another addon started a mail command while the items settled
+        waited = waited + WAIT_TURN
+        if waited > WAIT_MAX then
+          if ClearSendMail then ClearSendMail() end
+          return Finish("Another addon kept the mailbox busy, so sending stopped. Click Mail All to try again.")
+        end
+        return C_Timer.After(WAIT_TURN, SendNow)
       end
-    end)
+      run.batch, run.waiting = attached, true
+      run.id = run.id + 1
+      local id = run.id
+      Debug("sending letter with %d items to %s", attached, run.dest)
+      SendMail(run.dest, ("Standing Orders: %d item%s"):format(attached, attached == 1 and "" or "s"), "")
+      C_Timer.After(SERVER_TIMEOUT, function()
+        if run.active and run.waiting and run.id == id then
+          run.waiting = false
+          if ClearSendMail then ClearSendMail() end
+          Finish("No answer from the server, so sending stopped.")
+        end
+      end)
+    end
+    SendNow()
   end)
+end
+
+-- The autopilot waits its turn: while another addon has a mail command in flight or items on the Send Mail
+-- page (Blackthornes Butler fills it, for one), it checks again every second, for up to AUTO_PATIENCE seconds.
+local AUTO_PATIENCE = 30
+local autoToken, autoUntil = 0, 0
+local function TryAutopilot(token)
+  if token ~= autoToken or not (mailOpen and db.autopilot) or run.active then return end
+  if MailBusy() or SendSlotsUsed() > 0 then
+    if GetTime() < autoUntil then return C_Timer.After(1, function() TryAutopilot(token) end) end
+    return Debug("autopilot stopped waiting: the mailbox stayed busy, or the Send Mail page kept another addon's items")
+  end
+  MA:Send(true)
+end
+local function StartAutopilot(delay)
+  autoToken = autoToken + 1
+  autoUntil = GetTime() + AUTO_PATIENCE
+  local token = autoToken
+  C_Timer.After(delay or 1, function() TryAutopilot(token) end)
 end
 
 -- auto: called by the autopilot (quiet when there's nothing to do or this is the bank character).
@@ -577,7 +647,11 @@ function MA:Send(auto)
     return
   end
   if SendSlotsUsed() > 0 then
-    if not auto then Err("Take the items out of the Send Mail tab first.") end
+    if not auto then Err("The Send Mail page already has items on it (yours, or another addon's): send or clear them first.") end
+    return
+  end
+  if MailBusy() then
+    if not auto then Err("Another addon is busy with the mailbox (opening or sending mail): try again in a moment.") end
     return
   end
   if CountMailItems() == 0 then
@@ -1441,9 +1515,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
     mailOpen = true
     RememberProfessions()
     RefreshUI()
-    if db.autopilot then
-      C_Timer.After(1, function() if mailOpen then MA:Send(true) end end)
-    end
+    if db.autopilot then StartAutopilot(1) end
   elseif event == "MAIL_CLOSED" then
     mailOpen = false
     if run.active and not run.waiting then Finish("The mailbox closed, so sending stopped.") end

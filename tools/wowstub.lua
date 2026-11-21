@@ -72,14 +72,17 @@ function CHECK(label, cond, detail)
 end
 
 -- Timers wait in a queue; RUNTIMERS drains it (timers added while draining run too).
+-- The clock moves on by each timer's delay as it runs, so waits that count seconds (GetTime) end.
 local timers = {}
-C_Timer = { After = function(_, f) timers[#timers + 1] = f end }
+CLOCK = 1
+C_Timer = { After = function(d, f) timers[#timers + 1] = { d = d or 0, f = f } end }
 function RUNTIMERS()
   local n = 0
   while #timers > 0 and n < 500 do
-    local f = table.remove(timers, 1)
+    local t = table.remove(timers, 1)
     n = n + 1
-    local ok, err = xpcall(f, debug.traceback)
+    CLOCK = CLOCK + t.d
+    local ok, err = xpcall(t.f, debug.traceback)
     if not ok then log("ERROR in timer: " .. err) end
   end
 end
@@ -104,21 +107,33 @@ C_Container = {
   PickupContainerItem = function(bag, slot) cursor = { bag = bag, slot = slot } end,
 }
 function ClearCursor() cursor = nil end
+-- Another addon's items on the Send Mail page: FOREIGN[slot] = itemID. FOREIGN_ON_ATTACH = itemID puts one
+-- in slot 12 the next time something is attached (another addon filling the page mid-letter). MAIL_BUSY = n
+-- makes C_Mail.IsCommandPending say yes n more times (another addon's mail command in flight).
+FOREIGN = {}
 function ClickSendMailItemButton(i)
   if not cursor then return end
   local info = BAGS[cursor.bag][cursor.slot]
   if info and not info.isLocked then info.isLocked = true; attached[i] = cursor end
   cursor = nil
+  if FOREIGN_ON_ATTACH then FOREIGN[12] = FOREIGN_ON_ATTACH; FOREIGN_ON_ATTACH = nil end
 end
 function GetSendMailItem(i)
+  if FOREIGN[i] then return "Item " .. FOREIGN[i], FOREIGN[i], 0, 1, 2 end
   local a = attached[i]
   local info = a and BAGS[a.bag][a.slot]
   if info then return "Item " .. info.itemID, info.itemID, 0, 1, 2 end
 end
+MAIL_BUSY = 0
+C_Mail = { IsCommandPending = function()
+  if MAIL_BUSY > 0 then MAIL_BUSY = MAIL_BUSY - 1; return true end
+  return false
+end }
 function GetSendMailPrice() local n = 0 for _ in pairs(attached) do n = n + 1 end return 30 * n end
 function ClearSendMail()
   for _, a in pairs(attached) do local info = BAGS[a.bag][a.slot]; if info then info.isLocked = nil end end
   attached = {}
+  FOREIGN = {}
 end
 function SendMail(to, subject)
   local items = {}
@@ -144,7 +159,7 @@ function UnitFactionGroup() return "Horde", "Horde" end
 function GetRealmName() return "Forever" end
 function RegionalUniqueNamesEnabled() return true end
 function time() return 1000 end
-function GetTime() return 1 end
+function GetTime() return CLOCK end
 function debugprofilestop() return 0 end
 function wipe(t) for k in pairs(t) do t[k] = nil end return t end
 function IsInGuild() return false end
