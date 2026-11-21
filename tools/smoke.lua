@@ -131,7 +131,7 @@ FIRE("MAIL_CLOSED")
 -- Routing: lockboxes to the rogue, cloth to the tailor, the rest to the bank.
 local chars = StandingOrdersMailDB.chars.Forever
 chars["Sly Fingers"] = { faction = "Horde", class = "ROGUE", level = 40, full = true }
-chars["Needle Worth"] = { faction = "Horde", class = "MAGE", level = 60, full = true, profs = { Tailoring = true } }
+chars["Needle Worth"] = { faction = "Horde", class = "MAGE", level = 60, full = true, profs = { Tailoring = 300 } }
 SLASH("auto off")
 SLASH("routes")
 CHECK("routes: suggestions offered", CHAT_HAS("suggested: /som route lockbox Sly Fingers") and CHAT_HAS("suggested: /som route cloth Needle Worth"))
@@ -177,12 +177,47 @@ CHECK("direct: the bank never forwards", #SENT == n, #SENT - n)
 FIRE("MAIL_CLOSED")
 StandingOrdersMailDB.dest["Forever|Horde"] = { name = "Bank Keeper" }
 
+-- Levelling: the Tailoring window saves the materials of orange and yellow recipes, not grey ones.
+FIRE("TRADE_SKILL_SHOW")
+RUNTIMERS()
+local mine = StandingOrdersMailDB.chars.Forever["Aldren Brightwater"]
+CHECK("levelling: rank saved", mine.profs and mine.profs.Tailoring == 120, mine.profs and mine.profs.Tailoring)
+CHECK("levelling: orange and yellow materials saved, grey left out", mine.needs and mine.needs.Tailoring[2592] and mine.needs.Tailoring[2321]
+  and not mine.needs.Tailoring[2589])
+
+-- Another character levelling Tailoring gets its material straight away (direct), ahead of the cloth master.
+StandingOrdersMailDB.dest["Forever|Horde"] = { name = "Bank Keeper" }
+chars["Low Tailor"] = { faction = "Horde", class = "PRIEST", level = 20, full = true, profs = { Tailoring = 60 }, needs = { Tailoring = { [2996] = true } } }
+ITEM_CLASS[2996] = { 7, 5 }
+SLASH("model direct")
+for i = 1, 20 do BAGS[0][i] = nil end
+bag(1, 2996); bag(2, 14256); bag(3, 2592)
+FIRE("MAIL_SHOW")
+n = #SENT
+CALL("/som (levelling)", SLASH, "")
+RUNTIMERS()
+CHECK("levelling: bolt to the levelling tailor", sentTo("Low Tailor", 2996))
+CHECK("levelling: felcloth to the cloth master", sentTo("Needle Worth", 14256))
+CHECK("levelling: this character keeps what its own recipes need", BAGS[0][3] ~= nil)
+SLASH("routes")
+CHECK("levelling: /som routes lists the need", CHAT_HAS("Tailoring %(levelling, 60%)"))
+SLASH("model hub")
+bag(1, 2996)
+StandingOrdersMail:SetLevelling(false)
+n = #SENT
+CALL("/som (levelling off)", SLASH, "")
+RUNTIMERS()
+CHECK("levelling off: the bolt goes the category's way (to the bank, hub)", sentTo("Bank Keeper", 2996))
+StandingOrdersMail:SetLevelling(true)
+FIRE("MAIL_CLOSED")
+
 -- The routes window: model radios, a category button, suggestions, the item drop slot.
 local rw = StandingOrdersMailRoutesFrame
 CHECK("routes window: opened by /som routes", rw and rw:IsShown())
 if rw then
   CALL("routes window: hub radio", rawget(rw.models.hub, "__s_OnClick"), rw.models.hub)
   CHECK("routes window: model set", StandingOrdersMail:GetModel() == "hub")
+  CALL("routes window: levelling box", rawget(rw.levelling, "__s_OnClick"), rw.levelling)
   local cats = StandingOrdersMailDB.routes["Forever|Horde"].cats
   cats.herb = nil
   CALL("routes window: herb button (no menu API: steps through characters)", rawget(rw.cats.herb, "__s_OnClick"), rw.cats.herb)

@@ -151,10 +151,10 @@ local function RememberMe(first)
   local _, class = UnitClass("player")
   local old = chars[me]
   chars[me] = { faction = faction, class = class, level = UnitLevel("player"), seen = time(), full = SURNAMES or nil,
-    profs = old and old.profs }
+    profs = old and old.profs, needs = old and old.needs }
 end
 
--- This character's professions (name -> true), or nil when the client can't say yet.
+-- This character's professions (name -> rank), or nil when the client can't say yet.
 local PROFESSIONS = { Alchemy = true, Blacksmithing = true, Enchanting = true, Engineering = true, Leatherworking = true,
   Tailoring = true, Mining = true, Cooking = true, ["First Aid"] = true, Jewelcrafting = true, Inscription = true,
   Herbalism = true, Skinning = true, Fishing = true }
@@ -162,18 +162,20 @@ local function MyProfessions()
   if GetProfessions and GetProfessionInfo then
     local profs, list = {}, { GetProfessions() }
     for i = 1, 6 do
-      local name = list[i] and GetProfessionInfo(list[i])
-      if name then profs[name] = true end
+      if list[i] then
+        local name, _, rank = GetProfessionInfo(list[i])
+        if name then profs[name] = rank or true end
+      end
     end
     return profs
   end
   if GetNumSkillLines and GetSkillLineInfo then
     local profs, any = {}, false
     for i = 1, GetNumSkillLines() do
-      local name, isHeader = GetSkillLineInfo(i)
+      local name, isHeader, _, rank = GetSkillLineInfo(i)
       if name and not isHeader then
         any = true
-        if PROFESSIONS[name] then profs[name] = true end
+        if PROFESSIONS[name] then profs[name] = rank or true end
       end
     end
     if any then return profs end
@@ -183,7 +185,77 @@ end
 local function RememberProfessions()
   local rec = realm and db.chars[realm] and db.chars[realm][me]
   local profs = rec and MyProfessions()
-  if profs then rec.profs = profs end
+  if not profs then return end
+  rec.profs = profs
+  -- A profession that's gone takes its recipe needs with it.
+  for prof in pairs(rec.needs or {}) do
+    if not profs[prof] then rec.needs[prof] = nil end
+  end
+end
+
+-- The profession window: its rank, and the materials of the recipes that still give skill (orange and
+-- yellow). A levelling character gets those routed to it (Route.Needs).
+local SKILL_UP = { optimal = true, medium = true }
+local function LinkID(link) return link and tonumber(link:match("item:(%d+)")) end
+
+local function RecordNeeds(prof, rank, ids)
+  local rec = realm and db.chars[realm] and db.chars[realm][me]
+  if not (rec and prof and prof ~= "") then return end
+  rec.profs = rec.profs or {}
+  if rank then rec.profs[prof] = rank end
+  rec.needs = rec.needs or {}
+  rec.needs[prof] = ids
+  local n = 0
+  for _ in pairs(ids) do n = n + 1 end
+  Debug("%s %s: %d materials for recipes that still give skill", prof, tostring(rank), n)
+end
+
+local function ScanTradeSkill()
+  if IsTradeSkillLinked and IsTradeSkillLinked() then return end -- someone else's
+  if not (GetNumTradeSkills and GetTradeSkillLine and GetTradeSkillInfo) then return end
+  local n = GetNumTradeSkills() or 0
+  if n == 0 then return end
+  local prof, rank = GetTradeSkillLine()
+  local ids = {}
+  for i = 1, n do
+    local _, kind = GetTradeSkillInfo(i)
+    if SKILL_UP[kind] then
+      for r = 1, (GetTradeSkillNumReagents(i) or 0) do
+        local id = LinkID(GetTradeSkillReagentItemLink(i, r))
+        if id then ids[id] = true end
+      end
+    end
+  end
+  RecordNeeds(prof, rank, ids)
+end
+
+-- The Craft window (Enchanting on older clients).
+local function ScanCraft()
+  if not (GetNumCrafts and GetCraftInfo and GetCraftReagentItemLink) then return end
+  local prof, rank = (GetCraftDisplaySkillLine and GetCraftDisplaySkillLine())
+  if not prof and GetCraftName then prof = GetCraftName() end
+  local ids = {}
+  for i = 1, (GetNumCrafts() or 0) do
+    local _, _, kind = GetCraftInfo(i)
+    if SKILL_UP[kind] then
+      for r = 1, (GetCraftNumReagents(i) or 0) do
+        local id = LinkID(GetCraftReagentItemLink(i, r))
+        if id then ids[id] = true end
+      end
+    end
+  end
+  RecordNeeds(prof, rank, ids)
+end
+
+local scanQueued = {}
+local function QueueScan(fn)
+  if scanQueued[fn] then return end
+  scanQueued[fn] = true
+  C_Timer.After(0.3, function()
+    scanQueued[fn] = nil
+    local ok, err = pcall(fn)
+    if not ok then Debug("recipe scan failed: %s", tostring(err)) end
+  end)
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -223,6 +295,19 @@ local function Routes()
 end
 local function Model() return Route.Model(db and realm and db.model[DestKey()]) end
 local MODEL_TEXT = { hub = "Through the bank", direct = "Direct" }
+local function Levelling() return not (db and realm and db.levelling[DestKey()] == false) end
+
+-- Which of your characters here (this one included) is levelling a profession that uses each item.
+local function NeedsHere()
+  if not Levelling() then return nil end
+  local chars = {}
+  for name, rec in pairs(db.chars[realm] or {}) do
+    if rec.faction == faction and rec.needs and (rec.full or not SURNAMES) then
+      chars[#chars + 1] = { name = name, profs = rec.profs, needs = rec.needs }
+    end
+  end
+  return Route.Needs(chars)
+end
 
 function MA:GetDestination()
   local d = db and db.dest[DestKey()]
@@ -300,23 +385,23 @@ end
 
 -- Where this character sends an item (a name), or nil to keep it. A routed item goes even when the mode
 -- doesn't pick it, but never when it can't be mailed or is protected (Core/Route, Select.Mailable).
-local function ItemDest(info, skip, bank, rules, model)
+local function ItemDest(info, skip, bank, rules, model, needs)
   local id = info and info.itemID
   if not id or (skip and skip[id]) then return nil end
   local mode, levels = Mode(), QMA and QMA.LEVELS
   local level, held = QMA and QMA.GetLevel(id), HeldByVendorFlip(id)
   local wanted = Select.Wants(mode, info, level, levels, mode == "all" and held)
-  local owner = Route.Owner(rules, id, ItemCategory(id))
+  local owner = Route.Owner(rules, id, ItemCategory(id), needs)
   if owner and not FindAlt(owner) then owner = nil end -- routed to a character that's been forgotten
   return Route.Dest(model, me, bank, owner, wanted, wanted or Select.Mailable(info, level, levels, held))
 end
 
 local function Collect(skip)
-  local list, bank, rules, model = {}, MA:GetDestination(), Routes(), Model()
+  local list, bank, rules, model, needs = {}, MA:GetDestination(), Routes(), Model(), NeedsHere()
   for bag = 0, NUM_BAGS do
     for slot = 1, (C.GetContainerNumSlots(bag) or 0) do
       local info = C.GetContainerItemInfo(bag, slot)
-      local to = info and not info.isLocked and ItemDest(info, skip, bank, rules, model)
+      local to = info and not info.isLocked and ItemDest(info, skip, bank, rules, model, needs)
       if to then list[#list + 1] = { bag = bag, slot = slot, id = info.itemID, link = info.hyperlink, to = to } end
     end
   end
@@ -501,6 +586,14 @@ end
 -- Routes: send items to their point of use (Core/Route).
 
 function MA:GetModel() return Model() end
+function MA:GetLevelling() return Levelling() end
+
+function MA:SetLevelling(on)
+  db.levelling[DestKey()] = on and true or false
+  Print(on and "Levelling characters now get the materials for their orange and yellow recipes."
+    or "Levelling characters no longer get their recipes' materials (routes still apply).")
+  RefreshUI()
+end
 
 function MA:SetModel(model)
   if model ~= "hub" and model ~= "direct" then return end
@@ -550,6 +643,18 @@ local function ListRoutes()
     print("  " .. ((GetItemInfo and select(2, GetItemInfo(id))) or ("item " .. id)) .. " -> " .. DestText(name))
   end
   if not any then print("  none: everything goes to the bank") end
+  for name, rec in pairs(db.chars[realm] or {}) do
+    if rec.faction == faction then
+      for prof, ids in pairs(rec.needs or {}) do
+        local n = 0
+        for _ in pairs(ids) do n = n + 1 end
+        local rank = rec.profs and rec.profs[prof]
+        local role = Route.IsMaster(rank) and "master" or ("levelling, " .. Route.Rank(rank))
+        print(("  %s %s (%s): %d materials for skill-ups%s"):format(DestText(name), prof, role, Route.IsMaster(rank) and 0 or n,
+          Levelling() and "" or " (off)"))
+      end
+    end
+  end
   local sugg = MA:SuggestRoutes()
   for _, c in ipairs(Route.CATEGORIES) do
     if sugg[c.key] then print("  |cff888888suggested: /som route " .. c.key .. " " .. sugg[c.key] .. "|r") end
@@ -801,7 +906,7 @@ end
 
 local function CreateRoutes()
   local f = CreateFrame("Frame", "StandingOrdersMailRoutesFrame", UIParent, "BasicFrameTemplateWithInset")
-  f:SetSize(400, 520)
+  f:SetSize(400, 560)
   f:SetFrameStrata("DIALOG")
   f:SetClampedToScreen(true)
   f:SetMovable(true)
@@ -841,8 +946,25 @@ local function CreateRoutes()
     prev = rb
   end
 
-  -- A row per category: its label and a button naming its character.
-  local catLabel = Label(f, "Categories", "GameFontNormal")
+  -- Levelling characters: the materials of their orange and yellow recipes.
+  local lvl = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+  lvl:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -2)
+  lvl.Text:SetText("Levelling characters get the materials for their orange and yellow recipes")
+  lvl.Text:SetWidth(330)
+  lvl.Text:SetJustifyH("LEFT")
+  lvl:SetScript("OnClick", function(self) MA:SetLevelling(self:GetChecked()) end)
+  lvl:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine("Levelling characters")
+    GameTooltip:AddLine("A character below 300 in a profession gets the materials of the recipes that still give it skill, read when it opens that profession's window. Grey recipes' materials stay with the bank, or with the category's character. A levelling need wins over a category route; an item route wins over both.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  lvl:SetScript("OnLeave", GameTooltip_Hide)
+  f.levelling = lvl
+  prev = lvl
+
+  -- A row per category: its label and a button naming its character (suggestions pick masters, at 300).
+  local catLabel = Label(f, "Categories (the character that holds everything of its kind)", "GameFontNormal")
   catLabel:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 4, -12)
   f.cats = {}
   prev = catLabel
@@ -930,6 +1052,7 @@ function RefreshRoutes()
   f.where:SetText(("Routes on %s (%s). Items with no route go to the bank, %s."):format(realm, faction or "?",
     DestText(MA:GetDestination())))
   for m, rb in pairs(f.models) do rb:SetChecked(model == m) end
+  f.levelling:SetChecked(Levelling())
   for key, btn in pairs(f.cats) do btn:SetText(OwnerText(rules.cats[key])) end
   local ids = {}
   for id in pairs(rules.items) do ids[#ids + 1] = id end
@@ -1243,6 +1366,9 @@ f:RegisterEvent("MAIL_FAILED")
 pcall(f.RegisterEvent, f, "MAIL_SEND_SUCCESS")
 pcall(f.RegisterEvent, f, "MAIL_SUCCESS")
 f:RegisterEvent("BAG_UPDATE_DELAYED")
+for _, event in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE" }) do
+  pcall(f.RegisterEvent, f, event) -- whichever this client has (the profession windows)
+end
 
 f:SetScript("OnEvent", function(_, event, arg1)
   if event == "ADDON_LOADED" and arg1 == ADDON then
@@ -1255,6 +1381,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
     db.dest = db.dest or {}    -- ["realm|faction"] = { name = "Bank" }
     db.routes = db.routes or {} -- ["realm|faction"] = { items = { [id] = name }, cats = { [category] = name } }
     db.model = db.model or {}   -- ["realm|faction"] = "hub" (the default) or "direct"
+    db.levelling = db.levelling or {} -- ["realm|faction"] = false turns off routing levelling materials
     if db.autopilot == nil then db.autopilot = false end
     if db.mode == nil then db.mode = MAIL_LEVEL and "marked" or "all" end
   elseif event == "PLAYER_LOGIN" then
@@ -1292,6 +1419,10 @@ f:SetScript("OnEvent", function(_, event, arg1)
     OnSent()
   elseif event == "MAIL_FAILED" then
     OnFailed()
+  elseif event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_UPDATE" then
+    QueueScan(ScanTradeSkill)
+  elseif event == "CRAFT_SHOW" or event == "CRAFT_UPDATE" then
+    QueueScan(ScanCraft)
   elseif event == "BAG_UPDATE_DELAYED" then
     if mailOpen or (settings and settings:IsShown()) then RefreshUI() end
   end

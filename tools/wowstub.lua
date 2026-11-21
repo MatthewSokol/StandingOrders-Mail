@@ -9,7 +9,8 @@ local function log(s) LOG[#LOG + 1] = s end
 -- Events that exist on Forever (checked against other Forever addons). Registering anything else throws,
 -- like the real client, which stops the rest of the file loading.
 KNOWN_EVENTS = { ADDON_LOADED = true, PLAYER_LOGIN = true, PLAYER_LEVEL_UP = true, MAIL_SHOW = true,
-  MAIL_CLOSED = true, MAIL_FAILED = true, MAIL_SEND_SUCCESS = true, MAIL_SUCCESS = true, BAG_UPDATE_DELAYED = true }
+  MAIL_CLOSED = true, MAIL_FAILED = true, MAIL_SEND_SUCCESS = true, MAIL_SUCCESS = true, BAG_UPDATE_DELAYED = true,
+  TRADE_SKILL_SHOW = true, TRADE_SKILL_UPDATE = true, CRAFT_SHOW = true, CRAFT_UPDATE = true }
 
 local frames = {}
 local function stub(name)
@@ -194,3 +195,12 @@ end }
 
 -- The cursor, for the routes window's item slot: set CURSOR_ITEM to an item ID.
 function GetCursorInfo() if CURSOR_ITEM then return "item", CURSOR_ITEM end end
+
+-- The profession window: TRADE_SKILLS = { line = { name, rank, max }, { name, kind, { reagent IDs } }... }.
+TRADE_SKILLS = { line = { "Tailoring", 120, 150 },
+  { "Woolen Boots", "optimal", { 2592 } }, { "Gray Woolen Shirt", "medium", { 2592, 2321 } }, { "Linen Bag", "trivial", { 2589 } } }
+function GetNumTradeSkills() return #TRADE_SKILLS end
+function GetTradeSkillLine() return TRADE_SKILLS.line[1], TRADE_SKILLS.line[2], TRADE_SKILLS.line[3] end
+function GetTradeSkillInfo(i) local r = TRADE_SKILLS[i]; if r then return r[1], r[2] end end
+function GetTradeSkillNumReagents(i) return #TRADE_SKILLS[i][3] end
+function GetTradeSkillReagentItemLink(i, r) return "|cffffffff|Hitem:" .. TRADE_SKILLS[i][3][r] .. "::::::::60:::::|h[x]|h|r" end
