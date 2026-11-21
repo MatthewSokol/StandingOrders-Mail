@@ -274,6 +274,28 @@ CHECK("turns: the autopilot waited, then sent once the page was clear", #SENT ==
 SLASH("auto off")
 FIRE("MAIL_CLOSED")
 
+-- Forward after Open All: on the bank (through the bank), items taken from the inbox go on to their characters.
+StandingOrdersMailDB.dest["Forever|Horde"] = { name = "Aldren Brightwater" }
+SLASH("model hub")
+SLASH("auto on")
+for i = 1, 20 do BAGS[0][i] = nil end
+bag(1, 701) -- unrouted: the bank keeps it
+FIRE("MAIL_SHOW")
+RUNTIMERS()
+n = #SENT
+bag(2, 4634) -- a lockbox arrives from the inbox (another addon's Open All)
+FIRE("BAG_UPDATE_DELAYED")
+MAIL_BUSY = 2 -- that addon is still taking mail
+RUNTIMERS()
+CHECK("arrivals: the bank forwards the new lockbox to the rogue", sentTo("Sly Fingers", 4634) and #SENT == n + 1, #SENT - n)
+CHECK("arrivals: the unrouted item stays", BAGS[0][1] ~= nil)
+FIRE("BAG_UPDATE_DELAYED")
+RUNTIMERS()
+CHECK("arrivals: nothing new, nothing sent", #SENT == n + 1, #SENT - n)
+SLASH("auto off")
+FIRE("MAIL_CLOSED")
+StandingOrdersMailDB.dest["Forever|Horde"] = { name = "Bank Keeper" }
+
 -- Mailbox buttons when another addon replaces the mail window.
 local bar = StandingOrdersMailBar
 local tick = bar and rawget(bar, "__s_OnUpdate")

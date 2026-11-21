@@ -479,6 +479,9 @@ end
 -- Sending: up to 12 items per letter, one letter at a time, waiting for the server in between.
 
 local run = { active = false, id = 0 }
+-- Sendable stacks already seen this mailbox visit: the autopilot runs again only when more arrive (mail taken
+-- by an Open All button: Posty's, TradeSkillMaster's, Bulk Mail Inbox's, ForeverMail's, Kerzo's).
+local arrivedBase = 0
 
 local function Finish(problem)
   if not run.active then return end
@@ -497,6 +500,7 @@ local function Finish(problem)
     if run.auto then Journal("acc-autopilot", not problem, run.sent .. " stacks") end
   end
   local left = CountMailItems()
+  arrivedBase = left
   if left > 0 and not problem then Print("%d stack%s left to send.", left, left == 1 and "" or "s") end
   RefreshUI()
 end
@@ -612,6 +616,7 @@ local function TryAutopilot(token)
     if GetTime() < autoUntil then return C_Timer.After(1, function() TryAutopilot(token) end) end
     return Debug("autopilot stopped waiting: the mailbox stayed busy, or the Send Mail page kept another addon's items")
   end
+  arrivedBase = CountMailItems()
   MA:Send(true)
 end
 local function StartAutopilot(delay)
@@ -1589,6 +1594,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
     PlaceHolder()
     C_Timer.After(0.2, PlaceHolder) -- replacement windows hide or fade the mail window just after MAIL_SHOW
     RefreshUI()
+    arrivedBase = 0
     if db.autopilot then StartAutopilot(1) end
   elseif event == "MAIL_CLOSED" then
     mailOpen = false
@@ -1605,6 +1611,10 @@ f:SetScript("OnEvent", function(_, event, arg1)
     QueueScan(ScanTradeSkill)
   elseif event == "CRAFT_SHOW" or event == "CRAFT_UPDATE" then
     QueueScan(ScanCraft)
+  elseif event == "BAG_UPDATE_DELAYED" and mailOpen and db.autopilot and not run.active and CountMailItems() > arrivedBase then
+    -- Mail taken from the inbox brought new items to send: go again once things are quiet for 2 s.
+    StartAutopilot(2)
+    RefreshUI()
   elseif event == "BAG_UPDATE_DELAYED" then
     if mailOpen or (settings and settings:IsShown()) then RefreshUI() end
   end
