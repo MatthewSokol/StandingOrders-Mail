@@ -228,7 +228,9 @@ C_Item = { GetItemInfoInstant = function(id)
 end }
 -- Stack sizes for the minimum stack: MAX_STACK[id] = n (unset: unknown, so the item always goes).
 MAX_STACK = {}
-C_Item.GetItemMaxStackSize = function(id) return MAX_STACK[id] end
+-- Like Forever: GetItemMaxStackSize wants an ItemLocation and errors on an item ID; the ID form is ...ByID.
+C_Item.GetItemMaxStackSize = function(loc) if type(loc) ~= "table" then error("Usage: local stackSize = C_Item.GetItemMaxStackSize(itemLocation)", 2) end end
+C_Item.GetItemMaxStackSizeByID = function(id) return MAX_STACK[id] end
 
 -- The cursor, for the routes window's item slot: set CURSOR_ITEM to an item ID.
 function GetCursorInfo() if CURSOR_ITEM then return "item", CURSOR_ITEM end end

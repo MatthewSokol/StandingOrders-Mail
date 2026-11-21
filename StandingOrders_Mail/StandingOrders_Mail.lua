@@ -471,8 +471,13 @@ local function ItemDest(info, skip, bank, rules, model, needs)
   return Route.Dest(model, me, bank, owner, wanted, wanted or Select.Mailable(info, level, levels, held))
 end
 
+-- The stack size by item ID. Not C_Item.GetItemMaxStackSize: on Forever that takes an ItemLocation and
+-- raises an error for an ID, which stopped every refresh (Mail All showed no text, 2026-11-21).
 local function MaxStack(id)
-  if C_Item and C_Item.GetItemMaxStackSize then return C_Item.GetItemMaxStackSize(id) end
+  if C_Item and C_Item.GetItemMaxStackSizeByID then
+    local ok, n = pcall(C_Item.GetItemMaxStackSizeByID, id)
+    if ok and n then return n end
+  end
   local Info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
   return Info and select(8, Info(id))
 end
