@@ -4,6 +4,12 @@
 -- item (wins) or per category, and points at one of your characters. Items with no route go to the bank
 -- character (the destination) as before.
 --
+-- Professions have two roles here (a third, the main who only gets what they ask for, is in BACKLOG.md):
+--   levelling  below Route.MASTER: gets the materials of its orange and yellow recipes (the ones that still
+--              give skill), read from its profession window. Grey and unlearned recipes' materials stay
+--              with the bank or the category's character.
+--   master     at Route.MASTER: the one category routes are suggested for; it holds everything of its kind.
+--
 -- Two models, per realm and faction:
 --   "hub"     Through the bank: every character mails everything to the bank, routed items too. When the
 --             bank opens a mailbox, it forwards the routed items to their characters.
@@ -17,6 +23,13 @@ ns.Route = Route
 
 Route.MODELS = { "hub", "direct" }
 function Route.Model(saved) return saved == "direct" and "direct" or "hub" end
+
+Route.MASTER = 300 -- the top rank: no more skill to gain, so no levelling materials
+
+-- A saved profession: a rank (number), or true from before ranks were saved (unknown, so not a master).
+local function Rank(p) return type(p) == "number" and p or 0 end
+Route.Rank = Rank
+function Route.IsMaster(p) return Rank(p) >= Route.MASTER end
 
 local TRADEGOODS = 7
 local LOCKBOXES = {}
@@ -61,9 +74,33 @@ function Route.Category(id, classID, subclassID)
 end
 
 -- The character an item is routed to, or nil. rules = { items = { [id] = name }, cats = { [key] = name } }.
-function Route.Owner(rules, id, cat)
-  if not rules then return nil end
-  return (rules.items and rules.items[id]) or (cat and rules.cats and rules.cats[cat]) or nil
+-- needs: Route.Needs's index. An item route wins, then a levelling character's need, then the category.
+function Route.Owner(rules, id, cat, needs)
+  local item = rules and rules.items and rules.items[id]
+  if item then return item end
+  if needs and needs[id] then return needs[id] end
+  return (cat and rules and rules.cats and rules.cats[cat]) or nil
+end
+
+-- Which levelling character needs each item: { [itemID] = name }. chars = list of { name,
+-- profs = { [prof] = rank }, needs = { [prof] = { [itemID] = true } } }. Professions at Route.MASTER need
+-- nothing. When two characters need the same item, the lower rank gets it (it gains more), then the name.
+function Route.Needs(chars)
+  local out, rankOf = {}, {}
+  for _, ch in ipairs(chars) do
+    for prof, ids in pairs(ch.needs or {}) do
+      local rank = Rank(ch.profs and ch.profs[prof])
+      if ch.profs and ch.profs[prof] and rank < Route.MASTER then
+        for id in pairs(ids) do
+          local cur = out[id]
+          if not cur or rank < rankOf[id] or (rank == rankOf[id] and ch.name < cur) then
+            out[id], rankOf[id] = ch.name, rank
+          end
+        end
+      end
+    end
+  end
+  return out
 end
 
 -- Where this character sends an item, or nil to keep it.
@@ -82,8 +119,9 @@ function Route.Dest(model, me, bank, owner, wanted, ok)
   return nil
 end
 
--- Suggested category routes from your characters: chars = list of { name, class, level, profs = { [name] = true } }.
--- Returns { [key] = name } for each category that some character fits, the highest level winning.
+-- Suggested category routes from your characters: chars = list of { name, class, level, profs = { [name] = rank } }.
+-- Returns { [key] = name } for each category that some character fits: the highest-level rogue for lockboxes,
+-- and for the rest only a master of the profession (a levelling character gets its recipes' materials instead).
 -- Categories already routed in `rules` are left out.
 function Route.Suggest(chars, rules)
   local out = {}
@@ -99,7 +137,7 @@ function Route.Suggest(chars, rules)
       for _, prof in ipairs(c.profs or {}) do
         if best then break end
         for _, ch in ipairs(chars) do
-          if ch.profs and ch.profs[prof] and better(ch, best) then best = ch end
+          if ch.profs and Route.IsMaster(ch.profs[prof]) and better(ch, best) then best = ch end
         end
       end
       if best then out[c.key] = best.name end

@@ -88,9 +88,11 @@ end)
 describe("Route.Suggest", function()
   local chars = {
     { name = ROGUE, class = "ROGUE", level = 40, profs = {} },
-    { name = TAILOR, class = "MAGE", level = 60, profs = { Tailoring = true, Enchanting = true } },
-    { name = "Old Tailor", class = "PRIEST", level = 20, profs = { Tailoring = true } },
-    { name = "Anvil Smith", class = "WARRIOR", level = 30, profs = { Engineering = true } },
+    { name = TAILOR, class = "MAGE", level = 60, profs = { Tailoring = 300, Enchanting = 300 } },
+    { name = "Old Tailor", class = "PRIEST", level = 20, profs = { Tailoring = 300 } },
+    { name = "Anvil Smith", class = "WARRIOR", level = 30, profs = { Engineering = 300 } },
+    { name = "New Herbalist", class = "DRUID", level = 60, profs = { Alchemy = 150 } },
+    { name = "Old Save", class = "DRUID", level = 60, profs = { Cooking = true } },
   }
   it("picks the rogue for lockboxes and the highest-level tailor for cloth", function()
     local s = Route.Suggest(chars, nil)
@@ -105,5 +107,50 @@ describe("Route.Suggest", function()
     local s = Route.Suggest(chars, { cats = { cloth = "Old Tailor" } })
     assert.is_nil(s.cloth)
     assert.equals(ROGUE, s.lockbox)
+  end)
+end)
+
+describe("Route.Suggest, masters only", function()
+  it("never suggests a levelling or unknown-rank character for a category", function()
+    local s = Route.Suggest({
+      { name = "New Herbalist", class = "DRUID", level = 60, profs = { Alchemy = 150 } },
+      { name = "Old Save", class = "DRUID", level = 60, profs = { Cooking = true } },
+    }, nil)
+    assert.is_nil(s.herb)
+    assert.is_nil(s.meat)
+  end)
+end)
+
+describe("Route.Needs", function()
+  local chars = {
+    { name = TAILOR, profs = { Tailoring = 120 }, needs = { Tailoring = { [2589] = true, [2592] = true } } },
+    { name = "Low Tailor", profs = { Tailoring = 40 }, needs = { Tailoring = { [2589] = true } } },
+    { name = "Master Smith", profs = { Blacksmithing = 300 }, needs = { Blacksmithing = { [2840] = true } } },
+    { name = "Gone Smith", profs = {}, needs = { Blacksmithing = { [2841] = true } } },
+  }
+  local needs = Route.Needs(chars)
+  it("routes orange and yellow materials to the levelling character", function()
+    assert.equals(TAILOR, needs[2592])
+  end)
+  it("gives a shared material to the lower rank", function()
+    assert.equals("Low Tailor", needs[2589])
+  end)
+  it("ignores masters and professions a character no longer has", function()
+    assert.is_nil(needs[2840])
+    assert.is_nil(needs[2841])
+  end)
+end)
+
+describe("Route.Owner with needs", function()
+  local rules = { items = { [4306] = BANK }, cats = { cloth = "Master Tailor" } }
+  local needs = { [2592] = "Low Tailor", [4306] = "Low Tailor" }
+  it("puts a levelling need ahead of the category", function()
+    assert.equals("Low Tailor", Route.Owner(rules, 2592, "cloth", needs))
+  end)
+  it("still lets an item route win", function()
+    assert.equals(BANK, Route.Owner(rules, 4306, "cloth", needs))
+  end)
+  it("falls back to the category (the master) for the rest", function()
+    assert.equals("Master Tailor", Route.Owner(rules, 2589, "cloth", needs))
   end)
 end)
