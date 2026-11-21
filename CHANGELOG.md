@@ -29,3 +29,8 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 - **Works with Standing Orders: Custodian**, Quartermaster's new name: it reads Custodian's Mail marks and protections (`/soc mail <item>` marks an item).
 - **New name: Standing Orders: Mail**, part of the Standing Orders suite (Faves is now Standing Orders: Custodian). The command is `/som` (`/mailall` is gone), and `/som mode faves` is now `/som mode marked`. The addon folder is now `StandingOrders_Mail`: delete the old `MailAll` folder. Your settings move over the first time it loads.
+
+### Fixed
+
+- **Mailbox buttons:** Mail All and the gear now go away when you walk away from the mailbox or close it, instead of staying at the top of the screen.
+- **Settings window:** names your realm even when the game reports it late at login, and greys out "Only items marked Mail" when Standing Orders: Custodian isn't installed.

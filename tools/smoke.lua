@@ -329,6 +329,19 @@ CHECK("bar: back under the mail window", bar.docked == true)
 FIRE("MAIL_CLOSED")
 CHECK("bar: hidden when the mailbox closes", not bar:IsShown())
 MailFrame:Hide()
+-- Walking away on Forever: only PLAYER_INTERACTION_MANAGER_FRAME_HIDE (MailInfo), no MAIL_CLOSED.
+Enum = Enum or {}
+Enum.PlayerInteractionType = Enum.PlayerInteractionType or { MailInfo = 17, Merchant = 5 }
+FIRE("MAIL_SHOW")
+MailFrame:Hide()
+CALL("bar: tick (walked away)", tick, bar, 1)
+FIRE("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", Enum.PlayerInteractionType.Merchant)
+CHECK("bar: a merchant closing leaves it", bar:IsShown())
+FIRE("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", Enum.PlayerInteractionType.MailInfo)
+CHECK("bar: hidden when you walk away from the mailbox", not bar:IsShown())
+CHECK("bar: stays hidden after closing", not StandingOrdersMailBar:IsShown())
+CALL("bar: tick after closing", tick, bar, 1)
+CHECK("bar: the tick does not bring it back", not bar:IsShown())
 
 -- The settings window lists the mail addons Mail works with: green with a check when loaded.
 INSTALLED.TradeSkillMaster, LOADED.TradeSkillMaster, INSTALLED.Posty_Forever = true, true, true

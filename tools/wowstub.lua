@@ -11,7 +11,7 @@ local function log(s) LOG[#LOG + 1] = s end
 KNOWN_EVENTS = { ADDON_LOADED = true, PLAYER_LOGIN = true, PLAYER_LEVEL_UP = true, MAIL_SHOW = true,
   MAIL_CLOSED = true, MAIL_FAILED = true, MAIL_SEND_SUCCESS = true, MAIL_SUCCESS = true, BAG_UPDATE_DELAYED = true,
   TRADE_SKILL_SHOW = true, TRADE_SKILL_UPDATE = true, CRAFT_SHOW = true, CRAFT_UPDATE = true,
-  TIME_PLAYED_MSG = true }
+  TIME_PLAYED_MSG = true, PLAYER_INTERACTION_MANAGER_FRAME_HIDE = true }
 
 local frames = {}
 local function stub(name)

@@ -1398,7 +1398,9 @@ function RefreshUI()
   if settings and settings:IsShown() then
     settings.destLabel:SetText(("Send to (%s, %s):"):format(realm, faction or "?"))
     for mode, rb in pairs(settings.modes) do rb:SetChecked(Mode() == mode) end
+    -- A disabled check button keeps its label's color, so grey it out too.
     settings.modes.marked:SetEnabled(MAIL_LEVEL ~= nil)
+    if MAIL_LEVEL then settings.modes.marked.Text:SetTextColor(1, 0.82, 0) else settings.modes.marked.Text:SetTextColor(0.5, 0.5, 0.5) end
     if Mode() == "all" then
       settings.modeNote:SetText(CUS and "Skips Standing Orders Confirm, Locked and Always on me items, and VendorFlip's held items. Junk and Mail items go too."
         or ("|cffff8040" .. CUS_NAME .. " isn't installed, so nothing is protected: every unbound item goes.|r"))
@@ -1614,6 +1616,9 @@ pcall(f.RegisterEvent, f, "MAIL_SEND_SUCCESS")
 pcall(f.RegisterEvent, f, "MAIL_SUCCESS")
 f:RegisterEvent("BAG_UPDATE_DELAYED")
 f:RegisterEvent("TIME_PLAYED_MSG")
+-- Forever's modern client closes the mailbox (walking away, Escape) with this event, not always MAIL_CLOSED;
+-- Posty, ForeverMail and Kerzo Postal Suite listen for it too.
+pcall(f.RegisterEvent, f, "PLAYER_INTERACTION_MANAGER_FRAME_HIDE")
 for _, event in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE" }) do
   pcall(f.RegisterEvent, f, event) -- whichever this client has (the profession windows)
 end
@@ -1635,8 +1640,23 @@ f:SetScript("OnEvent", function(_, event, arg1)
   elseif event == "PLAYER_LOGIN" then
     local first
     me, first = PlayerNames()
-    realm, faction = GetRealmName(), UnitFactionGroup("player")
-    RememberMe(first)
+    faction = UnitFactionGroup("player")
+    -- The realm name can still be empty at PLAYER_LOGIN (seen on a clean install: "Send to (, Horde)", and
+    -- characters saved under an empty realm), so ask again each second until the game has it.
+    local tries = 0
+    local function Settle()
+      realm = (GetRealmName and GetRealmName()) or ""
+      if realm == "" and GetNormalizedRealmName then realm = GetNormalizedRealmName() or "" end
+      if realm == "" and tries < 30 then
+        tries = tries + 1
+        if tries == 1 then Debug("realm name not known yet; asking again each second") end
+        C_Timer.After(1, Settle)
+        return
+      end
+      RememberMe(first)
+      RefreshUI()
+    end
+    Settle()
     RememberProfessions()
     C_Timer.After(5, AskPlayed)
     Debug("this character: %q (surnames %s)", me, SURNAMES and "on" or "off")
@@ -1661,7 +1681,9 @@ f:SetScript("OnEvent", function(_, event, arg1)
     RefreshUI()
     arrivedBase = 0
     if db.autopilot then StartAutopilot(1) end
-  elseif event == "MAIL_CLOSED" then
+  elseif event == "MAIL_CLOSED" or (event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE"
+      and Enum and Enum.PlayerInteractionType and arg1 == Enum.PlayerInteractionType.MailInfo) then
+    if not mailOpen then return end -- both events can come for one close
     mailOpen = false
     PlaceHolder()
     if run.active and not run.waiting then Finish("The mailbox closed, so sending stopped.") end
