@@ -126,7 +126,7 @@ The rest of this unit is proven by the standing rows 1.2, 2.3.2 and 3.2.
 
 </details>
 
-<details open><summary><b>2.2.7</b> Routes to the point of use (#13) · 0 / 7</summary>
+<details open><summary><b>2.2.7</b> Routes to the point of use (#12) · 0 / 7</summary>
 
 - [ ] 2.2.7.1 Routes... (settings window) and /som routes open the routes window; it names this realm, faction and bank
 - [ ] 2.2.7.2 Use suggestions fills lockboxes with your rogue and cloth with your tailor (after each has logged in once)
