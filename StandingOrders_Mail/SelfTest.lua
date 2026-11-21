@@ -1,8 +1,8 @@
--- In-game self-tests: what only a live client can show (Forever's names, the mail API, Quartermaster). Run at
+-- In-game self-tests: what only a live client can show (Forever's names, the mail API, Custodian). Run at
 -- login into the test journal (StandingOrders_Mail.lua) and, when it's installed, from Mechanic's Tests tab.
 
 local _, ns = ...
--- In-game tests: things only a live client can show (Forever's names, the mail API, Quartermaster).
+-- In-game tests: things only a live client can show (Forever's names, the mail API, Custodian).
 
 local function Detail(label, value, ok, warn)
   return { label = label, value = tostring(value), status = ok and "pass" or (warn and "warn" or "fail") }
@@ -15,8 +15,8 @@ local TESTS = {
     description = "This character's name includes its surname, so alts get mailed by full name." },
   { id = "mailapi", name = "Mail API present", category = "Mail", type = "auto",
     description = "The mail functions it sends with exist on this client." },
-  { id = "quartermaster", name = "Standing Orders: Quartermaster integration", category = "Setup", type = "auto",
-    description = "Standing Orders: Quartermaster is loaded and has the Mail level (needed to send marked items)." },
+  { id = "custodian", name = "Standing Orders: Custodian integration", category = "Setup", type = "auto",
+    description = "Standing Orders: Custodian is loaded and has the Mail level (needed to send marked items)." },
   { id = "destination", name = "Destination", category = "Mail", type = "auto",
     description = "A destination is set for this realm and faction, and it isn't this character." },
 }
@@ -42,9 +42,9 @@ local function Result(id)
       details[#details + 1] = Detail(name, has and "present" or "missing", has)
     end
     return { passed = ok, message = ok and "All present" or "Missing functions", details = details }
-  elseif id == "quartermaster" then
-    return { passed = true, message = s.qm and (s.mailLevel and "Quartermaster with Mail level" or "Quartermaster without Mail level") or "No Standing Orders: Quartermaster: only mode 'all' works",
-      details = { Detail("Quartermaster", s.qm and "loaded" or "not loaded", s.qm, true),
+  elseif id == "custodian" then
+    return { passed = true, message = s.custodian and (s.mailLevel and "Custodian with Mail level" or "Custodian without Mail level") or "No Standing Orders: Custodian: only mode 'all' works",
+      details = { Detail("Custodian", s.custodian and "loaded" or "not loaded", s.custodian, true),
         Detail("Mail level", s.mailLevel or "none", s.mailLevel ~= nil, true), Detail("mode", s.mode, true) } }
   elseif id == "destination" then
     local ok = s.dest ~= nil and not s.destIsMe

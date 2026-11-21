@@ -1,6 +1,6 @@
 # Standing Orders: Mail
 
-WoW **Forever** addon (interface 16001, modern `C_Container` APIs). The addon lives in `StandingOrders_Mail/`; `README.md` documents its features. It mails items to a bank character: either the ones marked **Mail** in Standing Orders: Quartermaster (folder `StandingOrders_Quartermaster`, global `StandingOrdersQuartermaster`, checked out at `C:\Users\Matt\code\Faves`; an optional dependency), or everything that isn't soulbound. It must keep working without Quartermaster: check `QMA` before using it. Sibling of SellAll (`C:\Users\Matt\code\SellAll`), whose style and structure it follows.
+WoW **Forever** addon (interface 16001, modern `C_Container` APIs). The addon lives in `StandingOrders_Mail/`; `README.md` documents its features. It mails items to a bank character: either the ones marked **Mail** in Standing Orders: Custodian (folder `StandingOrders_Custodian`, global `StandingOrdersCustodian`, checked out at `C:\Users\Matt\code\Faves`; an optional dependency), or everything that isn't soulbound. It must keep working without Custodian: check `CUS` before using it. Sibling of SellAll (`C:\Users\Matt\code\SellAll`), whose style and structure it follows.
 
 ## Workflow after every edit (always, without being asked)
 
@@ -26,8 +26,8 @@ Follow `docs/RELEASE.md` (the pipeline, the green run, the task list and publish
 
 ## Notes
 
-- `db.mode`: "marked" sends `StandingOrdersQuartermaster.GetLevel(id) == StandingOrdersQuartermaster.LEVELS.MAIL`; "all" sends everything unbound except VendorFlip's held items. Neither ever sends anything Quartermaster would guard (Confirm/Locked/Always on me).
+- `db.mode`: "marked" sends `StandingOrdersCustodian.GetLevel(id) == StandingOrdersCustodian.LEVELS.MAIL`; "all" sends everything unbound except VendorFlip's held items. Neither ever sends anything Custodian would guard (Confirm/Locked/Always on me).
 - Routes (`Core/Route.lua`, `db.routes` and `db.model` per "realm|faction"): category or item -> one of your characters. "hub" (the default): every character sends routed items to the bank, which forwards them; "direct": straight to their character, and the bank never sends. A routed item goes even if it isn't marked Mail, never if `Select.Mailable` says no. Professions: `chars[..].profs[prof]` is the rank and `needs[prof]` the orange/yellow materials saved at the profession window; below `Route.MASTER` (300) a character is levelling and gets those (item route > need > category route). A "main" role is in BACKLOG.md.
 - Alts are only known once each has logged in with Standing Orders: Mail enabled (`StandingOrdersMailDB.chars[realm][name]`).
-- Quartermaster turns items taken from a player's mail back to Normal on the receiving character, so the bank character doesn't mail them on again.
+- Custodian turns items taken from a player's mail back to Normal on the receiving character, so the bank character doesn't mail them on again.
 - A brand-new addon folder needs a full game restart, not `/reload`.

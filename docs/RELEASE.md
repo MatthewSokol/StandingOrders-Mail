@@ -17,10 +17,10 @@ A green run means all of these, on the release commit:
 |---|---|---|
 | Lua syntax | `node tools/run.js check` | "all Lua files balance" |
 | Offline specs | `node tools/run.js specs`, or `mech call sandbox.test '{"addon": "StandingOrders_Mail"}'` | 0 failed |
-| Smoke scenarios | `node tools/run.js smoke` (Quartermaster, no Quartermaster, Mechanic, failed letter) | "all scenarios ok" |
+| Smoke scenarios | `node tools/run.js smoke` (Custodian, no Custodian, Mechanic, failed letter) | "all scenarios ok" |
 | TOC | `mech call addon.validate '{"addon": "StandingOrders_Mail"}'` (when the `mech` CLI is installed) | no errors |
 | Lint | `mech call addon.lint '{"addon": "StandingOrders_Mail"}'` (when installed) | no errors; warnings reviewed |
-| In-game tests | `/reload`, then `/mech tests`, or `mech call addon.output '{"agent_mode": true}'` | loaded, names, mailapi pass; quartermaster and destination pass or warn as expected |
+| In-game tests | `/reload`, then `/mech tests`, or `mech call addon.output '{"agent_mode": true}'` | loaded, names, mailapi pass; custodian and destination pass or warn as expected |
 | In-game errors | Mechanic's Errors tab (or BugSack) after the checklist | no Standing Orders: Mail errors |
 | Test journal and gate | `wow-env watch -- node tools/release-check.js --issue <n>` after a pass | GREEN: every step proven (or overridden) for the installed build, no Standing Orders: Mail errors, no open problems |
 | Release checklist | below | every box ticked |
@@ -44,7 +44,7 @@ Every row starts with an outline id (`2.2.1.4`), so you can say "2.2.1.4 is in t
 
 Each section collapses (`<details>`): its summary shows the id, title and done count (`7 / 12`), plus open problems if any. Keep finished sections closed and the rest `<details open>`; a section with an open problem, or with the row Claude is waiting on, stays open. `wow-env` is `node ~/.claude/skills/wow-mod-dev/scripts/wow-env.js`; the game must be closed for every `wow-env` command.
 
-Waiting since the last release (none yet): **8 changes, 31 rows**
+Waiting since the last release (none yet): **9 changes, 34 rows**
 
 Build under test: {commit} ({git describe})
 
@@ -67,20 +67,20 @@ Open problems: 0
 - [ ] 2.1.2 Clean install: wow-env profile clean --addon StandingOrders_Mail; restart; self-test passes   [auto validated]
 - [ ] 2.1.3 Without dev addons: wow-env profile disable !Mechanic Mechanic; /reload; no errors   [auto validated]
 - [ ] 2.1.4 With no other addons: wow-env profile only StandingOrders_Mail !BugGrabber BugSack; /reload; works alone   [auto validated]
-- [ ] 2.1.5 Without Quartermaster: wow-env profile disable Quartermaster; restart; Quartermaster mode greyed out, send warns
+- [ ] 2.1.5 Without Custodian: wow-env profile disable Custodian; restart; Custodian mode greyed out, send warns
 - [ ] 2.1.6 wow-env restore; upgrade: wow-env profile upgrade --addon StandingOrders_Mail --from {last release}; destination kept   [auto validated]
 - [ ] 2.1.7 wow-env restore   [auto executed · after you say the pass is done]
 
 </details>
 
-<b>2.2</b> Stage 2 - acceptance (<code>_forever_</code>, with Quartermaster): one group per unit of work since the last release.
+<b>2.2</b> Stage 2 - acceptance (<code>_forever_</code>, with Custodian): one group per unit of work since the last release.
 
 <details open><summary><b>2.2.1</b> Standing Orders: Mail addon (#1) · 0 / 8</summary>
 
 - [ ] 2.2.1.1 Mailbox shows Mail All (n) and the gear; the count matches your Mail items
 - [ ] 2.2.1.2 acc-no-destination: no destination → Mail All opens the settings window   [auto validated]
 - [ ] 2.2.1.3 Dropdown lists your alts on this realm and faction by full name, class colored, with level
-- [ ] 2.2.1.4 acc-send-marked: Quartermaster mode sends only Mail items, 12 per letter; soulbound and Locked stay   [auto validated]
+- [ ] 2.2.1.4 acc-send-marked: Custodian mode sends only Mail items, 12 per letter; soulbound and Locked stay   [auto validated]
 - [ ] 2.2.1.5 acc-send-all: everything mode skips Confirm/Locked/Always on me and VendorFlip holds   [auto validated]
 - [ ] 2.2.1.6 acc-not-mine-confirmed: a name that isn't yours asks first and shows the orange warning   [auto validated]
 - [ ] 2.2.1.7 acc-autopilot: autopilot sends about a second after the mailbox opens; quiet on the bank character   [auto validated]
@@ -90,7 +90,7 @@ Open problems: 0
 
 <details open><summary><b>2.2.2</b> Self-test and test journal (#5) · 0 / 2</summary>
 
-- [ ] 2.2.2.1 smoke-selftest: at login (or /mech tests) loaded, names and mailapi pass; quartermaster and destination pass or warn as expected   [auto validated]
+- [ ] 2.2.2.1 smoke-selftest: at login (or /mech tests) loaded, names and mailapi pass; custodian and destination pass or warn as expected   [auto validated]
 - [ ] 2.2.2.2 StandingOrdersMailDB.journal holds version, step, ok and counts only: no character, realm or guild names   [auto executed · when the game exits]
 
 </details>
@@ -148,6 +148,14 @@ The rest of this unit is proven by the standing rows 1.2, 2.3.2 and 3.2.
 
 </details>
 
+<details open><summary><b>2.2.9</b> Custodian, Quartermaster's new name (#14) · 0 / 3</summary>
+
+- [ ] 2.2.9.1 With Standing Orders: Custodian installed (folder StandingOrders_Custodian), "Only items marked Mail" works and Mail All sends Custodian's Mail items
+- [ ] 2.2.9.2 /som help ends "Mark items Mail in Standing Orders: Custodian: Alt+Click in your bags, or /soc mail <item>"; nothing in Mail says Quartermaster
+- [ ] 2.2.9.3 With Custodian turned off: the warnings say "Standing Orders: Custodian isn't installed" with the standing-orders-custodian link
+
+</details>
+
 <details open><summary><b>2.3</b> Stage 2 - gate · 0 / 2</summary>
 
 - [ ] 2.3.1 No step is still flagged as a Problem   [auto validated]
@@ -188,7 +196,7 @@ The gate (`--issue <n>`) needs zero open problems: every `Problem:` line needs a
 ## Publishing
 
 CurseForge (manual upload, as for Waterboy Reimagined):
-1. Create the project (first release only): category Mail / Inventory, game version WoW Forever (16001), license MIT, Quartermaster as an **optional dependency**. Add `## X-Curse-Project-ID: <id>` to the .toc afterwards (in the next release commit).
+1. Create the project (first release only): category Mail / Inventory, game version WoW Forever (16001), license MIT, Custodian as an **optional dependency**. Add `## X-Curse-Project-ID: <id>` to the .toc afterwards (in the next release commit).
 2. Upload `dist\StandingOrders_Mail-<version>.zip`, release type Release, with the version's `CHANGELOG.md` entry as the notes.
 3. Check the file page: version, game version and dependency are right.
 

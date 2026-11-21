@@ -1,8 +1,8 @@
 -- Minimal WoW API stubs to load Standing Orders: Mail and drive it (tools/run.js smoke). SCENARIO is set first:
---   qm        Quartermaster loaded, no Mechanic
---   noqm      neither Quartermaster nor Mechanic (players without them)
---   mechanic  Quartermaster and a MechanicLib stub
---   fail      Quartermaster; the server rejects the letter (MAIL_FAILED)
+--   custodian    Custodian loaded, no Mechanic
+--   nocustodian  neither Custodian nor Mechanic (players without them)
+--   mechanic     Custodian and a MechanicLib stub
+--   fail         Custodian; the server rejects the letter (MAIL_FAILED)
 LOG = {}
 local function log(s) LOG[#LOG + 1] = s end
 
@@ -160,12 +160,12 @@ UIParent = stub("UIParent")
 MailFrame = stub("MailFrame")
 SlashCmdList = {}
 
--- Quartermaster, when the scenario has it (loaded before Standing Orders: Mail, like ## OptionalDeps).
-if SCENARIO ~= "noqm" then
-  QM_LEVELS = {}
-  StandingOrdersQuartermaster = {
+-- Custodian, when the scenario has it (loaded before Standing Orders: Mail, like ## OptionalDeps).
+if SCENARIO ~= "nocustodian" then
+  CUS_LEVELS = {}
+  StandingOrdersCustodian = {
     LEVELS = { JUNK = 1, MAIL = 1.5, NORMAL = 2, CONFIRM = 3, LOCK = 4, ONME = 5 },
-    GetLevel = function(id) return QM_LEVELS[id] or 2 end,
+    GetLevel = function(id) return CUS_LEVELS[id] or 2 end,
   }
 end
 

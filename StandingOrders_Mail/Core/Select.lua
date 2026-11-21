@@ -5,7 +5,7 @@ ns = ns or _G.ns -- Mechanic's sandbox loads this file with require(), which pas
 local Select = {}
 ns.Select = Select
 
--- Modes: "marked" sends only Quartermaster Mail items; "all" sends everything that isn't soulbound.
+-- Modes: "marked" sends only Custodian Mail items; "all" sends everything that isn't soulbound.
 Select.MODES = { "marked", "all" }
 
 function Select.Mode(saved) return saved == "all" and "all" or "marked" end
@@ -13,10 +13,10 @@ function Select.Mode(saved) return saved == "all" and "all" or "marked" end
 -- Should this item be mailed?
 --   mode    "marked" or "all"
 --   item    { itemID = n, isBound = bool }
---   level   the item's Quartermaster level, or nil without Quartermaster
---   levels  StandingOrdersQuartermaster.LEVELS ({ MAIL = 1.5, CONFIRM = 3, ... }), or nil without Quartermaster
+--   level   the item's Custodian level, or nil without Custodian
+--   levels  StandingOrdersCustodian.LEVELS ({ MAIL = 1.5, CONFIRM = 3, ... }), or nil without Custodian
 --   held    true when VendorFlip is holding the item (to post on the AH or to disenchant)
--- Soulbound items can't be mailed. Nothing Quartermaster protects (Confirm and up) is ever sent.
+-- Soulbound items can't be mailed. Nothing Custodian protects (Confirm and up) is ever sent.
 function Select.Wants(mode, item, level, levels, held)
   if not (item and item.itemID) or item.isBound then return false end
   if mode == "all" then

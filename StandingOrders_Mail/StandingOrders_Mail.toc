@@ -3,7 +3,7 @@
 ## Notes: Send to alts: mails the items you pick to your bank alt from any mailbox in one click, 12 per letter. Part of Standing Orders.
 ## Author: MatthewSokol
 ## Version: @project-version@
-## OptionalDeps: StandingOrders_Quartermaster, !Mechanic
+## OptionalDeps: StandingOrders_Custodian, !Mechanic
 ## SavedVariables: StandingOrdersMailDB, MailAllDB
 ## IconTexture: Interface\AddOns\StandingOrders_Mail\Media\Icon
 ## Category: Inventory

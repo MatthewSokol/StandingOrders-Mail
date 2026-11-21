@@ -3,7 +3,7 @@ _G.ns = _G.ns or {}
 require("Core.Select")
 local Select = _G.ns.Select
 
--- Quartermaster's levels: Junk 1, Mail 1.5, Normal 2, Confirm 3, Locked 4, Always on me 5.
+-- Custodian's levels: Junk 1, Mail 1.5, Normal 2, Confirm 3, Locked 4, Always on me 5.
 local LEVELS = { JUNK = 1, MAIL = 1.5, NORMAL = 2, CONFIRM = 3, LOCK = 4, ONME = 5 }
 local item = { itemID = 100 }
 local bound = { itemID = 100, isBound = true }
@@ -25,7 +25,7 @@ describe("Select.Wants, marked mode", function()
   it("never sends soulbound items", function()
     assert.is_false(Select.Wants("marked", bound, LEVELS.MAIL, LEVELS))
   end)
-  it("sends nothing without Quartermaster", function()
+  it("sends nothing without Custodian", function()
     assert.is_false(Select.Wants("marked", item, nil, nil))
   end)
   it("ignores empty slots", function()
@@ -40,7 +40,7 @@ describe("Select.Wants, all mode", function()
     assert.is_true(Select.Wants("all", item, LEVELS.MAIL, LEVELS))
     assert.is_true(Select.Wants("all", item, LEVELS.NORMAL, LEVELS))
   end)
-  it("never sends what Quartermaster protects", function()
+  it("never sends what Custodian protects", function()
     assert.is_false(Select.Wants("all", item, LEVELS.CONFIRM, LEVELS))
     assert.is_false(Select.Wants("all", item, LEVELS.LOCK, LEVELS))
     assert.is_false(Select.Wants("all", item, LEVELS.ONME, LEVELS))
@@ -51,7 +51,7 @@ describe("Select.Wants, all mode", function()
   it("never sends soulbound items", function()
     assert.is_false(Select.Wants("all", bound, LEVELS.NORMAL, LEVELS))
   end)
-  it("sends every unbound item without Quartermaster", function()
+  it("sends every unbound item without Custodian", function()
     assert.is_true(Select.Wants("all", item, nil, nil))
   end)
 end)

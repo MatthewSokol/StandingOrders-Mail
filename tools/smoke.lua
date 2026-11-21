@@ -27,15 +27,15 @@ CHECK("loaded: /som only, the old command and global are gone", SLASH_SOM1 == "/
 CHECK("loaded: mailbox button", StandingOrdersMailButton ~= nil)
 CHECK("names: this character saved by full name", StandingOrdersMailDB.chars.Forever["Aldren Brightwater"] ~= nil)
 CHECK("names: first-name-only entry moved", StandingOrdersMailDB.chars.Forever.Aldren == nil)
-CHECK("mode default", StandingOrdersMailDB.mode == (StandingOrdersQuartermaster and "marked" or "all"), StandingOrdersMailDB.mode)
+CHECK("mode default", StandingOrdersMailDB.mode == (StandingOrdersCustodian and "marked" or "all"), StandingOrdersMailDB.mode)
 
 -- Bags: 13 Mail items, one Locked, one soulbound Mail item, one Normal item.
 for i = 1, 13 do bag(i, 100 + i) end
 bag(14, 200); bag(15, 300, { isBound = true }); bag(16, 400)
-if StandingOrdersQuartermaster then
-  for i = 1, 13 do QM_LEVELS[100 + i] = StandingOrdersQuartermaster.LEVELS.MAIL end
-  QM_LEVELS[200] = StandingOrdersQuartermaster.LEVELS.LOCK
-  QM_LEVELS[300] = StandingOrdersQuartermaster.LEVELS.MAIL
+if StandingOrdersCustodian then
+  for i = 1, 13 do CUS_LEVELS[100 + i] = StandingOrdersCustodian.LEVELS.MAIL end
+  CUS_LEVELS[200] = StandingOrdersCustodian.LEVELS.LOCK
+  CUS_LEVELS[300] = StandingOrdersCustodian.LEVELS.MAIL
 end
 
 FIRE("MAIL_SHOW")
@@ -51,7 +51,7 @@ if SCENARIO == "fail" then
   return
 end
 
-if StandingOrdersQuartermaster then
+if StandingOrdersCustodian then
   CHECK("marked mode: 2 letters for 13 items", #SENT == 2, #SENT)
   CHECK("marked mode: 13 items sent", sentItems() == 13, sentItems())
   CHECK("marked mode: sent to the full name", SENT[1] and SENT[1].to == "Bank Keeper", SENT[1] and SENT[1].to)
@@ -66,11 +66,11 @@ if StandingOrdersQuartermaster then
   RUNTIMERS()
   CHECK("all mode: Normal item sent, Locked and soulbound kept", sentItems() == 14 and BAGS[0][16] == nil and BAGS[0][14] ~= nil and BAGS[0][15] ~= nil, sentItems())
 else
-  CHECK("no Quartermaster: 2 letters for 14 unbound items", #SENT == 2, #SENT)
-  CHECK("no Quartermaster: only the soulbound item stays", bagCount() == 1 and BAGS[0][15] ~= nil, bagCount())
-  CHECK("no Quartermaster: warns nothing is protected", CHAT_HAS("nothing is protected"))
+  CHECK("no Custodian: 2 letters for 14 unbound items", #SENT == 2, #SENT)
+  CHECK("no Custodian: only the soulbound item stays", bagCount() == 1 and BAGS[0][15] ~= nil, bagCount())
+  CHECK("no Custodian: warns nothing is protected", CHAT_HAS("nothing is protected"))
   CALL("/som mode marked (refused)", SLASH, "mode marked")
-  CHECK("no Quartermaster: marked mode refused", StandingOrdersMailDB.mode == "all")
+  CHECK("no Custodian: marked mode refused", StandingOrdersMailDB.mode == "all")
 end
 
 -- No destination: the settings window opens instead of sending.

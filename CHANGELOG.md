@@ -9,8 +9,8 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 ### Added
 
 - **Mail All button** under the mailbox: mails items 12 to a letter, skipping soulbound items.
-- **Two modes:** only items marked Mail in Standing Orders: Quartermaster, or everything that isn't soulbound (still skipping Quartermaster's Confirm, Locked and Always on me items, and VendorFlip's held items).
-- **Quartermaster is optional:** without it only "everything" mode works, with a warning that nothing is protected.
+- **Two modes:** only items marked Mail in Standing Orders: Custodian, or everything that isn't soulbound (still skipping Custodian's Confirm, Locked and Always on me items, and VendorFlip's held items).
+- **Custodian is optional:** without it only "everything" mode works, with a warning that nothing is protected.
 - **Destination per realm and faction:** pick one of your alts from a dropdown, a guild member, or type any name. A clear warning and a confirmation when it isn't one of your characters.
 - **Forever full names:** characters are saved and mailed by first name and surname.
 - **Settings pop up** when you try to send with no destination.
@@ -24,4 +24,5 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 ### Changed
 
-- **New name: Standing Orders: Mail**, part of the Standing Orders suite (Faves is now Standing Orders: Quartermaster). The command is `/som` (`/mailall` is gone), and `/som mode faves` is now `/som mode marked`. The addon folder is now `StandingOrders_Mail`: delete the old `MailAll` folder. Your settings move over the first time it loads.
+- **Works with Standing Orders: Custodian**, Quartermaster's new name: it reads Custodian's Mail marks and protections (`/soc mail <item>` marks an item).
+- **New name: Standing Orders: Mail**, part of the Standing Orders suite (Faves is now Standing Orders: Custodian). The command is `/som` (`/mailall` is gone), and `/som mode faves` is now `/som mode marked`. The addon folder is now `StandingOrders_Mail`: delete the old `MailAll` folder. Your settings move over the first time it loads.

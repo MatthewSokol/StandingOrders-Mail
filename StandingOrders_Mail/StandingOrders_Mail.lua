@@ -1,5 +1,5 @@
 -- Standing Orders: Mail: mails items to one character (your bank alt), 12 to a letter. Two modes: only the items
--- Quartermaster has marked Mail, or everything that isn't soulbound (still skipping what Quartermaster protects).
+-- Custodian has marked Mail, or everything that isn't soulbound (still skipping what Custodian protects).
 -- A "Mail All" button sits under the mailbox, and the autopilot can send when a mailbox opens.
 -- The destination is kept per realm and faction. It's normally one of your alts (every character that
 -- logs in with Standing Orders: Mail is remembered), but can be a guild member or any name, with a warning when it
@@ -14,9 +14,9 @@ local MA = {}
 _G.StandingOrdersMail = MA
 ns.MA = MA
 
-local QMA = _G.StandingOrdersQuartermaster -- loaded first when installed (## OptionalDeps: Quartermaster)
-local QM_URL = "curseforge.com/wow/addons/standing-orders-quartermaster"
-local NAME, QM = "Standing Orders: Mail", "Standing Orders: Quartermaster"
+local CUS = _G.StandingOrdersCustodian -- loaded first when installed (## OptionalDeps: StandingOrders_Custodian)
+local CUS_URL = "curseforge.com/wow/addons/standing-orders-custodian"
+local NAME, CUS_NAME = "Standing Orders: Mail", "Standing Orders: Custodian"
 local ICON = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Icon" -- the project logo, 128x128 TGA
 local ICON_TEXT = "|T" .. ICON .. ":16:16|t " -- the icon inline in tooltips
 local C = C_Container
@@ -71,7 +71,7 @@ local function Warn(msg, ...)
   Print("|cffff8040%s|r", msg)
 end
 
-local MAIL_LEVEL = QMA and QMA.LEVELS and QMA.LEVELS.MAIL
+local MAIL_LEVEL = CUS and CUS.LEVELS and CUS.LEVELS.MAIL
 
 local MODE_TEXT = {
   marked = "Only items marked Mail in Standing Orders",
@@ -388,8 +388,8 @@ end
 local function ItemDest(info, skip, bank, rules, model, needs)
   local id = info and info.itemID
   if not id or (skip and skip[id]) then return nil end
-  local mode, levels = Mode(), QMA and QMA.LEVELS
-  local level, held = QMA and QMA.GetLevel(id), HeldByVendorFlip(id)
+  local mode, levels = Mode(), CUS and CUS.LEVELS
+  local level, held = CUS and CUS.GetLevel(id), HeldByVendorFlip(id)
   local wanted = Select.Wants(mode, info, level, levels, mode == "all" and held)
   local owner = Route.Owner(rules, id, ItemCategory(id), needs)
   if owner and not FindAlt(owner) then owner = nil end -- routed to a character that's been forgotten
@@ -525,8 +525,8 @@ function MA:Send(auto)
   local isBank = db and MA:GetDestination() and IsMe(MA:GetDestination())
   if Mode() == "marked" and not MAIL_LEVEL and not isBank then
     if auto then return end
-    return MA:ShowSettings(QMA and "This " .. QM .. " version has no Mail level: update it, or mail everything that isn't soulbound."
-      or (QM .. " isn't installed (" .. QM_URL .. "), so nothing is marked Mail. Choose to mail everything that isn't soulbound, or install it."))
+    return MA:ShowSettings(CUS and "This " .. CUS_NAME .. " version has no Mail level: update it, or mail everything that isn't soulbound."
+      or (CUS_NAME .. " isn't installed (" .. CUS_URL .. "), so nothing is marked Mail. Choose to mail everything that isn't soulbound, or install it."))
   end
   if run.active then return end
   if not mailOpen then
@@ -556,7 +556,7 @@ function MA:Send(auto)
     end
     return
   end
-  if Mode() == "all" and not QMA then Warn(QM .. " isn't installed, so nothing is protected: every unbound item goes.") end
+  if Mode() == "all" and not CUS then Warn(CUS_NAME .. " isn't installed, so nothing is protected: every unbound item goes.") end
   if not FindAlt(dest) and not IsMe(dest) then Warn("Sending to %s, who isn't one of your characters.", dest) end
   run.active, run.waiting = true, false
   run.dest, run.sent, run.letters, run.batch, run.skip, run.auto, run.byDest = dest, 0, 0, 0, {}, auto, {}
@@ -570,12 +570,12 @@ function MA:SetMode(mode)
   if mode ~= "marked" and mode ~= "all" then return end
   if mode == "marked" and not MAIL_LEVEL then
     RefreshUI()
-    return Err(QMA and ("This " .. QM .. " version has no Mail level. Update it.") or ("Needs " .. QM .. " (" .. QM_URL .. ") to mark items Mail."))
+    return Err(CUS and ("This " .. CUS_NAME .. " version has no Mail level. Update it.") or ("Needs " .. CUS_NAME .. " (" .. CUS_URL .. ") to mark items Mail."))
   end
   db.mode = mode
   if mode == "all" then
     Warn("Now sending everything that isn't soulbound%s.",
-      QMA and ", except Standing Orders Confirm, Locked and Always on me items" or (" (" .. QM .. " isn't installed, so nothing is protected)"))
+      CUS and ", except Standing Orders Confirm, Locked and Always on me items" or (" (" .. CUS_NAME .. " isn't installed, so nothing is protected)"))
   else
     Print("Now sending only items marked Mail in Standing Orders.")
   end
@@ -1122,10 +1122,10 @@ local function CreateMailButtons()
     local dest = MA:GetDestination()
     if Mode() == "all" then
       GameTooltip:AddLine("Mails everything that isn't soulbound, 12 to a letter.", 1, 1, 1, true)
-      if QMA then
+      if CUS then
         GameTooltip:AddLine("Skips Standing Orders Confirm, Locked and Always on me items, and VendorFlip's held items.", 1, 1, 1, true)
       else
-        GameTooltip:AddLine(QM .. " isn't installed, so nothing is protected.", 1, 0.5, 0.25, true)
+        GameTooltip:AddLine(CUS_NAME .. " isn't installed, so nothing is protected.", 1, 0.5, 0.25, true)
       end
     else
       GameTooltip:AddLine("Mails every item marked Mail in Standing Orders, 12 to a letter.", 1, 1, 1, true)
@@ -1156,11 +1156,11 @@ function RefreshUI()
     for mode, rb in pairs(settings.modes) do rb:SetChecked(Mode() == mode) end
     settings.modes.marked:SetEnabled(MAIL_LEVEL ~= nil)
     if Mode() == "all" then
-      settings.modeNote:SetText(QMA and "Skips Standing Orders Confirm, Locked and Always on me items, and VendorFlip's held items. Junk and Mail items go too."
-        or ("|cffff8040" .. QM .. " isn't installed, so nothing is protected: every unbound item goes.|r"))
+      settings.modeNote:SetText(CUS and "Skips Standing Orders Confirm, Locked and Always on me items, and VendorFlip's held items. Junk and Mail items go too."
+        or ("|cffff8040" .. CUS_NAME .. " isn't installed, so nothing is protected: every unbound item goes.|r"))
     else
       settings.modeNote:SetText(MAIL_LEVEL and "Mark items Mail with Alt+Click in your bags. Standing Orders marks new unbound BoE greens and blues for you."
-        or ("|cffff8040Needs " .. QM .. " (" .. QM_URL .. ").|r"))
+        or ("|cffff8040Needs " .. CUS_NAME .. " (" .. CUS_URL .. ").|r"))
     end
     settings.pick:SetText(DestText(dest) .. "   ")
     if dest and IsMe(dest) then
@@ -1235,7 +1235,7 @@ local function Help()
   print("  /som forget <name> - remove a deleted character from the list")
   print("  /som status - show settings")
   print("  /som debug - toggle debug messages")
-  print("  Mark items Mail in " .. QM .. ": Alt+Click in your bags, or /soq mail <item>.")
+  print("  Mark items Mail in " .. CUS_NAME .. ": Alt+Click in your bags, or /soc mail <item>.")
 end
 
 local function Status()
@@ -1244,15 +1244,15 @@ local function Status()
   print(("  %s (%s): send to %s"):format(realm, faction or "?", DestText(dest)))
   print("  autopilot: " .. (db.autopilot and "on" or "off") .. ", mailbox open: " .. tostring(mailOpen) ..
     ", sending: " .. tostring(run.active))
-  print("  mode: " .. MODE_TEXT[Mode()] .. (Mode() == "all" and (QMA and " (skips items Standing Orders protects)" or (" (|cffff8040nothing protected, no " .. QM .. "|r)")) or ""))
+  print("  mode: " .. MODE_TEXT[Mode()] .. (Mode() == "all" and (CUS and " (skips items Standing Orders protects)" or (" (|cffff8040nothing protected, no " .. CUS_NAME .. "|r)")) or ""))
   print(("  stacks to send: %d"):format(CountMailItems()))
   local rules, nRoutes = Routes(), 0
   for _ in pairs(rules.cats) do nRoutes = nRoutes + 1 end
   for _ in pairs(rules.items) do nRoutes = nRoutes + 1 end
   print(("  routes: %d, %s (/som routes)"):format(nRoutes, MODEL_TEXT[Model()]))
   print(("  known characters here: %d"):format(#AltsHere()))
-  if not QMA then print("  " .. QM .. ": |cffff8040not installed|r (" .. QM_URL .. ")")
-  elseif not MAIL_LEVEL then print("  |cffff4040" .. QM .. " has no Mail level: update it.|r") end
+  if not CUS then print("  " .. CUS_NAME .. ": |cffff8040not installed|r (" .. CUS_URL .. ")")
+  elseif not MAIL_LEVEL then print("  |cffff4040" .. CUS_NAME .. " has no Mail level: update it.|r") end
 end
 
 -- A read-only view of the addon's state, for Mechanic's in-game tests (Mechanic.lua).
@@ -1263,7 +1263,7 @@ function ns.Snapshot()
     dest = dest, destIsAlt = dest and FindAlt(dest) ~= nil or false, destIsMe = dest and IsMe(dest) or false,
     mode = Mode(), autopilot = db and db.autopilot, mailOpen = mailOpen, sending = run.active,
     stacks = db and CountMailItems() or 0, alts = db and realm and #AltsHere() or 0,
-    qm = QMA ~= nil, mailLevel = MAIL_LEVEL, button = mailButton ~= nil, model = db and realm and Model(),
+    custodian = CUS ~= nil, mailLevel = MAIL_LEVEL, button = mailButton ~= nil, model = db and realm and Model(),
   }
 end
 
@@ -1400,7 +1400,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
       Journal("smoke-selftest", all, passed .. "/" .. total)
     end)
     if Mode() == "marked" and not MAIL_LEVEL then
-      C_Timer.After(5, function() Warn("This %s version has no Mail level, so there's nothing to mail. Update it, or /som mode all.", QM) end)
+      C_Timer.After(5, function() Warn("This %s version has no Mail level, so there's nothing to mail. Update it, or /som mode all.", CUS_NAME) end)
     end
   elseif event == "PLAYER_LEVEL_UP" then
     if realm and db.chars[realm] and db.chars[realm][me] then db.chars[realm][me].level = arg1 end
