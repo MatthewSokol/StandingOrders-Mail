@@ -89,6 +89,15 @@ Pick how routed items travel, per realm and faction:
 
 Off by default. Turn it on in the settings window or with `/som auto on`: when you open a mailbox, Standing Orders: Mail sends after a second. In "everything" mode that empties your bags of every unbound item, so mark what you want to keep Locked in Standing Orders first.
 
+## With other mail addons
+
+Standing Orders: Mail takes turns at the mailbox and never mixes its letters with another addon's:
+
+- **It waits its turn.** While another addon is opening or sending mail (TradeSkillMaster, Posty, Bulk Mail Inbox, Kerzo Postal Suite and ForeverMail all take turns the same way), Mail All waits, and the autopilot waits up to 30 seconds.
+- **Its letters carry only its items.** A letter starts from an empty Send Mail page. If another addon puts items there (Blackthornes Butler fills it for you, for one), Mail All stops and says so instead of sending them along.
+- **It stays where you can click it.** When another addon replaces the mail window (TradeSkillMaster hides it; ForeverMail and Kerzo Postal Suite make it invisible), Mail All and the gear move to a small bar of their own. Drag it by its icon; it stays where you leave it.
+- **It forwards what Open All brings in.** With the autopilot on, items taken from the inbox by any addon's Open All are sent once the mailbox is quiet. On the bank (through the bank), that forwards routed items to their characters.
+
 ## Commands
 
 `/som` (send), `/som config`, `/som mode marked|all`, `/som to <name>|clear`, `/som auto on|off`, `/som model hub|direct`, `/som route <category|item> <character>|clear`, `/som routes`, `/som alts`, `/som forget <name>`, `/som status`, `/som debug`, `/som help`.
