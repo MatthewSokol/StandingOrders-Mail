@@ -1255,16 +1255,33 @@ local function MailWindowUsable()
   return alpha > 0.1
 end
 
+-- TradeSkillMaster's windows have no names of their own: each is listed in UISpecialFrames (so Escape closes
+-- it) under its table address, "table: ...". The one shown while the mailbox is open is its mail window.
+local function TSMWindow()
+  if not (C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("TradeSkillMaster")) then return end
+  for _, name in ipairs(UISpecialFrames or {}) do
+    local f = type(name) == "string" and name:find("^table: ") and _G[name]
+    if f and f.IsShown and f:IsShown() and ((f.GetWidth and f:GetWidth()) or 0) >= 300 then return f end
+  end
+end
+ns.TSMWindow = TSMWindow
+
 local function PlaceHolder()
   if not holder then return end
   if not mailOpen then holder:Hide(); return end
   local docked = MailWindowUsable()
-  if holder:IsShown() and holder.docked == docked then return end
-  holder.docked = docked
+  local tsm = (not docked and TSMWindow()) or nil
+  if holder:IsShown() and holder.docked == docked and holder.tsm == tsm then return end
+  holder.docked, holder.tsm = docked, tsm
   holder:ClearAllPoints()
   if docked then
     holder:SetPoint("TOPRIGHT", MailFrame, "BOTTOMRIGHT", 0, -2)
     holder.grip:Hide(); holder.bg:Hide()
+    holder:EnableMouse(false)
+  elseif tsm then
+    -- On top of TradeSkillMaster's window, right-aligned like a tab, so it moves with that window.
+    holder:SetPoint("BOTTOMRIGHT", tsm, "TOPRIGHT", 0, 2)
+    holder.grip:Show(); holder.bg:Show()
     holder:EnableMouse(false)
   else
     local p = db.bar
@@ -1273,7 +1290,7 @@ local function PlaceHolder()
     holder:EnableMouse(true)
   end
   holder:Show()
-  Debug("mailbox buttons %s", docked and "under the mail window" or "on their own bar (the mail window is hidden or replaced)")
+  Debug("mailbox buttons %s", docked and "under the mail window" or tsm and "on top of TradeSkillMaster's mail window" or "on their own bar (the mail window is hidden or replaced)")
 end
 ns.PlaceHolder = PlaceHolder
 
@@ -1284,7 +1301,7 @@ local function CreateHolder()
   holder:SetClampedToScreen(true)
   holder:SetMovable(true)
   holder:RegisterForDrag("LeftButton")
-  holder:SetScript("OnDragStart", function(self) if not self.docked then self:StartMoving() end end)
+  holder:SetScript("OnDragStart", function(self) if not (self.docked or self.tsm) then self:StartMoving() end end)
   holder:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
     local point, _, rel, x, y = self:GetPoint(1)

@@ -308,6 +308,19 @@ CHECK("bar: floats when the mail window is invisible", bar.docked == false and b
 MailFrame:SetAlpha(1); MailFrame:Hide() -- TradeSkillMaster hides it
 CALL("bar: tick (mail window hidden)", tick, bar, 1)
 CHECK("bar: floats when the mail window is hidden", bar.docked == false and bar:IsShown())
+-- TradeSkillMaster's mail window: unnamed, listed in UISpecialFrames as "table: ...".
+local tsmWin = STUB("TSMMailWindow")
+rawset(tsmWin, "GetWidth", function() return 800 end)
+_G["table: 0x0001"] = tsmWin
+table.insert(UISpecialFrames, 1, "table: 0x0001")
+LOADED.TradeSkillMaster = true
+tsmWin:Show()
+CALL("bar: tick (TradeSkillMaster window)", tick, bar, 1)
+CHECK("bar: sits on TradeSkillMaster's mail window", bar.tsm == tsmWin and bar.docked == false and bar:IsShown())
+tsmWin:Hide()
+CALL("bar: tick (TradeSkillMaster window closed)", tick, bar, 1)
+CHECK("bar: floats again without it", rawget(bar, "tsm") == nil and bar:IsShown())
+LOADED.TradeSkillMaster = nil; table.remove(UISpecialFrames, 1); _G["table: 0x0001"] = nil
 CALL("bar: drag it", rawget(bar, "__s_OnDragStop"), bar)
 CALL("bar: tooltip", rawget(bar, "__s_OnEnter"), bar)
 MailFrame:Show()
