@@ -184,3 +184,10 @@ function LOADFILE(src, name)
   local ok, e = xpcall(chunk, debug.traceback, "StandingOrders_Mail", NS)
   if not ok then log("ERROR running " .. name .. ": " .. e) end
 end
+
+-- Item kinds for routing: ITEM_CLASS[id] = { classID, subclassID } (GetItemInfoInstant's 6th and 7th values).
+ITEM_CLASS = { [4632] = { 15, 0 }, [4634] = { 15, 0 }, [14256] = { 7, 5 } }
+C_Item = { GetItemInfoInstant = function(id)
+  local c = ITEM_CLASS[id]
+  if c then return id, nil, nil, nil, nil, c[1], c[2] end
+end }

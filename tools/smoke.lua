@@ -128,6 +128,55 @@ FIRE("PLAYER_LEVEL_UP", 61)
 FIRE("BAG_UPDATE_DELAYED")
 FIRE("MAIL_CLOSED")
 
+-- Routing: lockboxes to the rogue, cloth to the tailor, the rest to the bank.
+local chars = StandingOrdersMailDB.chars.Forever
+chars["Sly Fingers"] = { faction = "Horde", class = "ROGUE", level = 40, full = true }
+chars["Needle Worth"] = { faction = "Horde", class = "MAGE", level = 60, full = true, profs = { Tailoring = true } }
+SLASH("auto off")
+SLASH("routes")
+CHECK("routes: suggestions offered", CHAT_HAS("suggested: /som route lockbox Sly Fingers") and CHAT_HAS("suggested: /som route cloth Needle Worth"))
+SLASH("route lockbox Sly Fingers")
+SLASH("route cloth needle worth")
+SLASH("route 4632 Nobody Here")
+CHECK("routes: set by category, not to strangers", StandingOrdersMailDB.routes["Forever|Horde"].cats.lockbox == "Sly Fingers"
+  and StandingOrdersMailDB.routes["Forever|Horde"].cats.cloth == "Needle Worth" and StandingOrdersMailDB.routes["Forever|Horde"].items[4632] == nil)
+
+-- Direct: each routed item straight to its character.
+SLASH("model direct")
+for i = 1, 20 do BAGS[0][i] = nil end
+bag(1, 4634); bag(2, 14256); bag(3, 700)
+local function sentTo(name, id)
+  for _, l in ipairs(SENT) do if l.to == name then for _, x in ipairs(l.items) do if x == id then return true end end end end
+  return false
+end
+FIRE("MAIL_SHOW")
+CALL("/som (direct routes)", SLASH, "")
+RUNTIMERS()
+CHECK("direct: lockbox to the rogue", sentTo("Sly Fingers", 4634))
+CHECK("direct: cloth to the tailor", sentTo("Needle Worth", 14256))
+CHECK("direct: the rest to the bank", sentTo("Bank Keeper", 700))
+CHECK("journal: acc-route-direct", journaled("acc-route-direct"))
+
+-- Through the bank: this character is the bank and forwards routed items only.
+SLASH("model hub")
+StandingOrdersMailDB.dest["Forever|Horde"] = { name = "Aldren Brightwater" }
+bag(1, 4632); bag(2, 701)
+SLASH("route 4632 Sly Fingers")
+n = #SENT
+CALL("/som (bank forwards)", SLASH, "")
+RUNTIMERS()
+CHECK("hub: the bank forwards the routed lockbox", sentTo("Sly Fingers", 4632) and #SENT == n + 1, #SENT - n)
+CHECK("hub: the bank keeps unrouted items", BAGS[0][2] ~= nil)
+CHECK("journal: acc-route-forward", journaled("acc-route-forward"))
+SLASH("model direct")
+bag(3, 4634)
+n = #SENT
+CALL("/som (bank, direct: never sends)", SLASH, "")
+RUNTIMERS()
+CHECK("direct: the bank never forwards", #SENT == n, #SENT - n)
+FIRE("MAIL_CLOSED")
+StandingOrdersMailDB.dest["Forever|Horde"] = { name = "Bank Keeper" }
+
 if SCENARIO == "mechanic" then
   local caps = MECH.registered.StandingOrders_Mail
   CHECK("mechanic: registered", caps ~= nil)

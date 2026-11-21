@@ -9,7 +9,7 @@
 -- (events, sending, UI); Mechanic.lua hooks into the Mechanic dev hub when it's installed.
 
 local ADDON, ns = ...
-local Names, Select = ns.Names, ns.Select
+local Names, Select, Route = ns.Names, ns.Select, ns.Route
 local MA = {}
 _G.StandingOrdersMail = MA
 ns.MA = MA
@@ -149,7 +149,41 @@ local function RememberMe(first)
   if dests > 0 then Print("Destination updated to the full name %s.", me) end
   if old then Journal("upg-migrate", chars[first] == nil, dests .. " destination(s) updated") end
   local _, class = UnitClass("player")
-  chars[me] = { faction = faction, class = class, level = UnitLevel("player"), seen = time(), full = SURNAMES or nil }
+  local old = chars[me]
+  chars[me] = { faction = faction, class = class, level = UnitLevel("player"), seen = time(), full = SURNAMES or nil,
+    profs = old and old.profs }
+end
+
+-- This character's professions (name -> true), or nil when the client can't say yet.
+local PROFESSIONS = { Alchemy = true, Blacksmithing = true, Enchanting = true, Engineering = true, Leatherworking = true,
+  Tailoring = true, Mining = true, Cooking = true, ["First Aid"] = true, Jewelcrafting = true, Inscription = true,
+  Herbalism = true, Skinning = true, Fishing = true }
+local function MyProfessions()
+  if GetProfessions and GetProfessionInfo then
+    local profs, list = {}, { GetProfessions() }
+    for i = 1, 6 do
+      local name = list[i] and GetProfessionInfo(list[i])
+      if name then profs[name] = true end
+    end
+    return profs
+  end
+  if GetNumSkillLines and GetSkillLineInfo then
+    local profs, any = {}, false
+    for i = 1, GetNumSkillLines() do
+      local name, isHeader = GetSkillLineInfo(i)
+      if name and not isHeader then
+        any = true
+        if PROFESSIONS[name] then profs[name] = true end
+      end
+    end
+    if any then return profs end
+  end
+end
+
+local function RememberProfessions()
+  local rec = realm and db.chars[realm] and db.chars[realm][me]
+  local profs = rec and MyProfessions()
+  if profs then rec.profs = profs end
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -180,6 +214,15 @@ end
 -- Destination (one per realm and faction)
 
 local function DestKey() return realm .. "|" .. (faction or "?") end
+
+-- Routes for this realm and faction: { items = { [itemID] = name }, cats = { [category] = name } }.
+local function Routes()
+  local k = DestKey()
+  db.routes[k] = db.routes[k] or { items = {}, cats = {} }
+  return db.routes[k]
+end
+local function Model() return Route.Model(db and realm and db.model[DestKey()]) end
+local MODEL_TEXT = { hub = "Through the bank", direct = "Direct" }
 
 function MA:GetDestination()
   local d = db and db.dest[DestKey()]
@@ -247,21 +290,33 @@ local function HeldByVendorFlip(id)
   return ok and held == true
 end
 
-local function IsMailItem(info, skip)
+local GetInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+local function ItemCategory(id)
+  if not GetInstant then return Route.Category(id) end
+  local _, _, _, _, _, classID, subclassID = GetInstant(id)
+  return Route.Category(id, classID, subclassID)
+end
+
+-- Where this character sends an item (a name), or nil to keep it. A routed item goes even when the mode
+-- doesn't pick it, but never when it can't be mailed or is protected (Core/Route, Select.Mailable).
+local function ItemDest(info, skip, bank, rules, model)
   local id = info and info.itemID
-  if not id or (skip and skip[id]) then return false end
-  local mode = Mode()
-  return Select.Wants(mode, info, QMA and QMA.GetLevel(id), QMA and QMA.LEVELS, mode == "all" and HeldByVendorFlip(id))
+  if not id or (skip and skip[id]) then return nil end
+  local mode, levels = Mode(), QMA and QMA.LEVELS
+  local level, held = QMA and QMA.GetLevel(id), HeldByVendorFlip(id)
+  local wanted = Select.Wants(mode, info, level, levels, mode == "all" and held)
+  local owner = Route.Owner(rules, id, ItemCategory(id))
+  if owner and not FindAlt(owner) then owner = nil end -- routed to a character that's been forgotten
+  return Route.Dest(model, me, bank, owner, wanted, wanted or Select.Mailable(info, level, levels, held))
 end
 
 local function Collect(skip)
-  local list = {}
+  local list, bank, rules, model = {}, MA:GetDestination(), Routes(), Model()
   for bag = 0, NUM_BAGS do
     for slot = 1, (C.GetContainerNumSlots(bag) or 0) do
       local info = C.GetContainerItemInfo(bag, slot)
-      if IsMailItem(info, skip) and not info.isLocked then
-        list[#list + 1] = { bag = bag, slot = slot, id = info.itemID, link = info.hyperlink }
-      end
+      local to = info and not info.isLocked and ItemDest(info, skip, bank, rules, model)
+      if to then list[#list + 1] = { bag = bag, slot = slot, id = info.itemID, link = info.hyperlink, to = to } end
     end
   end
   return list
@@ -285,13 +340,17 @@ local run = { active = false, id = 0 }
 local function Finish(problem)
   if not run.active then return end
   run.active, run.waiting = false, false
-  if run.sent > 0 then
-    Print("Mailed %d stack%s to %s in %d letter%s.", run.sent, run.sent == 1 and "" or "s", DestText(run.dest),
-      run.letters, run.letters == 1 and "" or "s")
+  for to, n in pairs(run.byDest) do
+    Print("Mailed %d stack%s to %s.", n, n == 1 and "" or "s", DestText(to))
   end
   if problem then Err(problem) end
   if run.sent > 0 then
-    Journal("acc-send-" .. Mode(), not problem, ("%d stacks, %d letters"):format(run.sent, run.letters))
+    local bank, routed = MA:GetDestination(), 0
+    for to, n in pairs(run.byDest) do if to ~= bank then routed = routed + n end end
+    if run.byDest[bank] then Journal("acc-send-" .. Mode(), not problem, ("%d stacks, %d letters"):format(run.byDest[bank], run.letters)) end
+    if routed > 0 then
+      Journal(IsMe(bank) and "acc-route-forward" or "acc-route-direct", not problem, routed .. " stacks to routed characters")
+    end
     if run.auto then Journal("acc-autopilot", not problem, run.sent .. " stacks") end
   end
   local left = CountMailItems()
@@ -306,6 +365,7 @@ local function OnSent()
   run.waiting = false
   run.letters = run.letters + 1
   run.sent = run.sent + run.batch
+  run.byDest[run.dest] = (run.byDest[run.dest] or 0) + run.batch
   Debug("letter %d sent (%d items)", run.letters, run.batch)
   C_Timer.After(NEXT_LETTER, SendLetter)
 end
@@ -325,14 +385,17 @@ function SendLetter()
   local items = Collect(run.skip)
   if #items == 0 then return Finish() end
 
+  run.dest = items[1].to
   ClearCursor()
   local tried = {}
-  for i = 1, math.min(ATTACH_MAX, #items) do
-    local it = items[i]
-    C.PickupContainerItem(it.bag, it.slot)
-    ClickSendMailItemButton(i)
-    ClearCursor()
-    tried[#tried + 1] = it
+  for _, it in ipairs(items) do
+    if #tried >= ATTACH_MAX then break end
+    if it.to == run.dest then
+      C.PickupContainerItem(it.bag, it.slot)
+      ClickSendMailItemButton(#tried + 1)
+      ClearCursor()
+      tried[#tried + 1] = it
+    end
   end
 
   C_Timer.After(ATTACH_SETTLE, function()
@@ -373,7 +436,8 @@ end
 
 -- auto: called by the autopilot (quiet when there's nothing to do or this is the bank character).
 function MA:Send(auto)
-  if Mode() == "marked" and not MAIL_LEVEL then
+  local isBank = db and MA:GetDestination() and IsMe(MA:GetDestination())
+  if Mode() == "marked" and not MAIL_LEVEL and not isBank then
     if auto then return end
     return MA:ShowSettings(QMA and "This " .. QM .. " version has no Mail level: update it, or mail everything that isn't soulbound."
       or (QM .. " isn't installed (" .. QM_URL .. "), so nothing is marked Mail. Choose to mail everything that isn't soulbound, or install it."))
@@ -389,8 +453,10 @@ function MA:Send(auto)
     Journal("acc-no-destination", true, "settings opened")
     return MA:ShowSettings("Pick who should get " .. WhatText() .. ", then click Send now.")
   end
-  if IsMe(dest) then
-    if not auto then MA:ShowSettings(("This character (%s) is the destination. Log into another character to send to it."):format(me)) end
+  if IsMe(dest) and Model() ~= "hub" then
+    if not auto then
+      MA:ShowSettings(("This character (%s) is the bank. With direct routes it never sends: switch to \"Through the bank\" to have it forward routed items."):format(me))
+    end
     return
   end
   if SendSlotsUsed() > 0 then
@@ -399,14 +465,15 @@ function MA:Send(auto)
   end
   if CountMailItems() == 0 then
     if not auto then
-      Print(Mode() == "all" and "Nothing in your bags to mail." or "No items marked Mail in your bags. Mark them in Standing Orders with Alt+Click.")
+      Print(IsMe(dest) and "Nothing routed to forward." or Mode() == "all" and "Nothing in your bags to mail."
+        or "No items marked Mail in your bags. Mark them in Standing Orders with Alt+Click.")
     end
     return
   end
   if Mode() == "all" and not QMA then Warn(QM .. " isn't installed, so nothing is protected: every unbound item goes.") end
-  if not FindAlt(dest) then Warn("Sending to %s, who isn't one of your characters.", dest) end
+  if not FindAlt(dest) and not IsMe(dest) then Warn("Sending to %s, who isn't one of your characters.", dest) end
   run.active, run.waiting = true, false
-  run.dest, run.sent, run.letters, run.batch, run.skip, run.auto = dest, 0, 0, 0, {}, auto
+  run.dest, run.sent, run.letters, run.batch, run.skip, run.auto, run.byDest = dest, 0, 0, 0, {}, auto, {}
   RefreshUI()
   SendLetter()
 end
@@ -427,6 +494,65 @@ function MA:SetMode(mode)
     Print("Now sending only items marked Mail in Standing Orders.")
   end
   RefreshUI()
+end
+
+---------------------------------------------------------------------------------------------------
+-- Routes: send items to their point of use (Core/Route).
+
+function MA:GetModel() return Model() end
+
+function MA:SetModel(model)
+  if model ~= "hub" and model ~= "direct" then return end
+  db.model[DestKey()] = model
+  Print(model == "hub" and "Routed items now go through the bank, which forwards them when it opens a mailbox."
+    or "Routed items now go straight to their character; the bank no longer forwards anything.")
+  RefreshUI()
+end
+
+-- kind "item" (key = itemID) or "cat" (key = category); name nil removes the route.
+function MA:SetRoute(kind, key, name)
+  local rules = Routes()
+  local t = kind == "item" and rules.items or rules.cats
+  local what = kind == "item" and ((GetItemInfo and GetItemInfo(key)) or ("item " .. key)) or (Route.Get(key) and Route.Get(key).label or key)
+  if not name then
+    t[key] = nil
+    Print("%s: no route (goes to the bank like everything else).", what)
+    return RefreshUI()
+  end
+  local rec, _, full = FindAlt(name)
+  if not rec then return Err("%s isn't one of your characters here. Routes only go to your own characters.", name) end
+  t[key] = full
+  Print("%s now go%s to %s.", what, kind == "item" and "es" or "", DestText(full))
+  RefreshUI()
+end
+
+-- Suggested category routes from your characters' classes and professions.
+function MA:SuggestRoutes()
+  local chars = {}
+  for name, rec in pairs(db.chars[realm] or {}) do
+    if rec.faction == faction and (rec.full or not SURNAMES) then
+      chars[#chars + 1] = { name = name, class = rec.class, level = rec.level, profs = rec.profs }
+    end
+  end
+  return Route.Suggest(chars, Routes())
+end
+
+local function ListRoutes()
+  local rules = Routes()
+  Print("Routes on %s (%s), %s:", realm, faction or "?", MODEL_TEXT[Model()])
+  local any = false
+  for _, c in ipairs(Route.CATEGORIES) do
+    if rules.cats[c.key] then any = true; print("  " .. c.label .. " -> " .. DestText(rules.cats[c.key])) end
+  end
+  for id, name in pairs(rules.items) do
+    any = true
+    print("  " .. ((GetItemInfo and select(2, GetItemInfo(id))) or ("item " .. id)) .. " -> " .. DestText(name))
+  end
+  if not any then print("  none: everything goes to the bank") end
+  local sugg = MA:SuggestRoutes()
+  for _, c in ipairs(Route.CATEGORIES) do
+    if sugg[c.key] then print("  |cff888888suggested: /som route " .. c.key .. " " .. sugg[c.key] .. "|r") end
+  end
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -705,7 +831,8 @@ function RefreshUI()
     end
     settings.pick:SetText(DestText(dest) .. "   ")
     if dest and IsMe(dest) then
-      settings.warning:SetText("This character is the destination, so it never sends (the autopilot stays quiet here).")
+      settings.warning:SetText(Model() == "hub" and "This character is the bank: it only forwards routed items to their characters."
+        or "This character is the bank, and with direct routes it never sends (the autopilot stays quiet here).")
     elseif dest and SURNAMES and FindAlt(dest) and not FindAlt(dest).full then
       settings.warning:SetText(("%s was saved without a surname, so letters to them won't arrive. Log into them once, or type their full name."):format(dest))
     elseif dest and not FindAlt(dest) then
@@ -768,6 +895,9 @@ local function Help()
   print("  /som mode marked|all - send only items marked Mail, or everything that isn't soulbound (now: " .. Mode() .. ")")
   print("  /som to <name> - set the destination for this realm and faction (/som to clear removes it)")
   print("  /som auto on|off - send when a mailbox opens (now: " .. (db.autopilot and "on" or "off") .. ")")
+  print("  /som model hub|direct - routed items go through the bank, or straight to their character (now: " .. Model() .. ")")
+  print("  /som route <category|item link|item ID> <character>|clear - send those items to that character")
+  print("  /som routes - list routes and suggestions")
   print("  /som alts - list your characters it knows")
   print("  /som forget <name> - remove a deleted character from the list")
   print("  /som status - show settings")
@@ -783,6 +913,10 @@ local function Status()
     ", sending: " .. tostring(run.active))
   print("  mode: " .. MODE_TEXT[Mode()] .. (Mode() == "all" and (QMA and " (skips items Standing Orders protects)" or (" (|cffff8040nothing protected, no " .. QM .. "|r)")) or ""))
   print(("  stacks to send: %d"):format(CountMailItems()))
+  local rules, nRoutes = Routes(), 0
+  for _ in pairs(rules.cats) do nRoutes = nRoutes + 1 end
+  for _ in pairs(rules.items) do nRoutes = nRoutes + 1 end
+  print(("  routes: %d, %s (/som routes)"):format(nRoutes, MODEL_TEXT[Model()]))
   print(("  known characters here: %d"):format(#AltsHere()))
   if not QMA then print("  " .. QM .. ": |cffff8040not installed|r (" .. QM_URL .. ")")
   elseif not MAIL_LEVEL then print("  |cffff4040" .. QM .. " has no Mail level: update it.|r") end
@@ -796,7 +930,7 @@ function ns.Snapshot()
     dest = dest, destIsAlt = dest and FindAlt(dest) ~= nil or false, destIsMe = dest and IsMe(dest) or false,
     mode = Mode(), autopilot = db and db.autopilot, mailOpen = mailOpen, sending = run.active,
     stacks = db and CountMailItems() or 0, alts = db and realm and #AltsHere() or 0,
-    qm = QMA ~= nil, mailLevel = MAIL_LEVEL, button = mailButton ~= nil,
+    qm = QMA ~= nil, mailLevel = MAIL_LEVEL, button = mailButton ~= nil, model = db and realm and Model(),
   }
 end
 
@@ -840,6 +974,32 @@ SlashCmdList.SOM = function(msg)
     if v == "marked" or v == "all" then MA:SetMode(v)
     elseif v == "" then Print("Mode: %s.", MODE_TEXT[Mode()])
     else Err("Use /som mode marked or all.") end
+  elseif cmd == "model" then
+    local v = rest:lower()
+    if v == "hub" or v == "bank" then MA:SetModel("hub")
+    elseif v == "direct" then MA:SetModel("direct")
+    elseif v == "" then Print("Routing: %s.", MODEL_TEXT[Model()])
+    else Err("Use /som model hub or direct.") end
+  elseif cmd == "route" then
+    local id, who = rest:match("|Hitem:(%d+)"), nil
+    local kind, key
+    if id then
+      kind, key, who = "item", tonumber(id), rest:match("|h|r%s*(.-)%s*$") or ""
+    else
+      local w, r2 = rest:match("^(%S*)%s*(.-)$")
+      if tonumber(w) then kind, key = "item", tonumber(w)
+      elseif Route.Get(w:lower()) then kind, key = "cat", w:lower() end
+      who = r2
+    end
+    if not kind then
+      local keys = {}
+      for _, c in ipairs(Route.CATEGORIES) do keys[#keys + 1] = c.key end
+      return Err("Use /som route <category|item link|item ID> <character>, or ... clear. Categories: %s.", table.concat(keys, ", "))
+    end
+    if who == "" then return Err("Which character? /som route %s <character>, or clear.", rest) end
+    MA:SetRoute(kind, key, (who:lower() ~= "clear" and who:lower() ~= "none") and who or nil)
+  elseif cmd == "routes" then
+    ListRoutes()
   elseif cmd == "alts" then
     ListAlts()
   elseif cmd == "forget" then
@@ -882,6 +1042,8 @@ f:SetScript("OnEvent", function(_, event, arg1)
     db = StandingOrdersMailDB
     db.chars = db.chars or {}  -- [realm][name] = { faction, class, level, seen }
     db.dest = db.dest or {}    -- ["realm|faction"] = { name = "Bank" }
+    db.routes = db.routes or {} -- ["realm|faction"] = { items = { [id] = name }, cats = { [category] = name } }
+    db.model = db.model or {}   -- ["realm|faction"] = "hub" (the default) or "direct"
     if db.autopilot == nil then db.autopilot = false end
     if db.mode == nil then db.mode = MAIL_LEVEL and "marked" or "all" end
   elseif event == "PLAYER_LOGIN" then
@@ -889,6 +1051,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
     me, first = PlayerNames()
     realm, faction = GetRealmName(), UnitFactionGroup("player")
     RememberMe(first)
+    RememberProfessions()
     Debug("this character: %q (surnames %s)", me, SURNAMES and "on" or "off")
     CreateMailButtons()
     CreatePanel()
@@ -905,6 +1068,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
     if realm and db.chars[realm] and db.chars[realm][me] then db.chars[realm][me].level = arg1 end
   elseif event == "MAIL_SHOW" then
     mailOpen = true
+    RememberProfessions()
     RefreshUI()
     if db.autopilot then
       C_Timer.After(1, function() if mailOpen then MA:Send(true) end end)
