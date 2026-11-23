@@ -8,6 +8,7 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 ### Added
 
+- **Mail all skips Junk:** "Everything that isn't soulbound" no longer sends items marked Junk in Standing Orders (they're for selling here), and no route sends them either.
 - **Custodian 1.2.0 marks:** Mail reads each bag slot's own mark (a copy marked by its enchant counts over the item's mark), and treats the new Disenchant mark as no mark: "Only items marked Mail" leaves those items, "Everything that isn't soulbound" sends them like any unbound item.
 - **Minimum stack:** an item is mailed only once you hold at least 50% of a full stack of it (counting all of it in your bags); a slider in the settings window and `/som minstack <0-100>` change it, and 0 mails any amount.
 - **Mail All button** under the mailbox: mails items 12 to a letter, skipping soulbound items.

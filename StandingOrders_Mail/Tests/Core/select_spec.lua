@@ -35,8 +35,9 @@ describe("Select.Wants, marked mode", function()
 end)
 
 describe("Select.Wants, all mode", function()
-  it("sends Junk, Mail and Normal items", function()
-    assert.is_true(Select.Wants("all", item, LEVELS.JUNK, LEVELS))
+  it("sends Mail and Normal items, never Junk (it's for selling here)", function()
+    assert.is_false(Select.Wants("all", item, LEVELS.JUNK, LEVELS))
+    assert.is_false(Select.Mailable(item, LEVELS.JUNK, LEVELS)) -- not even by a route
     assert.is_true(Select.Wants("all", item, LEVELS.MAIL, LEVELS))
     assert.is_true(Select.Wants("all", item, LEVELS.NORMAL, LEVELS))
   end)

@@ -30,7 +30,7 @@ Pick one of two modes in the settings window, or with `/som mode marked|all`:
 | Mode | Sends |
 |---|---|
 | **Only items marked Mail in Standing Orders** (the default) | Items you've marked **Mail** in **Standing Orders: Custodian**. It also marks new unbound BoE greens and blues Mail for you |
-| **Everything that isn't soulbound** | Every unbound item in your bags, Junk and Mail included. Still skips Standing Orders Confirm, Locked and Always on me items, and what **VendorFlip** is holding |
+| **Everything that isn't soulbound** | Every unbound item in your bags that you haven't decided otherwise about, Mail and Disenchant included. Skips Standing Orders Junk (that's for selling here), Confirm, Locked and Always on me items, and what **VendorFlip** is holding |
 
 Standing Orders: Custodian is optional. Without it only the second mode works, and nothing is protected: every unbound item goes. Standing Orders: Mail warns you each time it sends.
 **Minimum stack** (50% by default): an item is mailed only once you hold at least that much of a full stack of it, counting all of it in your bags. 12 Linen Cloth of a 20 stack is 60%, so it goes; 5 is 25%, so it waits. Items that don't stack always go. Set it with the slider in the settings window, or `/som minstack <0-100>` (0 mails any amount).

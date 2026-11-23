@@ -61,10 +61,14 @@ if StandingOrdersCustodian then
   CHECK("journal: smoke-selftest", journaled("smoke-selftest"))
   CHECK("journal: acc-send-marked", journaled("acc-send-marked"))
 
+  bag(17, 500) -- a Junk item: "mail all" leaves it to be sold here
+  CUS_LEVELS[500] = StandingOrdersCustodian.LEVELS.JUNK
   CALL("/som mode all", SLASH, "mode all")
   CALL("/som (all mode)", SLASH, "")
   RUNTIMERS()
   CHECK("all mode: Normal item sent, Locked and soulbound kept", sentItems() == 14 and BAGS[0][16] == nil and BAGS[0][14] ~= nil and BAGS[0][15] ~= nil, sentItems())
+  CHECK("all mode: a Junk item stays", BAGS[0][17] ~= nil)
+  BAGS[0][17] = nil; CUS_LEVELS[500] = nil
 else
   CHECK("no Custodian: 2 letters for 14 unbound items", #SENT == 2, #SENT)
   CHECK("no Custodian: only the soulbound item stays", bagCount() == 1 and BAGS[0][15] ~= nil, bagCount())

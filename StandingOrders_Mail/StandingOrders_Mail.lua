@@ -1563,7 +1563,7 @@ function RefreshUI()
     settings.modes.marked:SetEnabled(MAIL_LEVEL ~= nil)
     if MAIL_LEVEL then settings.modes.marked.Text:SetTextColor(1, 0.82, 0) else settings.modes.marked.Text:SetTextColor(0.5, 0.5, 0.5) end
     if Mode() == "all" then
-      settings.modeNote:SetText(CUS and "Skips Standing Orders Confirm, Locked and Always on me items, and VendorFlip's held items. Junk and Mail items go too."
+      settings.modeNote:SetText(CUS and "Skips Standing Orders Confirm, Locked and Always on me items, and VendorFlip's held items, and Junk (that's for selling here). Mail items go too."
         or ("|cffff8040" .. CUS_NAME .. " isn't installed, so nothing is protected: every unbound item goes.|r"))
     else
       settings.modeNote:SetText(MAIL_LEVEL and "Mark items Mail with Alt+Click in your bags. Standing Orders marks new unbound BoE greens and blues for you."

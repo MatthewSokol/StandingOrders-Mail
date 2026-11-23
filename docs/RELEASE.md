@@ -30,7 +30,7 @@ tools, which need Python 3.10+ (see Mechanic's README to install them).
 
 ## Release checklist (step 3)
 
-**Waiting since the last release (none yet): 18 changes, 72 rows.**
+**Waiting since the last release (none yet): 18 changes, 73 rows.**
 
 To tick rows off, use the **Mail Release Checklist** page (https://claude.ai/artifact/G4Dn21v1NmNKQauTzvG5gn, private to you): ticks, Problem and Override buttons, saved into the page. `node tools/checklist-page.js <out.html> --state <state.json>` builds it from this checklist, keeping the page's ticks; Claude republishes it whenever the checklist changes.
 
@@ -263,11 +263,12 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 
 
 <details open>
-<summary><b>2.2.18 Custodian 1.2.0 marks: per copy, and Disenchant as no mark</b> (#24) · open · 0 / 3</summary>
+<summary><b>2.2.18 Custodian 1.2.0 marks: per copy, and Disenchant as no mark</b> (#24) · open · 0 / 4</summary>
 
 - [ ] 2.2.18.1 With Custodian's Disenchant level (its 1.2.0 build) and "Only items marked Mail": mark a BoE item Disenchant; Mail All doesn't count it and leaves it in your bags
 - [ ] 2.2.18.2 With "Everything that isn't soulbound": the same Disenchant item is counted and sent like any unbound item
 - [ ] 2.2.18.3 With Custodian's per-copy marks (its PR #53 build): mark only the copies with one enchant Mail (the item stays Normal); with "Only items marked Mail", Mail All sends that copy and leaves a copy without the enchant
+- [ ] 2.2.18.4 With "Everything that isn't soulbound": an item marked Junk stays in your bags (Mail All doesn't count it), and the note under that choice says Junk is skipped; routing its category to an alt doesn't send it either
 
 </details>
 
