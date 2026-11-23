@@ -183,33 +183,27 @@ CHECK("min stack: at 0 the small stack goes too", BAGS[0][1] == nil)
 SLASH("minstack 50")
 MAX_STACK[14256], MAX_STACK[2589] = nil, nil
 
--- Marked Disenchant (Custodian 1.2.0): mails to the enchanter's route like Mail; an enchanter keeps it.
+-- Custodian 1.2.0's Disenchant mark reads as no mark (Normal): marked mode leaves it. A copy's own mark
+-- (per-copy marks, GetSlotLevel) counts over the item's.
 if StandingOrdersCustodian and StandingOrdersCustodian.LEVELS.DISENCHANT then
-  chars["Rune Weaver"] = { faction = "Horde", class = "PRIEST", level = 40, full = true, profs = { Enchanting = 150 } }
-  SLASH("route disenchant Rune Weaver")
+  local oldMode = StandingOrdersMailDB.mode
+  StandingOrdersMailDB.mode = "marked"
   for i = 1, 20 do BAGS[0][i] = nil end
   CUS_LEVELS[9001] = StandingOrdersCustodian.LEVELS.DISENCHANT
   bag(1, 9001)
-  CALL("/som (marked Disenchant)", SLASH, "")
-  RUNTIMERS()
-  CHECK("disenchant: goes to the enchanter's route", sentTo("Rune Weaver", 9001))
-  -- Per-copy marks (Custodian 1.2.0): this copy is Disenchant (its enchant's mark) though the item is Normal.
-  StandingOrdersCustodian.GetSlotLevel = function(b, s) if b == 0 and s == 2 then return StandingOrdersCustodian.LEVELS.DISENCHANT end return StandingOrdersCustodian.GetLevel(BAGS[b][s].itemID) end
+  StandingOrdersCustodian.GetSlotLevel = function(b, s)
+    if b == 0 and s == 2 then return StandingOrdersCustodian.LEVELS.MAIL end -- this copy's enchant is marked Mail
+    return StandingOrdersCustodian.GetLevel(BAGS[b][s].itemID)
+  end
   bag(2, 9002)
-  CALL("/som (per-copy Disenchant)", SLASH, "")
+  CALL("/som (Disenchant and per-copy marks)", SLASH, "")
   RUNTIMERS()
-  CHECK("disenchant: a copy marked Disenchant by its enchant goes too", sentTo("Rune Weaver", 9002))
+  CHECK("disenchant: marked mode leaves a Disenchant item (no mark to Mail)", BAGS[0][1] ~= nil)
+  CHECK("per-copy: a copy marked Mail by its enchant goes", BAGS[0][2] == nil)
   StandingOrdersCustodian.GetSlotLevel = nil
-  local mine = StandingOrdersMailDB.chars["Forever"]["Aldren Brightwater"]
-  mine.profs = mine.profs or {}
-  mine.profs.Enchanting = 75
-  bag(1, 9001)
-  CALL("/som (enchanter keeps Disenchant)", SLASH, "")
-  RUNTIMERS()
-  CHECK("disenchant: an enchanter keeps it", BAGS[0][1] ~= nil)
-  mine.profs.Enchanting = nil
   CUS_LEVELS[9001] = nil
   BAGS[0][1] = nil
+  StandingOrdersMailDB.mode = oldMode
 end
 
 -- Through the bank: this character is the bank and forwards routed items only.

@@ -50,9 +50,6 @@ for _, id in ipairs({
 -- items matched by ID; `class` and `profs` say who a suggestion picks (the first that a character has).
 Route.CATEGORIES = {
   { key = "lockbox", label = "Locked items", ids = LOCKBOXES, class = "ROGUE" },
-  -- Items marked Disenchant in Standing Orders: Custodian (gear to disenchant), by their mark rather than their
-  -- kind; suggested to your best enchanter at any rank, since any enchanter can disenchant low gear.
-  { key = "disenchant", label = "Marked Disenchant", profs = { "Enchanting" }, anyRank = true },
   { key = "cloth", label = "Cloth", subs = { [5] = true }, profs = { "Tailoring" } },
   { key = "leather", label = "Leather and hides", subs = { [6] = true }, profs = { "Leatherworking" } },
   { key = "metal", label = "Metal and stone", subs = { [7] = true }, profs = { "Blacksmithing", "Engineering", "Mining" } },
@@ -181,9 +178,7 @@ function Route.Suggest(chars, rules)
       for _, prof in ipairs(c.profs or {}) do
         if best then break end
         for _, ch in ipairs(chars) do
-          local r = ch.profs and ch.profs[prof]
-          local fits = c.anyRank and r ~= nil and r ~= false or Route.IsMaster(r)
-          if fits and (not best or Route.Rank(r) > Route.Rank(best.profs and best.profs[prof]) or (Route.Rank(r) == Route.Rank(best.profs and best.profs[prof]) and better(ch, best))) then best = ch end
+          if ch.profs and Route.IsMaster(ch.profs[prof]) and better(ch, best) then best = ch end
         end
       end
       if best then out[c.key] = best.name end

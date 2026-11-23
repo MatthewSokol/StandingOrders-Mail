@@ -30,7 +30,7 @@ tools, which need Python 3.10+ (see Mechanic's README to install them).
 
 ## Release checklist (step 3)
 
-**Waiting since the last release (none yet): 18 changes, 74 rows.**
+**Waiting since the last release (none yet): 18 changes, 72 rows.**
 
 To tick rows off, use the **Mail Release Checklist** page (https://claude.ai/artifact/G4Dn21v1NmNKQauTzvG5gn, private to you): ticks, Problem and Override buttons, saved into the page. `node tools/checklist-page.js <out.html> --state <state.json>` builds it from this checklist, keeping the page's ticks; Claude republishes it whenever the checklist changes.
 
@@ -263,13 +263,12 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 
 
 <details open>
-<summary><b>2.2.18 Marked Disenchant goes to your enchanter</b> (#24) · open · 0 / 5</summary>
+<summary><b>2.2.18 Custodian 1.2.0 marks: per copy, and Disenchant as no mark</b> (#24) · open · 0 / 3</summary>
 
-- [ ] 2.2.18.1 With Custodian's Disenchant level (its 1.2.0 build), `/som routes` lists **Marked Disenchant** second, and **Use suggestions** picks your best enchanter for it (any rank)
-- [ ] 2.2.18.2 On a character without Enchanting, mark a BoE item Disenchant: Mail All counts it and sends it (through the bank: to the bank, which forwards it to the enchanter; direct: straight to the enchanter)
-- [ ] 2.2.18.3 On a character with Enchanting, a Disenchant-marked item stays in the bags (Mail All doesn't count it), and you can still mail it by hand; the "What to send" note says so
-- [ ] 2.2.18.4 With an older Custodian (no Disenchant level), nothing changes and there are no errors
-- [ ] 2.2.18.5 With Custodian's per-copy marks (its PR #53 build): mark only the copies with one enchant Disenchant; on a character without Enchanting, Mail All sends that copy to your enchanter and leaves a copy without the enchant (marked Normal) in the bags
+- [ ] 2.2.18.1 With Custodian's Disenchant level (its 1.2.0 build) and "Only items marked Mail": mark a BoE item Disenchant; Mail All doesn't count it and leaves it in your bags
+- [ ] 2.2.18.2 With "Everything that isn't soulbound": the same Disenchant item is counted and sent like any unbound item
+- [ ] 2.2.18.3 With Custodian's per-copy marks (its PR #53 build): mark only the copies with one enchant Mail (the item stays Normal); with "Only items marked Mail", Mail All sends that copy and leaves a copy without the enchant
+
 </details>
 
 <details open>

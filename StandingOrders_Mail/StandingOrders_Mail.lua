@@ -365,13 +365,6 @@ local function Model() return Route.Model(db and realm and db.model[DestKey()]) 
 local MODEL_TEXT = { hub = "Through the bank", direct = "Direct" }
 local function Levelling() return not (db and realm and db.levelling[DestKey()] == false) end
 
--- Does this character have Enchanting (saved at login from its skills)? It then keeps items marked Disenchant.
-local function IsEnchanter()
-  local rec = db and realm and db.chars[realm] and db.chars[realm][me]
-  local r = rec and rec.profs and rec.profs.Enchanting
-  return r ~= nil and r ~= false
-end
-
 -- Which of your characters here (this one included) is levelling a profession that uses each item.
 local function NeedsHere()
   if not Levelling() then return nil end
@@ -475,30 +468,28 @@ local function ItemCategory(id)
   return Route.Category(id, classID, subclassID, itemLevel)
 end
 
--- Where this character sends an item (a name), or nil to keep it. A routed item goes even when the mode
--- doesn't pick it, but never when it can't be mailed or is protected (Core/Route, Select.Mailable).
 -- The Custodian mark that counts for the copy in this bag slot: with per-copy marks (Custodian 1.2.0), copies
--- with a given enchant can be marked apart from the item (Normal, but Disenchant when it has that enchant).
--- GetSlotLevel exists only in those builds; before, the item's own mark.
+-- with a given enchant can be marked apart from the item (Normal, but Locked when it has that enchant).
+-- GetSlotLevel exists only in those builds; before, the item's own mark. Disenchant reads as no mark
+-- (Select.Effective).
 local function SlotLevel(id, bag, slot)
   if not CUS then return nil end
   if CUS.GetSlotLevel and bag and slot then
     local ok, level = pcall(CUS.GetSlotLevel, bag, slot)
-    if ok and level then return level end
+    if ok and level then return Select.Effective(level, CUS.LEVELS) end
   end
-  return CUS.GetLevel(id)
+  return Select.Effective(CUS.GetLevel(id), CUS.LEVELS)
 end
 
+-- Where this character sends an item (a name), or nil to keep it. A routed item goes even when the mode
+-- doesn't pick it, but never when it can't be mailed or is protected (Core/Route, Select.Mailable).
 local function ItemDest(info, skip, bank, rules, model, needs, bag, slot)
   local id = info and info.itemID
   if not id or (skip and skip[id]) then return nil end
   local mode, levels = Mode(), CUS and CUS.LEVELS
   local level, held = SlotLevel(id, bag, slot), HeldByVendorFlip(id)
-  -- Marked Disenchant: an enchanter keeps it to disenchant; anyone else mails it by its own route.
-  if Select.KeepToDisenchant(level, levels, IsEnchanter()) then return nil end
   local wanted = Select.Wants(mode, info, level, levels, mode == "all" and held)
-  local cat = Select.IsDisenchant(level, levels) and "disenchant" or ItemCategory(id)
-  local owner = Route.Owner(rules, id, cat, needs)
+  local owner = Route.Owner(rules, id, ItemCategory(id), needs)
   if owner and not FindAlt(owner) then owner = nil end -- routed to a character that's been forgotten
   return Route.Dest(model, me, bank, owner, wanted, wanted or Select.Mailable(info, level, levels, held))
 end
@@ -1575,7 +1566,7 @@ function RefreshUI()
       settings.modeNote:SetText(CUS and "Skips Standing Orders Confirm, Locked and Always on me items, and VendorFlip's held items. Junk and Mail items go too."
         or ("|cffff8040" .. CUS_NAME .. " isn't installed, so nothing is protected: every unbound item goes.|r"))
     else
-      settings.modeNote:SetText(MAIL_LEVEL and ("Mark items Mail with Alt+Click in your bags. Standing Orders marks new unbound BoE greens and blues for you." .. (CUS and CUS.LEVELS and CUS.LEVELS.DISENCHANT and (IsEnchanter() and " Items marked Disenchant stay here: this character has Enchanting." or " Items marked Disenchant go to your enchanter (Routes...), or the bank.") or ""))
+      settings.modeNote:SetText(MAIL_LEVEL and "Mark items Mail with Alt+Click in your bags. Standing Orders marks new unbound BoE greens and blues for you."
         or ("|cffff8040Needs " .. CUS_NAME .. " (" .. CUS_URL .. ").|r"))
     end
     settings.pick:SetText(DestText(dest) .. "   ")

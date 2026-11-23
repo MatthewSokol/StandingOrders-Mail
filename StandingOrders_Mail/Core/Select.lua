@@ -23,17 +23,7 @@ function Select.Wants(mode, item, level, levels, held)
     if level and levels and levels.CONFIRM and level >= levels.CONFIRM then return false end
     return not held
   end
-  return levels ~= nil and ((levels.MAIL ~= nil and level == levels.MAIL) or Select.IsDisenchant(level, levels))
-end
-
--- Marked Disenchant in Custodian (1.2.0 and later; nil before): gear to disenchant. It mails like Mail, to
--- the enchanter's route or the bank, except from a character that has Enchanting, which keeps it to disenchant
--- itself (it can still mail it by hand).
-function Select.IsDisenchant(level, levels)
-  return levels ~= nil and levels.DISENCHANT ~= nil and level == levels.DISENCHANT
-end
-function Select.KeepToDisenchant(level, levels, isEnchanter)
-  return isEnchanter and Select.IsDisenchant(level, levels) or false
+  return levels ~= nil and levels.MAIL ~= nil and level == levels.MAIL
 end
 
 -- Letters needed for `stacks` items, `perLetter` to a letter.
@@ -61,4 +51,12 @@ end
 function Select.FullEnough(total, maxStack, pct)
   if not (maxStack and maxStack > 1) or not pct or pct <= 0 then return true end
   return (total or 0) * 100 >= pct * maxStack
+end
+
+-- Custodian 1.2.0's Disenchant mark (gear to disenchant) means nothing to Mail: such an item counts as
+-- unmarked (Normal), so "marked" mode leaves it and "all" mode sends it like any unbound item. Whether a
+-- Disenchant item should go to the bank is Custodian's to decide (by marking it Mail).
+function Select.Effective(level, levels)
+  if levels and levels.DISENCHANT and level == levels.DISENCHANT then return levels.NORMAL or 2 end
+  return level
 end
