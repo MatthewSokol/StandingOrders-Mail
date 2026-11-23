@@ -193,6 +193,13 @@ if StandingOrdersCustodian and StandingOrdersCustodian.LEVELS.DISENCHANT then
   CALL("/som (marked Disenchant)", SLASH, "")
   RUNTIMERS()
   CHECK("disenchant: goes to the enchanter's route", sentTo("Rune Weaver", 9001))
+  -- Per-copy marks (Custodian 1.2.0): this copy is Disenchant (its enchant's mark) though the item is Normal.
+  StandingOrdersCustodian.GetSlotLevel = function(b, s) if b == 0 and s == 2 then return StandingOrdersCustodian.LEVELS.DISENCHANT end return StandingOrdersCustodian.GetLevel(BAGS[b][s].itemID) end
+  bag(2, 9002)
+  CALL("/som (per-copy Disenchant)", SLASH, "")
+  RUNTIMERS()
+  CHECK("disenchant: a copy marked Disenchant by its enchant goes too", sentTo("Rune Weaver", 9002))
+  StandingOrdersCustodian.GetSlotLevel = nil
   local mine = StandingOrdersMailDB.chars["Forever"]["Aldren Brightwater"]
   mine.profs = mine.profs or {}
   mine.profs.Enchanting = 75

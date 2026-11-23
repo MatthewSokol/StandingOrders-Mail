@@ -477,11 +477,23 @@ end
 
 -- Where this character sends an item (a name), or nil to keep it. A routed item goes even when the mode
 -- doesn't pick it, but never when it can't be mailed or is protected (Core/Route, Select.Mailable).
-local function ItemDest(info, skip, bank, rules, model, needs)
+-- The Custodian mark that counts for the copy in this bag slot: with per-copy marks (Custodian 1.2.0), copies
+-- with a given enchant can be marked apart from the item (Normal, but Disenchant when it has that enchant).
+-- GetSlotLevel exists only in those builds; before, the item's own mark.
+local function SlotLevel(id, bag, slot)
+  if not CUS then return nil end
+  if CUS.GetSlotLevel and bag and slot then
+    local ok, level = pcall(CUS.GetSlotLevel, bag, slot)
+    if ok and level then return level end
+  end
+  return CUS.GetLevel(id)
+end
+
+local function ItemDest(info, skip, bank, rules, model, needs, bag, slot)
   local id = info and info.itemID
   if not id or (skip and skip[id]) then return nil end
   local mode, levels = Mode(), CUS and CUS.LEVELS
-  local level, held = CUS and CUS.GetLevel(id), HeldByVendorFlip(id)
+  local level, held = SlotLevel(id, bag, slot), HeldByVendorFlip(id)
   -- Marked Disenchant: an enchanter keeps it to disenchant; anyone else mails it by its own route.
   if Select.KeepToDisenchant(level, levels, IsEnchanter()) then return nil end
   local wanted = Select.Wants(mode, info, level, levels, mode == "all" and held)
@@ -517,7 +529,7 @@ local function Collect(skip)
   for bag = 0, NUM_BAGS do
     for slot = 1, (C.GetContainerNumSlots(bag) or 0) do
       local info = C.GetContainerItemInfo(bag, slot)
-      local to = info and not info.isLocked and enough[info.itemID] and ItemDest(info, skip, bank, rules, model, needs)
+      local to = info and not info.isLocked and enough[info.itemID] and ItemDest(info, skip, bank, rules, model, needs, bag, slot)
       if to then list[#list + 1] = { bag = bag, slot = slot, id = info.itemID, link = info.hyperlink, to = to } end
     end
   end
