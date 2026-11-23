@@ -81,6 +81,16 @@ local MODE_TEXT = {
 }
 local function Mode() return Select.Mode(db and db.mode) end
 
+-- Custodian's wrap-around: one Alt+Left-click takes an Always on me item to Junk, the next to Mail, which the
+-- autopilot then sends by itself. Custodian words the warning (WrapWarning, nil when there's nothing to warn
+-- about); Mail shows it the moment the autopilot is turned on. Older Custodian builds don't have it.
+local function WrapWarning()
+  local KS = _G.StandingOrdersCustodian
+  if not (KS and KS.WrapWarning) then return end
+  local ok, w = pcall(KS.WrapWarning)
+  if ok and type(w) == "string" and w ~= "" then Warn("%s", w) end
+end
+
 -- Forever has no realms to show, only rulesets (and its realm name can be empty), so it shows "PvP", "PvE",
 -- "RP-PvP", "RP-PvE" or "Hardcore" from the client's game rules, as CraftProfit and Accountant_Classic read them.
 -- Clients without those rules show the realm name.
@@ -1060,6 +1070,7 @@ local function CreateSettings()
   auto:SetScript("OnClick", function(self)
     db.autopilot = self:GetChecked() and true or false
     Print("Autopilot %s.", db.autopilot and "on" or "off")
+    if db.autopilot then WrapWarning() end
   end)
   f.auto = auto
 
@@ -1688,6 +1699,7 @@ SlashCmdList.SOM = function(msg)
     elseif v == "" then db.autopilot = not db.autopilot
     else return Err("Use /som auto on or off.") end
     Print("Autopilot %s.", db.autopilot and "on" or "off")
+    if db.autopilot then WrapWarning() end
     RefreshUI()
   elseif cmd == "mode" then
     local v = rest:lower()

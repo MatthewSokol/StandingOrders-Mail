@@ -115,7 +115,16 @@ CHECK("to: bank alt set back", StandingOrdersMail:GetDestination() == "Bank Keep
 -- Autopilot: sends after the mailbox opens; quiet when there's nothing to send.
 bag(18, 600)
 local n = #SENT
-SLASH("auto on")
+SLASH("auto off")
+if StandingOrdersCustodian then
+  -- Custodian's wrap-around warning shows the moment the autopilot is turned on.
+  StandingOrdersCustodian.WrapWarning = function() return "Wrap-around is on: Alt+Click can take an item to Mail.", "mail" end
+  SLASH("auto on")
+  CHECK("autopilot on: Custodian's wrap-around warning shown", CHAT_HAS("Wrap%-around is on"))
+  StandingOrdersCustodian.WrapWarning = nil
+else
+  SLASH("auto on")
+end
 FIRE("MAIL_CLOSED")
 FIRE("MAIL_SHOW")
 RUNTIMERS()
