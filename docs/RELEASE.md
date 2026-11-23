@@ -30,7 +30,7 @@ tools, which need Python 3.10+ (see Mechanic's README to install them).
 
 ## Release checklist (step 3)
 
-**Waiting since the last release (none yet): 17 changes, 69 rows.**
+**Waiting since the last release (none yet): 18 changes, 73 rows.**
 
 To tick rows off, use the **Mail Release Checklist** page (https://claude.ai/artifact/G4Dn21v1NmNKQauTzvG5gn, private to you): ticks, Problem and Override buttons, saved into the page. `node tools/checklist-page.js <out.html> --state <state.json>` builds it from this checklist, keeping the page's ticks; Claude republishes it whenever the checklist changes.
 
@@ -261,6 +261,14 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 - [ ] 2.2.17.6 With Custodian's wrap-around on (its build from Custodian PR #43), tick the autopilot (or `/som auto on`): Custodian's warning about Alt+Click taking an item to Mail shows in chat right away; with an older Custodian, nothing extra and no error
 - [ ] 2.4 Gate: `<env> watch -- node tools/release-check.js --state <this page's state>` is GREEN `auto executed · when the game exits` `auto validated · release-check.js`
 
+
+<details open>
+<summary><b>2.2.18 Marked Disenchant goes to your enchanter</b> (#24) · open · 0 / 4</summary>
+
+- [ ] 2.2.18.1 With Custodian's Disenchant level (its 1.2.0 build), `/som routes` lists **Marked Disenchant** second, and **Use suggestions** picks your best enchanter for it (any rank)
+- [ ] 2.2.18.2 On a character without Enchanting, mark a BoE item Disenchant: Mail All counts it and sends it (through the bank: to the bank, which forwards it to the enchanter; direct: straight to the enchanter)
+- [ ] 2.2.18.3 On a character with Enchanting, a Disenchant-marked item stays in the bags (Mail All doesn't count it), and you can still mail it by hand; the "What to send" note says so
+- [ ] 2.2.18.4 With an older Custodian (no Disenchant level), nothing changes and there are no errors
 </details>
 
 <details open>

@@ -183,6 +183,28 @@ CHECK("min stack: at 0 the small stack goes too", BAGS[0][1] == nil)
 SLASH("minstack 50")
 MAX_STACK[14256], MAX_STACK[2589] = nil, nil
 
+-- Marked Disenchant (Custodian 1.2.0): mails to the enchanter's route like Mail; an enchanter keeps it.
+if StandingOrdersCustodian and StandingOrdersCustodian.LEVELS.DISENCHANT then
+  chars["Rune Weaver"] = { faction = "Horde", class = "PRIEST", level = 40, full = true, profs = { Enchanting = 150 } }
+  SLASH("route disenchant Rune Weaver")
+  for i = 1, 20 do BAGS[0][i] = nil end
+  CUS_LEVELS[9001] = StandingOrdersCustodian.LEVELS.DISENCHANT
+  bag(1, 9001)
+  CALL("/som (marked Disenchant)", SLASH, "")
+  RUNTIMERS()
+  CHECK("disenchant: goes to the enchanter's route", sentTo("Rune Weaver", 9001))
+  local mine = StandingOrdersMailDB.chars["Forever"]["Aldren Brightwater"]
+  mine.profs = mine.profs or {}
+  mine.profs.Enchanting = 75
+  bag(1, 9001)
+  CALL("/som (enchanter keeps Disenchant)", SLASH, "")
+  RUNTIMERS()
+  CHECK("disenchant: an enchanter keeps it", BAGS[0][1] ~= nil)
+  mine.profs.Enchanting = nil
+  CUS_LEVELS[9001] = nil
+  BAGS[0][1] = nil
+end
+
 -- Through the bank: this character is the bank and forwards routed items only.
 SLASH("model hub")
 StandingOrdersMailDB.dest["Forever|Horde"] = { name = "Aldren Brightwater" }

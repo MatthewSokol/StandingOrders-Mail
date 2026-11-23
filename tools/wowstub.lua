@@ -198,7 +198,7 @@ SlashCmdList = {}
 if SCENARIO ~= "nocustodian" then
   CUS_LEVELS = {}
   StandingOrdersCustodian = {
-    LEVELS = { JUNK = 1, MAIL = 1.5, NORMAL = 2, CONFIRM = 3, LOCK = 4, ONME = 5 },
+    LEVELS = { JUNK = 1, DISENCHANT = 1.25, MAIL = 1.5, NORMAL = 2, CONFIRM = 3, LOCK = 4, ONME = 5 },
     GetLevel = function(id) return CUS_LEVELS[id] or 2 end,
   }
 end

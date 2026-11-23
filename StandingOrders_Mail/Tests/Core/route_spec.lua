@@ -210,3 +210,16 @@ describe("Route.Category, consumables", function()
     assert.equals("Locked items", Route.Get("lockbox").label)
   end)
 end)
+
+describe("Route.Suggest, marked Disenchant", function()
+  it("suggests the best enchanter at any rank, not only at 300", function()
+    local chars = {
+      { name = "Low Enchanter", level = 30, profs = { Enchanting = 120 } },
+      { name = "Better Enchanter", level = 20, profs = { Enchanting = 225 } },
+      { name = "Tailor", level = 60, profs = { Tailoring = 300 } },
+    }
+    local s = Route.Suggest(chars, {})
+    assert.equals("Better Enchanter", s.disenchant)
+    assert.is_nil(s.enchanting) -- enchanting materials still need a master
+  end)
+end)

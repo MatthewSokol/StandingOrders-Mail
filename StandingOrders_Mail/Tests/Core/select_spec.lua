@@ -100,3 +100,21 @@ describe("Select.MinStack", function()
     assert.equals(30, Select.MinStack("30"))
   end)
 end)
+
+describe("Select, marked Disenchant", function()
+  local levels = { JUNK = 1, DISENCHANT = 1.25, MAIL = 1.5, NORMAL = 2, CONFIRM = 3 }
+  it("mails Disenchant marks in marked mode, like Mail", function()
+    assert.is_true(Select.Wants("marked", { itemID = 1 }, 1.25, levels))
+    assert.is_false(Select.Wants("marked", { itemID = 1 }, 1, levels)) -- Junk stays
+  end)
+  it("keeps them on a character with Enchanting, in either mode", function()
+    assert.is_true(Select.KeepToDisenchant(1.25, levels, true))
+    assert.is_false(Select.KeepToDisenchant(1.25, levels, false))
+    assert.is_false(Select.KeepToDisenchant(1.5, levels, true))
+  end)
+  it("does nothing with a Custodian that has no Disenchant level", function()
+    local old = { MAIL = 1.5, CONFIRM = 3 }
+    assert.is_false(Select.IsDisenchant(1.25, old))
+    assert.is_false(Select.KeepToDisenchant(1.25, old, true))
+  end)
+end)

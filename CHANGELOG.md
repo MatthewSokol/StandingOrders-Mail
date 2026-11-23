@@ -8,6 +8,7 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 ### Added
 
+- **Marked Disenchant:** items marked Disenchant in Standing Orders: Custodian (1.2.0) are mailed like Mail items, to your enchanter through the bank or directly (a new "Marked Disenchant" route, suggested to your best enchanter), or to the bank; a character with Enchanting keeps them to disenchant itself.
 - **Minimum stack:** an item is mailed only once you hold at least 50% of a full stack of it (counting all of it in your bags); a slider in the settings window and `/som minstack <0-100>` change it, and 0 mails any amount.
 - **Mail All button** under the mailbox: mails items 12 to a letter, skipping soulbound items.
 - **Two modes:** only items marked Mail in Standing Orders: Custodian, or everything that isn't soulbound (still skipping Custodian's Confirm, Locked and Always on me items, and VendorFlip's held items).

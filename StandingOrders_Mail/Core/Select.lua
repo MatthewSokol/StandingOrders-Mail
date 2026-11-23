@@ -23,7 +23,17 @@ function Select.Wants(mode, item, level, levels, held)
     if level and levels and levels.CONFIRM and level >= levels.CONFIRM then return false end
     return not held
   end
-  return levels ~= nil and levels.MAIL ~= nil and level == levels.MAIL
+  return levels ~= nil and ((levels.MAIL ~= nil and level == levels.MAIL) or Select.IsDisenchant(level, levels))
+end
+
+-- Marked Disenchant in Custodian (1.2.0 and later; nil before): gear to disenchant. It mails like Mail, to
+-- the enchanter's route or the bank, except from a character that has Enchanting, which keeps it to disenchant
+-- itself (it can still mail it by hand).
+function Select.IsDisenchant(level, levels)
+  return levels ~= nil and levels.DISENCHANT ~= nil and level == levels.DISENCHANT
+end
+function Select.KeepToDisenchant(level, levels, isEnchanter)
+  return isEnchanter and Select.IsDisenchant(level, levels) or false
 end
 
 -- Letters needed for `stacks` items, `perLetter` to a letter.

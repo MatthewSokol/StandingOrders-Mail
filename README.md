@@ -66,7 +66,7 @@ The destination character itself never sends (its autopilot stays quiet). Standi
 
 Routes send items to the character that uses them: lockboxes to your rogue, felcloth to your tailor. Set them in the **Routes...** window (from the settings window, or `/som routes`):
 
-- **Categories:** locked items (lockboxes and junkboxes), cloth, leather, metal and stone, herbs, meat and fish, enchanting materials, engineering parts, and consumables split in two: level 60 ones (item level 50 and up: flasks, Major potions, Mongoose) and levelling ones. Each is a dropdown: pick one of your characters, or No route (to the bank).
+- **Categories:** locked items (lockboxes and junkboxes), items marked **Disenchant** in Standing Orders: Custodian (to your enchanter; "Use suggestions" picks your best enchanter at any rank, and a character with Enchanting keeps them to disenchant itself), cloth, leather, metal and stone, herbs, meat and fish, enchanting materials, engineering parts, and consumables split in two: level 60 ones (item level 50 and up: flasks, Major potions, Mongoose) and levelling ones. Each is a dropdown: pick one of your characters, or No route (to the bank).
 - **Items:** drop an item on the slot and pick its character. The list shows each item's icon and link (hover it for the tooltip). An item route wins over its category.
 - **Use suggestions** fills the empty categories: a rogue for lockboxes, and for the rest a character at 300 in the profession (a master holds everything of its kind). A character's professions are known once it has logged in with Standing Orders: Mail.
 
