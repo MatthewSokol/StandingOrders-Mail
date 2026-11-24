@@ -18,6 +18,12 @@ ns.MA = MA
 local CUS = _G.StandingOrdersCustodian -- loaded first when installed (## OptionalDeps: StandingOrders_Custodian)
 local CUS_URL = "curseforge.com/wow/addons/standing-orders-custodian"
 local NAME, CUS_NAME = "Standing Orders: Mail", "Standing Orders: Custodian"
+
+-- Key Bindings (Bindings.xml): Options -> Key Bindings -> AddOns -> Standing Orders: Mail. A third way to send, beside
+-- the mailbox buttons and /som marked|all; it works even with a button turned off.
+BINDING_HEADER_STANDINGORDERSMAIL = NAME
+BINDING_NAME_STANDINGORDERSMAIL_MARKED = "Mail marked"
+BINDING_NAME_STANDINGORDERSMAIL_ALL = "Mail all"
 local ICON = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Icon" -- the project logo, 128x128 TGA
 local ICON_TEXT = "|T" .. ICON .. ":16:16|t " -- the icon inline in tooltips
 local C = C_Container

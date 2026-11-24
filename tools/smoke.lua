@@ -125,6 +125,10 @@ for _, c in ipairs({ "help", "status", "alts", "auto all", "auto off", "auto", "
 end
 CHECK("to: bank alt set back", StandingOrdersMail:GetDestination() == "Bank Keeper")
 
+-- Key bindings (Bindings.xml; tools/run.js check reads the XML): named for the Key Bindings window (2.2.21).
+CHECK("bindings: header and names", BINDING_HEADER_STANDINGORDERSMAIL == "Standing Orders: Mail"
+  and BINDING_NAME_STANDINGORDERSMAIL_MARKED == "Mail marked" and BINDING_NAME_STANDINGORDERSMAIL_ALL == "Mail all")
+
 -- Autopilot: sends after the mailbox opens; quiet when there's nothing to send.
 bag(18, 600)
 local n = #SENT

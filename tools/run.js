@@ -54,6 +54,23 @@ function check() {
   if (!icon || !has(icon)) { ok = false; console.log("FAIL  .toc IconTexture missing or not in the addon: " + (icon || "(none)")); }
   else if (!has("Media\\Icon")) { ok = false; console.log("FAIL  Media\\Icon.tga missing"); }
   else console.log("check: icon textures present");
+  // Key bindings: each <Binding> in Bindings.xml has its BINDING_NAME_ (and its header's BINDING_HEADER_) in the Lua,
+  // and its body calls a StandingOrdersMail method that exists.
+  const bx = path.join(ADDON, "Bindings.xml");
+  if (fs.existsSync(bx)) {
+    const xml = fs.readFileSync(bx, "utf8"), main = fs.readFileSync(path.join(ADDON, "StandingOrders_Mail.lua"), "utf8");
+    const binds = [...xml.matchAll(/<Binding\s+([^>]*)>([\s\S]*?)<\/Binding>/g)];
+    const bad = binds.length === 0 ? ["no <Binding> elements"] : [];
+    for (const [, attrs, body] of binds) {
+      const name = (attrs.match(/name="([^"]+)"/) || [])[1], header = (attrs.match(/header="([^"]+)"/) || [])[1];
+      if (!name || !new RegExp("^BINDING_NAME_" + name + " = ", "m").test(main)) bad.push("no BINDING_NAME_" + name);
+      if (header && !new RegExp("^BINDING_HEADER_" + header + " = ", "m").test(main)) bad.push("no BINDING_HEADER_" + header);
+      const m = body.match(/StandingOrdersMail:(\w+)\(/);
+      if (!m || !new RegExp("^function MA:" + m[1] + "\\(", "m").test(main)) bad.push(name + " calls no MA method: " + body.trim());
+    }
+    if (bad.length) { ok = false; console.log("FAIL  Bindings.xml: " + bad.join("; ")); }
+    else console.log("check: " + binds.length + " key bindings named and wired");
+  }
   return ok;
 }
 

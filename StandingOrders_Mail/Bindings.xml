@@ -1,0 +1,8 @@
+<Bindings>
+  <Binding name="STANDINGORDERSMAIL_MARKED" header="STANDINGORDERSMAIL" category="ADDONS">
+    StandingOrdersMail:Send(false, "marked")
+  </Binding>
+  <Binding name="STANDINGORDERSMAIL_ALL" category="ADDONS">
+    StandingOrdersMail:Send(false, "all")
+  </Binding>
+</Bindings>
