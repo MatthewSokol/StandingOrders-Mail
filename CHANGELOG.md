@@ -4,12 +4,13 @@ All notable changes to Standing Orders: Mail (formerly MailAll). The format is t
 then `### Added / Changed / Deprecated / Removed / Fixed / Security`. The date is set when the version is released, and the version
 comes from git tags: changes go under `## [Unreleased]` until they're merged, when they get their own version.
 
-- **Two mailbox buttons:** **Mail marked** (items marked Mail) and **Mail all** (everything unbound except Junk and protected items) sit side by side, each turned on or off in the settings window or with `/som button marked|all on|off`; `/som marked` and `/som all` send. The "What to send" choice is gone.
-- **Autopilot off, marked or all:** the autopilot picks its own way to send (`/som auto off|marked|all`); an autopilot that was on keeps the old mode. With both buttons and the autopilot off, Mail says it does nothing.
 ## [Unreleased]
 
 ### Added
 
+- **Characters window:** **Characters...** in the settings window (or `/som alts`) lists the characters Mail knows here, with an x to forget one you deleted; the destination dropdown has **Forget a character** too.
+- **Two mailbox buttons:** **Mail marked** (items marked Mail) and **Mail all** (everything unbound except Junk and protected items) sit side by side, each turned on or off in the settings window or with `/som button marked|all on|off`; `/som marked` and `/som all` send. The "What to send" choice is gone.
+- **Autopilot off, marked or all:** the autopilot picks its own way to send (`/som auto off|marked|all`); an autopilot that was on keeps the old mode. With both buttons and the autopilot off, Mail says it does nothing.
 - **Mail all skips Junk:** "Everything that isn't soulbound" no longer sends items marked Junk in Standing Orders (they're for selling here), and no route sends them either.
 - **Custodian 1.2.0 marks:** Mail reads each bag slot's own mark (a copy marked by its enchant counts over the item's mark), and treats the new Disenchant mark as no mark: "Only items marked Mail" leaves those items, "Everything that isn't soulbound" sends them like any unbound item.
 - **Minimum stack:** an item is mailed only once you hold at least 50% of a full stack of it (counting all of it in your bags); a slider in the settings window and `/som minstack <0-100>` change it, and 0 mails any amount.

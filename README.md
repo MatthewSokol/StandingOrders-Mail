@@ -55,7 +55,7 @@ If no destination is set yet, clicking either button (or the autopilot finding s
 
 One destination per realm and faction, shared by all your characters there. Pick it in the settings window (`/som config`):
 
-- **Your characters:** a dropdown of your alts on this realm and faction. An alt is listed once it has logged in with Standing Orders: Mail enabled.
+- **Your characters:** a dropdown of your alts on this realm and faction. An alt is listed once it has logged in with Standing Orders: Mail enabled. **Characters...** beside it (or `/som alts`) lists every character Mail knows here; forget one you deleted with its x, the dropdown's **Forget a character**, or `/som forget <name>`.
 - **Guild member:** any member of your guild (a guild bank character, say).
 - **Type a name:** anyone, including `Name-Realm`.
 

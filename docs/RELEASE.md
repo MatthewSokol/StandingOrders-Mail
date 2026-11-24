@@ -30,7 +30,7 @@ tools, which need Python 3.10+ (see Mechanic's README to install them).
 
 ## Release checklist (step 3)
 
-**Waiting since the last release (none yet): 19 changes, 79 rows.**
+**Waiting since the last release (none yet): 20 changes, 83 rows.**
 
 To tick rows off, use the **Mail Release Checklist** page (https://claude.ai/artifact/G4Dn21v1NmNKQauTzvG5gn, private to you): ticks, Problem and Override buttons, saved into the page. `node tools/checklist-page.js <out.html> --state <state.json>` builds it from this checklist, keeping the page's ticks; Claude republishes it whenever the checklist changes.
 
@@ -281,6 +281,15 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 - [ ] 2.2.19.4 Turn both buttons off with the autopilot off: the settings window and chat say Mail does nothing
 - [ ] 2.2.19.5 Upgrade (2.1.8): with the autopilot on before, it's now set to the old mode (Mail marked or Mail all), and both buttons are on
 - [ ] 2.2.19.6 Without Custodian: Mail marked (the button and the autopilot choice) is greyed out and can't be picked, and only Mail all shows at the mailbox
+</details>
+
+<details open>
+<summary><b>2.2.20 The characters window, and three ways to forget a character</b> (#26) · open · 0 / 4</summary>
+
+- [ ] 2.2.20.1 `/som config` → **Characters...** (beside the destination): a window lists this realm's characters, this one first, with level and faction, and the destination marked; `/som alts` lists them in chat and opens the same window
+- [ ] 2.2.20.2 In the characters window, click a character's **x**: it's gone from the list and from the destination dropdown, and chat says it comes back if it logs in again; this character has no x
+- [ ] 2.2.20.3 Destination dropdown → **Forget a character** → pick one: it's forgotten the same way
+- [ ] 2.2.20.4 `/som forget <name>` forgets one too; `/som forget` with this character's name refuses
 </details>
 
 <details open>
