@@ -4,6 +4,8 @@ All notable changes to Standing Orders: Mail (formerly MailAll). The format is t
 then `### Added / Changed / Deprecated / Removed / Fixed / Security`. The date is set when the version is released, and the version
 comes from git tags: changes go under `## [Unreleased]` until they're merged, when they get their own version.
 
+- **Two mailbox buttons:** **Mail marked** (items marked Mail) and **Mail all** (everything unbound except Junk and protected items) sit side by side, each turned on or off in the settings window or with `/som button marked|all on|off`; `/som marked` and `/som all` send. The "What to send" choice is gone.
+- **Autopilot off, marked or all:** the autopilot picks its own way to send (`/som auto off|marked|all`); an autopilot that was on keeps the old mode. With both buttons and the autopilot off, Mail says it does nothing.
 ## [Unreleased]
 
 ### Added

@@ -4,18 +4,18 @@ Send to alts from any mailbox in one click: it mails everything you picked to yo
 
 ## Features
 
-- **One click at the mailbox:** a Mail All button under the mail window sends every chosen item, letter after letter, and checks postage first.
-- **You choose what goes:** only items marked Mail in Standing Orders, or everything unbound. Items Standing Orders protects (Confirm, Locked, Always on me) never leave your bags.
+- **One click at the mailbox:** **Mail marked** sends the items you marked Mail in Standing Orders, **Mail all** sends everything unbound you haven't decided otherwise about, letter after letter, checking postage first. Turn either button off if you don't use it.
+- **Nothing protected leaves:** items Standing Orders protects (Confirm, Locked, Always on me) and Junk (for selling here) never go.
 - **Your alts in a dropdown:** your characters on this realm and faction, by full name. Guild members and typed names work too, with a warning when they aren't yours.
 - **Routes to the point of use:** lockboxes to your rogue, cloth to your tailor. Either through the bank, which forwards them, or straight to their character.
-- **Optional autopilot:** sends a second after you open a mailbox. Off by default.
+- **Optional autopilot:** off, Mail marked or Mail all, a second after you open a mailbox. Off by default.
 - **Asks when it should:** no destination yet? The settings window opens instead of guessing.
 
 ## How to use it
 
 1. Log into each of your characters once, so Standing Orders: Mail knows them.
-2. Open a mailbox and click **Mail All**. The first time, pick your bank alt in the window that opens.
-3. Click **Mail All** again. `/som config` opens the settings any time; `/som help` lists the commands.
+2. Open a mailbox and click **Mail marked** or **Mail all**. The first time, pick your bank alt in the window that opens.
+3. Click it again. `/som config` opens the settings any time; `/som help` lists the commands.
 
 ## Game versions and the rules
 
@@ -25,28 +25,31 @@ Standing Orders: Custodian is optional, and recommended: without it, Standing Or
 
 ## What it sends
 
-Pick one of two modes in the settings window, or with `/som mode marked|all`:
+Two ways to send, each with its own button under the mailbox (`/som marked`, `/som all`):
 
-| Mode | Sends |
+| Button | Sends |
 |---|---|
-| **Only items marked Mail in Standing Orders** (the default) | Items you've marked **Mail** in **Standing Orders: Custodian**. It also marks new unbound BoE greens and blues Mail for you |
-| **Everything that isn't soulbound** | Every unbound item in your bags that you haven't decided otherwise about, Mail and Disenchant included. Skips Standing Orders Junk (that's for selling here), Confirm, Locked and Always on me items, and what **VendorFlip** is holding |
+| **Mail marked** | Items you've marked **Mail** in **Standing Orders: Custodian**. It also marks new unbound BoE greens and blues Mail for you |
+| **Mail all** | Every unbound item in your bags that you haven't decided otherwise about, Mail and Disenchant included. Skips Standing Orders Junk (that's for selling here), Confirm, Locked and Always on me items, and what **VendorFlip** is holding |
 
-Standing Orders: Custodian is optional. Without it only the second mode works, and nothing is protected: every unbound item goes. Standing Orders: Mail warns you each time it sends.
+Standing Orders: Custodian is optional. Without it only Mail all works, and nothing is protected: every unbound item goes. Standing Orders: Mail warns you each time it sends.
 **Minimum stack** (50% by default): an item is mailed only once you hold at least that much of a full stack of it, counting all of it in your bags. 12 Linen Cloth of a 20 stack is 60%, so it goes; 5 is 25%, so it waits. Items that don't stack always go. Set it with the slider in the settings window, or `/som minstack <0-100>` (0 mails any amount).
 
 ## Mailbox buttons
 
-Two buttons sit under the mail window:
+Under the mail window:
 
 | Button | Does |
 |---|---|
-| **Mail All (*n*)** | Mails what the mode picks (*n* stacks), 12 to a letter. Right-click opens the settings |
+| **Mail marked (*n*)** | Mails the items marked Mail (*n* stacks), 12 to a letter. Right-click opens the settings |
+| **Mail all (*n*)** | Mails everything unbound except Junk and protected items (*n* stacks) |
 | ⚙ | Opens the settings |
 
-Soulbound items can't be mailed and are skipped. Anything Standing Orders protects (Confirm, Locked, Always on me) is never sent, in either mode. Postage is checked before each letter.
+Turn either button off in the settings window (or `/som button marked|all on|off`) and it disappears. With both off and the autopilot off, Standing Orders: Mail does nothing, and the settings window says so.
 
-If no destination is set yet, clicking Mail All (or the autopilot finding something to send) opens the settings window instead.
+Soulbound items can't be mailed and are skipped. Anything Standing Orders protects (Confirm, Locked, Always on me) is never sent, by either button. Postage is checked before each letter.
+
+If no destination is set yet, clicking either button (or the autopilot finding something to send) opens the settings window instead.
 
 ## Destination
 
@@ -88,21 +91,21 @@ Pick how routed items travel, per realm and faction:
 
 ## Autopilot
 
-Off by default. Turn it on in the settings window or with `/som auto on`: when you open a mailbox, Standing Orders: Mail sends after a second. In "everything" mode that empties your bags of every unbound item, so mark what you want to keep Locked in Standing Orders first.
+Off by default. Set it to **Mail marked** or **Mail all** in the settings window, or with `/som auto off|marked|all`: when you open a mailbox, Standing Orders: Mail sends that way after a second. Mail all empties your bags of every unbound item that isn't Junk or protected, so mark what you want to keep Locked in Standing Orders first.
 
 ## With other mail addons
 
 Standing Orders: Mail takes turns at the mailbox and never mixes its letters with another addon's:
 
-- **It waits its turn.** While another addon is opening or sending mail (TradeSkillMaster, Posty, Bulk Mail Inbox, Kerzo Postal Suite and ForeverMail all take turns the same way), Mail All waits, and the autopilot waits up to 30 seconds.
-- **Its letters carry only its items.** A letter starts from an empty Send Mail page. If another addon puts items there (Blackthornes Butler fills it for you, for one), Mail All stops and says so instead of sending them along.
-- **It stays where you can click it.** When another addon replaces the mail window (TradeSkillMaster hides it; ForeverMail and Kerzo Postal Suite make it invisible), Mail All and the gear move to a small bar of their own. Drag it by its icon; it stays where you leave it.
+- **It waits its turn.** While another addon is opening or sending mail (TradeSkillMaster, Posty, Bulk Mail Inbox, Kerzo Postal Suite and ForeverMail all take turns the same way), the buttons wait, and the autopilot waits up to 30 seconds.
+- **Its letters carry only its items.** A letter starts from an empty Send Mail page. If another addon puts items there (Blackthornes Butler fills it for you, for one), Mail stops and says so instead of sending them along.
+- **It stays where you can click it.** When another addon replaces the mail window (TradeSkillMaster hides it; ForeverMail and Kerzo Postal Suite make it invisible), the buttons and the gear move to a small bar of their own. Drag it by its icon; it stays where you leave it.
 - **It shows which it works with.** The settings window lists them (TradeSkillMaster, Bulk Mail, Bulk Mail Inbox, Blackthornes Butler, Posty, ForeverMail, Kerzo Postal Suite): green with a check when one is on and Mail is working alongside it, white when it's installed but off, gray when it isn't installed.
 - **It forwards what Open All brings in.** With the autopilot on, items taken from the inbox by any addon's Open All are sent once the mailbox is quiet. On the bank (through the bank), that forwards routed items to their characters.
 
 ## Commands
 
-`/som` (send), `/som config`, `/som mode marked|all`, `/som to <name>|clear`, `/som auto on|off`, `/som model hub|direct`, `/som route <category|item> <character>|clear`, `/som routes`, `/som alts`, `/som forget <name>`, `/som status`, `/som debug`, `/som help`.
+`/som marked`, `/som all`, `/som config`, `/som button marked|all on|off`, `/som to <name>|clear`, `/som auto off|marked|all`, `/som minstack <0-100>`, `/som model hub|direct`, `/som route <category|item> <character>|clear`, `/som routes`, `/som alts`, `/som forget <name>`, `/som status`, `/som debug`, `/som help`.
 
 ## Support
 

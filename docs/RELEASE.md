@@ -30,7 +30,7 @@ tools, which need Python 3.10+ (see Mechanic's README to install them).
 
 ## Release checklist (step 3)
 
-**Waiting since the last release (none yet): 18 changes, 73 rows.**
+**Waiting since the last release (none yet): 19 changes, 79 rows.**
 
 To tick rows off, use the **Mail Release Checklist** page (https://claude.ai/artifact/G4Dn21v1NmNKQauTzvG5gn, private to you): ticks, Problem and Override buttons, saved into the page. `node tools/checklist-page.js <out.html> --state <state.json>` builds it from this checklist, keeping the page's ticks; Claude republishes it whenever the checklist changes.
 
@@ -78,7 +78,7 @@ and a section with an open problem or the row Claude is waiting on stays open.
 - [ ] 2.1.2 A new player's setup: `<env> profile clean --addon StandingOrders_Mail --addon !BugGrabber` (no saved data, and BugSack starts with no errors; restore brings the old ones back), then `<env> profile only StandingOrders_Mail !BugGrabber BugSack` (every other addon off) `auto executed · game closed` `auto validated · wow-env status`
 - [ ] 2.1.3 Start the game. At character select, open AddOns: only Standing Orders: Mail (with its medallion icon, not "Out of date"), !BugGrabber and BugSack are ticked
 - [ ] 2.1.4 Log in: no Lua errors, and the self-test passes (`smoke-selftest`) `auto validated · test journal`
-- [ ] 2.1.5 Open a mailbox: Mail All and the gear sit under the mail window; the settings window names your ruleset and faction, like "Send to (PvP, Horde):" (PvE, PvP, RP-PvE, RP-PvP or Hardcore; Forever has no realms), "Only items marked Mail" is greyed out and can't be ticked (no Custodian), and the warning that nothing is protected shows under "Everything that isn't soulbound" and in Mail All's tooltip; close the mailbox or walk away: Mail All and the gear go away with it
+- [ ] 2.1.5 Open a mailbox: the Mail buttons and the gear sit under the mail window; the settings window names your ruleset and faction, like "Send to (PvP, Horde):" (PvE, PvP, RP-PvE, RP-PvP or Hardcore; Forever has no realms), Mail marked is greyed out and can't be turned on (no Custodian), and the warning that nothing is protected shows under "Everything that isn't soulbound" and in Mail all's tooltip; close the mailbox or walk away: the Mail buttons and the gear go away with it
 - [ ] 2.1.6 Exit the game fully and tell Claude the clean install is done (closing the game restores nothing, so restart as often as you like)
 - [ ] 2.1.7 `<env> restore` puts your saved settings and every addon's on/off state back `auto executed · after you say the clean install is done` `auto validated · restore verified`
 - [ ] 2.1.8 Upgrade: start the game and log in with your own data and addons: your destination, mode and routes are back, and no Standing Orders: Mail errors `auto validated · test journal and BugGrabber`
@@ -94,13 +94,13 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 <details open>
 <summary><b>2.2.1 Mail to a bank character: modes, destination, autopilot</b> (#1) · open · 0 / 8</summary>
 
-- [ ] 2.2.1.1 At a mailbox, **Mail All (n)** and the gear sit under the mail window, and the count matches your Mail items
-- [ ] 2.2.1.2 With no destination yet, Mail All opens the settings window instead of sending (`acc-no-destination`) `auto validated · test journal`
+- [ ] 2.2.1.1 At a mailbox, **Mail marked (n)**, **Mail all (n)** and the gear sit under the mail window, and Mail marked's count matches your Mail items
+- [ ] 2.2.1.2 With no destination yet, Mail all opens the settings window instead of sending (`acc-no-destination`) `auto validated · test journal`
 - [ ] 2.2.1.3 The dropdown lists your alts on this realm and faction by full name, class colored, with their level
-- [ ] 2.2.1.4 Marked mode: Mail All sends only items marked Mail, 12 per letter; soulbound and Locked items stay (`acc-send-marked`) `auto validated · test journal`
-- [ ] 2.2.1.5 Everything mode (`/som mode all`): Locked and Always on me items and VendorFlip's held items stay (`acc-send-all`) `auto validated · test journal`
+- [ ] 2.2.1.4 Mail marked sends only items marked Mail, 12 per letter; soulbound and Locked items stay (`acc-send-marked`) `auto validated · test journal`
+- [ ] 2.2.1.5 Mail all (`/som all`): Junk, Locked and Always on me items and VendorFlip's held items stay (`acc-send-all`) `auto validated · test journal`
 - [ ] 2.2.1.6 A typed name that isn't yours asks first, then shows the orange warning (`acc-not-mine-confirmed`) `auto validated · test journal`
-- [ ] 2.2.1.7 With the autopilot on, Mail All sends about a second after the mailbox opens (`acc-autopilot`) `auto validated · test journal`
+- [ ] 2.2.1.7 With the autopilot on (Mail marked or Mail all), it sends about a second after the mailbox opens (`acc-autopilot`) `auto validated · test journal`
 - [ ] 2.2.1.8 A wrong name: the letter fails, the items come back, and the error says to check the name (`acc-letter-failed`) `auto validated · test journal`
 
 </details>
@@ -141,7 +141,7 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 <summary><b>2.2.6 The medallion icon</b> (#10, #11) · open · 0 / 2</summary>
 
 - [ ] 2.2.6.1 The AddOn List shows the medallion icon next to Standing Orders: Mail
-- [ ] 2.2.6.2 The icon sits left of the settings window title, beside the title at Esc > Options > AddOns > Standing Orders: Mail, and at the start of the Mail All and gear tooltips; no green squares
+- [ ] 2.2.6.2 The icon sits left of the settings window title, beside the title at Esc > Options > AddOns > Standing Orders: Mail, and at the start of the Mail buttons' and gear tooltips; no green squares
 
 </details>
 
@@ -152,9 +152,9 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 - [ ] 2.2.7.2 **Use suggestions** routes Locked items to your rogue, and a profession category to a character at 300 in it (after each has logged in once)
 - [ ] 2.2.7.3 Pick up an item, click the slot, pick a character: the item shows in the list and wins over its category; **x** removes it
 - [ ] 2.2.7.4 Through the bank, on an alt: routed items go to the bank with the rest
-- [ ] 2.2.7.5 Through the bank, on the bank: Mail All (or the autopilot) forwards routed items to their characters and keeps the rest (`acc-route-forward`) `auto validated · test journal`
+- [ ] 2.2.7.5 Through the bank, on the bank: Mail all (or the autopilot) forwards routed items to their characters and keeps the rest (`acc-route-forward`) `auto validated · test journal`
 - [ ] 2.2.7.6 Direct, on an alt: routed items go straight to their characters, one letter each, and the rest to the bank (`acc-route-direct`) `auto validated · test journal`
-- [ ] 2.2.7.7 Direct, on the bank: Mail All says the bank never sends, and the autopilot stays quiet
+- [ ] 2.2.7.7 Direct, on the bank: Mail all says the bank never sends, and the autopilot stays quiet
 
 </details>
 
@@ -162,7 +162,7 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 <summary><b>2.2.8 Profession roles: levelling and masters</b> (#13) · open · 0 / 5</summary>
 
 - [ ] 2.2.8.1 On a character below 300, open its profession window: `/som routes` lists "<profession> (levelling, <rank>): <n> materials for skill-ups"
-- [ ] 2.2.8.2 On another character, Mail All sends that character a material from its orange or yellow recipes (through the bank: by way of the bank)
+- [ ] 2.2.8.2 On another character, Mail all sends that character a material from its orange or yellow recipes (through the bank: by way of the bank)
 - [ ] 2.2.8.3 A material only grey recipes use isn't sent to the levelling character: it goes to the bank, or to the category's master
 - [ ] 2.2.8.4 A material this character's own recipes need stays in its bags
 - [ ] 2.2.8.5 Untick "Levelling characters get..." in the routes window: that material goes the category's way instead
@@ -172,7 +172,7 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 <details open>
 <summary><b>2.2.9 Custodian, Quartermaster's new name</b> (#14) · open · 0 / 3</summary>
 
-- [ ] 2.2.9.1 With Standing Orders: Custodian loaded, "Only items marked Mail" works and Mail All sends the items marked Mail in Custodian
+- [ ] 2.2.9.1 With Standing Orders: Custodian loaded, Mail marked works and sends the items marked Mail in Custodian
 - [ ] 2.2.9.2 `/som help` ends with "...or /soc mail <item>", and nothing in Mail says Quartermaster
 - [ ] 2.2.9.3 With Custodian turned off, the warnings say "Standing Orders: Custodian isn't installed" with its CurseForge address
 
@@ -200,24 +200,24 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 
 - [ ] 2.2.12.1 `<env> snapshot pre-mail-addons`, before you install anything `auto executed · game closed` `auto validated · snapshot saved`
 - [ ] 2.2.12.2 In WowUp, install TradeSkillMaster, Bulk Mail, Bulk Mail Inbox, Blackthornes Butler Forever (and Blackthornes Tradeskills Forever if it asks for it), Posty Forever, ForeverMail and Kerzo Postal Suite, then tell Claude (their folders: TradeSkillMaster, BulkMail2, BulkMail2Inbox, Blackthornes_Butler, Posty_Forever, ForeverMail, KerzoPostalEnhacer; each bundles its own libraries)
-- [ ] 2.2.12.3 TradeSkillMaster: `<env> profile only StandingOrders_Mail StandingOrders_Custodian TradeSkillMaster !BugGrabber BugSack`; full restart; open a mailbox: Mail All and the gear sit on top of TSM's mail window at its right edge, move with it when you drag that window, and work (and move back under the default window if you switch TSM to it); TSM's Mailing tab still empties the mailbox and sends its operations; the two never send the same items twice; no errors from either `auto executed · game closed`
-- [ ] 2.2.12.4 Bulk Mail and Bulk Mail Inbox: `<env> profile only StandingOrders_Mail StandingOrders_Custodian BulkMail2 BulkMail2Inbox !BugGrabber BugSack`; full restart; give one item a Bulk Mail AutoSend rule and a Mail route: whichever sends first, the other skips it without errors; Bulk Mail Inbox still opens mail and its window doesn't cover Mail All `auto executed · game closed`
-- [ ] 2.2.12.5 Blackthornes Butler Forever (it fills mail through Blackthornes Tradeskills Forever: install that too): `<env> profile only StandingOrders_Mail StandingOrders_Custodian Blackthornes_Butler Blackthornes_TS !BugGrabber BugSack`; full restart; let Butler fill the Send Mail page: Mail All says the page already has items, Mail's autopilot waits, and both send normally once the page is clear; Butler doesn't fill a new letter after Mail's; no errors `auto executed · game closed`
-- [ ] 2.2.12.6 Posty Forever (Postal for Forever): `<env> profile only StandingOrders_Mail StandingOrders_Custodian Posty_Forever !BugGrabber BugSack`; full restart; Posty's Open All and select buttons don't overlap Mail All and the gear; Mail All sends; Posty's contacts don't change Mail's destination; Alt+Click on a bag item with the Send Mail page open: Posty attaches it and Custodian also changes its level (Custodian's to fix; reported); no errors `auto executed · game closed`
-- [ ] 2.2.12.7 ForeverMail (replaces the mail window): `<env> profile only StandingOrders_Mail StandingOrders_Custodian ForeverMail !BugGrabber BugSack`; full restart; open a mailbox: Mail All and the gear show on their own bar, not invisible under ForeverMail's window, and Mail All sends, and ForeverMail's own rules still work; no errors `auto executed · game closed`
+- [ ] 2.2.12.3 TradeSkillMaster: `<env> profile only StandingOrders_Mail StandingOrders_Custodian TradeSkillMaster !BugGrabber BugSack`; full restart; open a mailbox: the Mail buttons and the gear sit on top of TSM's mail window at its right edge, move with it when you drag that window, and work (and move back under the default window if you switch TSM to it); TSM's Mailing tab still empties the mailbox and sends its operations; the two never send the same items twice; no errors from either `auto executed · game closed`
+- [ ] 2.2.12.4 Bulk Mail and Bulk Mail Inbox: `<env> profile only StandingOrders_Mail StandingOrders_Custodian BulkMail2 BulkMail2Inbox !BugGrabber BugSack`; full restart; give one item a Bulk Mail AutoSend rule and a Mail route: whichever sends first, the other skips it without errors; Bulk Mail Inbox still opens mail and its window doesn't cover Mail all `auto executed · game closed`
+- [ ] 2.2.12.5 Blackthornes Butler Forever (it fills mail through Blackthornes Tradeskills Forever: install that too): `<env> profile only StandingOrders_Mail StandingOrders_Custodian Blackthornes_Butler Blackthornes_TS !BugGrabber BugSack`; full restart; let Butler fill the Send Mail page: Mail all says the page already has items, Mail's autopilot waits, and both send normally once the page is clear; Butler doesn't fill a new letter after Mail's; no errors `auto executed · game closed`
+- [ ] 2.2.12.6 Posty Forever (Postal for Forever): `<env> profile only StandingOrders_Mail StandingOrders_Custodian Posty_Forever !BugGrabber BugSack`; full restart; Posty's Open All and select buttons don't overlap the Mail buttons and the gear; Mail all sends; Posty's contacts don't change Mail's destination; Alt+Click on a bag item with the Send Mail page open: Posty attaches it and Custodian also changes its level (Custodian's to fix; reported); no errors `auto executed · game closed`
+- [ ] 2.2.12.7 ForeverMail (replaces the mail window): `<env> profile only StandingOrders_Mail StandingOrders_Custodian ForeverMail !BugGrabber BugSack`; full restart; open a mailbox: the Mail buttons and the gear show on their own bar, not invisible under ForeverMail's window, and Mail all sends, and ForeverMail's own rules still work; no errors `auto executed · game closed`
 - [ ] 2.2.12.8 Kerzo Postal Suite (replaces the mail window): `<env> profile only StandingOrders_Mail StandingOrders_Custodian KerzoPostalEnhacer !BugGrabber BugSack`; full restart; the same as 2.2.12.7, with Kerzo's mail rules `auto executed · game closed`
 - [ ] 2.2.12.9 `<env> restore` puts your addons back as they were `auto executed · after the last pass` `auto validated · restore verified`
 - [ ] 2.2.12.10 Keep or remove: uninstall in WowUp the test addons you don't want. The ones you keep stay off for normal play: Claude turned all eight (with Blackthornes Tradeskills) off for every character, so each pass above turns on only its own, and a restore never turns them all back on `auto executed · after you say which to keep`
-- [ ] 2.2.12.11 Your usual addons that touch the mailbox (ArkInventory's mail actions, Auctioneer's BeanCounter, Altoholic and DataStore, Syndicator, CraftProfit, ForeverPlus, LootOptimizer Forever, ElvUI, Titan Mail): open a mailbox and send with Mail All: no errors, ArkInventory's mail actions don't send the same items, and Altoholic shows the mail on the receiving alt
+- [ ] 2.2.12.11 Your usual addons that touch the mailbox (ArkInventory's mail actions, Auctioneer's BeanCounter, Altoholic and DataStore, Syndicator, CraftProfit, ForeverPlus, LootOptimizer Forever, ElvUI, Titan Mail): open a mailbox and send with Mail all: no errors, ArkInventory's mail actions don't send the same items, and Altoholic shows the mail on the receiving alt
 
 </details>
 
 <details open>
 <summary><b>2.2.13 Takes turns with other mail addons</b> (#18) · open · 0 / 4</summary>
 
-- [ ] 2.2.13.1 With ForeverMail or Kerzo Postal Suite, Mail All and the gear sit on a small bar of their own; drag it by the icon and it's there again next visit; with only the default mail window they sit under it as before
+- [ ] 2.2.13.1 With ForeverMail or Kerzo Postal Suite, the Mail buttons and the gear sit on a small bar of their own; drag it by the icon and it's there again next visit; with only the default mail window they sit under it as before
 - [ ] 2.2.13.2 With TradeSkillMaster's mail window, the bar sits on top of it; switch TSM to the default WoW mail window and they move back under it within a second
-- [ ] 2.2.13.3 Click Mail All while another addon is opening mail (Posty's Open All): it says the mailbox is busy, and works a moment later; a letter never carries another addon's items
+- [ ] 2.2.13.3 Click Mail all while another addon is opening mail (Posty's Open All): it says the mailbox is busy, and works a moment later; a letter never carries another addon's items
 - [ ] 2.2.13.4 Autopilot on, on the bank (through the bank): open all mail with Posty or TSM: the routed items that arrive go on to their characters once the inbox is quiet, and the rest stays
 
 </details>
@@ -233,8 +233,8 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 <details open>
 <summary><b>2.2.15 Clean-install fixes, and Forever rulesets instead of realms</b> (#20, #21) · open · 0 / 4</summary>
 
-- [ ] 2.2.15.1 With TradeSkillMaster's mail window, Mail All and the gear sit on top of it at its right edge and move with it (also in 2.2.12.3)
-- [ ] 2.2.15.2 Walk away from a mailbox, and close one with Escape: Mail All and the gear go away each time
+- [ ] 2.2.15.1 With TradeSkillMaster's mail window, the Mail buttons and the gear sit on top of it at its right edge and move with it (also in 2.2.12.3)
+- [ ] 2.2.15.2 Walk away from a mailbox, and close one with Escape: the Mail buttons and the gear go away each time
 - [ ] 2.2.15.3 Upgrade, with your own data (2.1.8): `/som status` lists your characters under their ruleset (PvP, PvE, RP-PvE, RP-PvP or Hardcore), not under an empty or server name, and your destination, routes and routing model are the same as before
 - [ ] 2.2.15.4 Log into each alt once: the dropdown lists every alt of your faction on that ruleset, and none from another ruleset
 
@@ -245,7 +245,7 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 
 - [ ] 2.2.16.1 `/som routes`: each category's character is a dropdown with an arrow; clicking it lists your characters on this ruleset and faction, and No route (to the bank)
 - [ ] 2.2.16.2 The first category is called **Locked items**, and the list ends with **Consumables, level 60** and **Consumables, levelling**
-- [ ] 2.2.16.3 Route each consumables category to a different alt, then Mail All: a level 60 consumable (a flask, a Major potion, Elixir of the Mongoose) goes to the first, a lower one (a Lesser Healing Potion, a Linen Bandage) to the second
+- [ ] 2.2.16.3 Route each consumables category to a different alt, then Mail all: a level 60 consumable (a flask, a Major potion, Elixir of the Mongoose) goes to the first, a lower one (a Lesser Healing Potion, a Linen Bandage) to the second
 - [ ] 2.2.16.4 Items: each routed item shows its icon and its link (never "item 2455"), and hovering the row shows the item's tooltip
 
 - [ ] 2.3 No step is still flagged as a problem
@@ -253,23 +253,34 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 <details open>
 <summary><b>2.2.17 Radio buttons, When to send, minimum stack</b> (#23) · open · 0 / 6</summary>
 
-- [ ] 2.2.17.1 `/som config`: "What to send" is two radio buttons (clicking either label picks it, and the other clears); with Custodian off, "Only items marked Mail" is grey and can't be picked
-- [ ] 2.2.17.2 The autopilot sits under its own **When to send** heading, apart from What to send
+- [ ] 2.2.17.1 Superseded by 2.2.19: the "What to send" radio buttons became two mailbox buttons, each turned on or off; tick this when 2.2.19.1 passes
+- [ ] 2.2.17.2 Superseded by 2.2.19: the autopilot is now three radio buttons under its own heading; tick this when 2.2.19.3 passes
 - [ ] 2.2.17.3 `/som routes`: Through the bank and Direct are radio buttons too
-- [ ] 2.2.17.4 The minimum stack slider starts at 50% ("Only mail an item once I hold 50% of a stack"); drag it to Any and to Full: the line above it follows, and the Mail All count changes with it
-- [ ] 2.2.17.5 With 5 of a 20 stack (for example Linen Cloth) and the slider at 50%, Mail All leaves it in your bags; with 12 it goes; `/som minstack 0` sends the 5 too
-- [ ] 2.2.17.6 With Custodian's wrap-around on (its build from Custodian PR #43), tick the autopilot (or `/som auto on`): Custodian's warning about Alt+Click taking an item to Mail shows in chat right away; with an older Custodian, nothing extra and no error
+- [ ] 2.2.17.4 The minimum stack slider starts at 50% ("Only mail an item once I hold 50% of a stack"); drag it to Any and to Full: the line above it follows, and the Mail all count changes with it
+- [ ] 2.2.17.5 With 5 of a 20 stack (for example Linen Cloth) and the slider at 50%, Mail all leaves it in your bags; with 12 it goes; `/som minstack 0` sends the 5 too
+- [ ] 2.2.17.6 With Custodian's wrap-around on (its build from Custodian PR #43), set the autopilot to Mail marked or Mail all (or `/som auto all`): Custodian's warning about Alt+Click taking an item to Mail shows in chat right away; with an older Custodian, nothing extra and no error
 - [ ] 2.4 Gate: `<env> watch -- node tools/release-check.js --state <this page's state>` is GREEN `auto executed · when the game exits` `auto validated · release-check.js`
 
 
 <details open>
 <summary><b>2.2.18 Custodian 1.2.0 marks: per copy, and Disenchant as no mark</b> (#24) · open · 0 / 4</summary>
 
-- [ ] 2.2.18.1 With Custodian's Disenchant level (its 1.2.0 build) and "Only items marked Mail": mark a BoE item Disenchant; Mail All doesn't count it and leaves it in your bags
-- [ ] 2.2.18.2 With "Everything that isn't soulbound": the same Disenchant item is counted and sent like any unbound item
-- [ ] 2.2.18.3 With Custodian's per-copy marks (its PR #53 build): mark only the copies with one enchant Mail (the item stays Normal); with "Only items marked Mail", Mail All sends that copy and leaves a copy without the enchant
-- [ ] 2.2.18.4 With "Everything that isn't soulbound": an item marked Junk stays in your bags (Mail All doesn't count it), and the note under that choice says Junk is skipped; routing its category to an alt doesn't send it either
+- [ ] 2.2.18.1 With Custodian's Disenchant level (its 1.2.0 build) and Mail marked: mark a BoE item Disenchant; Mail marked doesn't count it and leaves it in your bags
+- [ ] 2.2.18.2 With Mail all: the same Disenchant item is counted and sent like any unbound item
+- [ ] 2.2.18.3 With Custodian's per-copy marks (its PR #53 build): mark only the copies with one enchant Mail (the item stays Normal); Mail marked sends that copy and leaves a copy without the enchant
+- [ ] 2.2.18.4 With Mail all: an item marked Junk stays in your bags (Mail all's count doesn't include it), and the note under the buttons says Junk is skipped; routing its category to an alt doesn't send it either
 
+</details>
+
+<details open>
+<summary><b>2.2.19 Two mailbox buttons, and the autopilot off, marked or all</b> (#25) · open · 0 / 6</summary>
+
+- [ ] 2.2.19.1 At a mailbox: **Mail marked (n)** and **Mail all (n)** sit side by side left of the gear, each with its own count; Mail marked sends only your Mail items, Mail all everything unbound except Junk and protected items
+- [ ] 2.2.19.2 `/som config` → Mailbox buttons: untick Mail all and it disappears from the mailbox; tick it and it's back; the same for Mail marked (`/som button marked off` too)
+- [ ] 2.2.19.3 Autopilot is three radio buttons, Off, Mail marked and Mail all, under "Autopilot, when I open a mailbox"; with Mail marked it sends only Mail items a second after the mailbox opens, with Mail all everything unbound except Junk and protected items
+- [ ] 2.2.19.4 Turn both buttons off with the autopilot off: the settings window and chat say Mail does nothing
+- [ ] 2.2.19.5 Upgrade (2.1.8): with the autopilot on before, it's now set to the old mode (Mail marked or Mail all), and both buttons are on
+- [ ] 2.2.19.6 Without Custodian: Mail marked (the button and the autopilot choice) is greyed out and can't be picked, and only Mail all shows at the mailbox
 </details>
 
 <details open>
@@ -277,7 +288,7 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 
 - [ ] 3.1 The CurseForge project ID is in the `.toc` (`## X-Curse-Project-ID`) `auto executed · when you send the ID`
 - [ ] 3.2 SEO tuned with the wow-mod-seo skill: `docs/listing.md` refreshed (name, summary, categories, the README as the description, screenshot captions), and `node ~/.claude/skills/wow-mod-seo/scripts/lint-listing.js docs/listing.md --toc StandingOrders_Mail/StandingOrders_Mail.toc --readme README.md` is clean `auto executed · before prep` `auto validated · lint-listing.js`
-- [ ] 3.3.1 Shot `mailbox`: in a quiet spot (no players near, or face a wall), the mail window with Mail All (n) and the gear under it
+- [ ] 3.3.1 Shot `mailbox`: in a quiet spot (no players near, or face a wall), the mail window with Mail marked (n), Mail all (n) and the gear under it
 - [ ] 3.3.2 Shot `settings`: `/som config` beside the mailbox, with a destination picked
 - [ ] 3.3.3 Shot `routes`: `/som routes` with a few category routes (lockboxes, cloth) and one item route
 - [ ] 3.3.4 Shot `warning`: type a name that isn't yours, and capture the popup asking first
