@@ -1708,6 +1708,7 @@ local function PlaceHolder()
     holder:EnableMouse(true)
   end
   holder:Show()
+  RefreshUI() -- stacked under the mail window, side by side elsewhere (LayoutMailButtons)
   Debug("mailbox buttons %s", docked and "under the mail window" or tsm and "on top of TradeSkillMaster's mail window" or "on their own bar (the mail window is hidden or replaced)")
 end
 ns.PlaceHolder = PlaceHolder
@@ -1802,24 +1803,39 @@ local function CreateMailButtons()
   end
 end
 
--- Shows the buttons that are on, right to left from the gear, with their counts, and sizes the bar to fit.
+-- Shows the buttons that are on, with their counts, and sizes the bar to fit. Under the standard mail window
+-- they stack (Mail marked above Mail all, the gear beside the top one), so the bar stays clear of the Inbox and
+-- Send Mail tabs; on TradeSkillMaster's window and the floating bar they sit side by side, right to left from the gear.
 local function LayoutMailButtons(counts)
   if not (mailButtons and holder) then return end
-  local anchor, width = holder.gear, 28 + 26 -- the gear, and room for the drag icon when the bar floats
-  for _, mode in ipairs({ "all", "marked" }) do
+  local stacked = holder.docked == true
+  holder.stacked = stacked
+  local gear = holder.gear
+  gear:ClearAllPoints()
+  if stacked then gear:SetPoint("TOPRIGHT", holder, "TOPRIGHT", -2, -2) else gear:SetPoint("RIGHT", holder, "RIGHT", -2, 0) end
+  local prev, shown = nil, 0
+  for _, mode in ipairs(stacked and { "marked", "all" } or { "all", "marked" }) do
     local b = mailButtons[mode]
     if ButtonOn(mode) then
       b:ClearAllPoints()
-      b:SetPoint("RIGHT", anchor, "LEFT", -2, 0)
+      if stacked then
+        if prev then b:SetPoint("TOPRIGHT", prev, "BOTTOMRIGHT", 0, -2) else b:SetPoint("TOPRIGHT", gear, "TOPLEFT", -2, 0) end
+      else
+        b:SetPoint("RIGHT", prev or gear, "LEFT", -2, 0)
+      end
       b:SetText(run.active and "Sending..." or ("%s (%d)"):format(MODE_TEXT[mode], counts and counts[mode] or 0))
       b:SetEnabled(not run.active)
       b:Show()
-      anchor, width = b, width + 114
+      prev, shown = b, shown + 1
     else
       b:Hide()
     end
   end
-  holder:SetWidth(width)
+  if stacked then
+    holder:SetSize(28 + 114, math.max(1, shown) * 24 + 2)
+  else
+    holder:SetSize(28 + 26 + 114 * shown, 26) -- the gear, room for the drag icon, and each button
+  end
 end
 
 function RefreshUI()

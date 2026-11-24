@@ -30,7 +30,7 @@ tools, which need Python 3.10+ (see Mechanic's README to install them).
 
 ## Release checklist (step 3)
 
-**Waiting since the last release (none yet): 22 changes, 88 rows.**
+**Waiting since the last release (none yet): 23 changes, 90 rows.**
 
 To tick rows off, use the **Mail Release Checklist** page (https://claude.ai/artifact/G4Dn21v1NmNKQauTzvG5gn, private to you): ticks, Problem and Override buttons, saved into the page. `node tools/checklist-page.js <out.html> --state <state.json>` builds it from this checklist, keeping the page's ticks; Claude republishes it whenever the checklist changes.
 
@@ -276,7 +276,7 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 <details open>
 <summary><b>2.2.19 Two mailbox buttons, and the autopilot off, marked or all</b> (#25) · open · 0 / 6</summary>
 
-- [ ] 2.2.19.1 At a mailbox: **Mail marked (n)** and **Mail all (n)** sit side by side left of the gear, each with its own count; Mail marked sends only your Mail items, Mail all everything unbound except Junk and protected items
+- [ ] 2.2.19.1 At a mailbox: **Mail marked (n)** and **Mail all (n)** sit left of the gear (stacked under the standard mail window since 2.2.23), each with its own count; Mail marked sends only your Mail items, Mail all everything unbound except Junk and protected items
 - [ ] 2.2.19.2 `/som config` → Mailbox buttons: untick Mail all and it disappears from the mailbox; tick it and it's back; the same for Mail marked (`/som button marked off` too)
 - [ ] 2.2.19.3 Autopilot is three radio buttons, Off, Mail marked and Mail all, under "Autopilot, when I open a mailbox"; with Mail marked it sends only Mail items a second after the mailbox opens, with Mail all everything unbound except Junk and protected items
 - [ ] 2.2.19.4 Turn both buttons off with the autopilot off: the settings window and chat say Mail does nothing
@@ -306,6 +306,13 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 
 - [ ] 2.2.22.1 `/som config` → **Chat logging**: a dropdown of Off, Basic and Verbose (Verbose only on a build from the repo, or once chosen); picking one says so in chat and `/som status` shows it; on this first load your install, which had no saved level, keeps Basic
 - [ ] 2.2.22.2 `/som log off|basic|verbose` sets it, `/som log loud` is refused; `/som debug` turns Verbose on, and again goes back to the level you had (Basic stays Basic)
+</details>
+
+<details open>
+<summary><b>2.2.23 The mailbox buttons stack under the standard mail window</b> (#29) · open · 0 / 2</summary>
+
+- [ ] 2.2.23.1 Standard mail window: **Mail marked** sits above **Mail all**, with the gear beside Mail marked, all right-aligned under the window; the Inbox and Send Mail tabs are uncovered and clickable; turn one button off and the other moves up
+- [ ] 2.2.23.2 With TradeSkillMaster (on top of its window) or ForeverMail/Kerzo (the floating bar), the buttons stay side by side as before
 </details>
 
 <details open>

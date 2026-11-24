@@ -8,6 +8,7 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 ### Added
 
+- **Stacked mailbox buttons:** under the standard mail window, Mail marked sits above Mail all, so the buttons no longer cover the Inbox and Send Mail tabs. On TradeSkillMaster's window and the floating bar they stay side by side.
 - **Chat logging levels:** Off, Basic or Verbose, from the settings window or `/som log off|basic|verbose`. What was mailed, warnings and replies to commands always show; Basic adds a line per letter and other routine steps, Verbose debugging detail. Off by default on every build, and your choice is kept through updates (an install from the repo that was logging at Basic keeps Basic). `/som debug` now switches Verbose on, then back to your level.
 - **Key bindings:** Mail marked and Mail all can each have a key (Options → Key Bindings → AddOns → Standing Orders: Mail), which works even with that button turned off.
 - **Characters window:** **Characters...** in the settings window (or `/som alts`) lists the characters Mail knows here, with an x to forget one you deleted; the destination dropdown has **Forget a character** too.

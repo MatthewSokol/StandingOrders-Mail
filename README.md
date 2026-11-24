@@ -37,7 +37,7 @@ Standing Orders: Custodian is optional. Without it only Mail all works, and noth
 
 ## Mailbox buttons
 
-Under the mail window:
+Under the mail window, stacked so they leave its tabs clear (side by side on the bar another mail addon gets):
 
 | Button | Does |
 |---|---|
