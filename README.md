@@ -45,7 +45,7 @@ Under the mail window:
 | **Mail all (*n*)** | Mails everything unbound except Junk and protected items (*n* stacks) |
 | ⚙ | Opens the settings |
 
-Turn either button off in the settings window (or `/som button marked|all on|off`) and it disappears. With both off and the autopilot off, Standing Orders: Mail does nothing, and the settings window says so.
+Each can have a key too: Options → Key Bindings → AddOns → Standing Orders: Mail. Turn either button off in the settings window (or `/som button marked|all on|off`) and it disappears; its key still works. With both off and the autopilot off, Standing Orders: Mail does nothing, and the settings window says so.
 
 Soulbound items can't be mailed and are skipped. Anything Standing Orders protects (Confirm, Locked, Always on me) is never sent, by either button. Postage is checked before each letter.
 

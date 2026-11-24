@@ -18,6 +18,7 @@ Pipeline: `.devroutine/pipeline.json`, run with the dev-routine skill (`pipeline
 - `StandingOrders_Mail/StandingOrders_Mail.lua`: the WoW side (events, sending, settings window, slash commands). `ns.Snapshot()` exposes state for tests.
 - `StandingOrders_Mail/SelfTest.lua`: in-game self-tests, run at login into the test journal (`ns.Journal`, `StandingOrdersMailDB.journal`: version, step id, ok, counts only, never names) and from Mechanic's Tests tab. New features journal the checklist step they prove; add the step to `tools/release-check.js` and `docs/RELEASE.md`.
 - `StandingOrders_Mail/Mechanic.lua`: optional MechanicLib integration (debug buffer, the self-tests). Mechanic is never a dependency: everything is guarded by `LibStub and LibStub("MechanicLib-1.0", true)`.
+- `StandingOrders_Mail/Bindings.xml`: key bindings (loaded by the game without a .toc line), named by `BINDING_NAME_*` globals at the top of the main Lua; `node tools/run.js check` checks each is named and calls an `MA` method. Every action gets two or three ways to trigger it (wow-mod-dev ui.md §4).
 - Debug output goes through `Debug()` → `ns.Log` (Mechanic's console) and to chat with `/som debug`.
 
 ## Release

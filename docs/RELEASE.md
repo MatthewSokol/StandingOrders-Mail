@@ -30,7 +30,7 @@ tools, which need Python 3.10+ (see Mechanic's README to install them).
 
 ## Release checklist (step 3)
 
-**Waiting since the last release (none yet): 20 changes, 83 rows.**
+**Waiting since the last release (none yet): 21 changes, 86 rows.**
 
 To tick rows off, use the **Mail Release Checklist** page (https://claude.ai/artifact/G4Dn21v1NmNKQauTzvG5gn, private to you): ticks, Problem and Override buttons, saved into the page. `node tools/checklist-page.js <out.html> --state <state.json>` builds it from this checklist, keeping the page's ticks; Claude republishes it whenever the checklist changes.
 
@@ -290,6 +290,14 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 - [ ] 2.2.20.2 In the characters window, click a character's **x**: it's gone from the list and from the destination dropdown, and chat says it comes back if it logs in again; this character has no x
 - [ ] 2.2.20.3 Destination dropdown → **Forget a character** → pick one: it's forgotten the same way
 - [ ] 2.2.20.4 `/som forget <name>` forgets one too; `/som forget` with this character's name refuses
+</details>
+
+<details open>
+<summary><b>2.2.21 Key bindings for Mail marked and Mail all</b> (#27) · open · 0 / 3</summary>
+
+- [ ] 2.2.21.1 Esc → Options → Key Bindings → AddOns: **Standing Orders: Mail** lists **Mail marked** and **Mail all**; bind each to a key, with no error
+- [ ] 2.2.21.2 At a mailbox, press the Mail marked key: it sends like the Mail marked button; press the Mail all key: it sends like Mail all, even with the Mail all button turned off
+- [ ] 2.2.21.3 Away from a mailbox, press either key: chat says "Open a mailbox first." and nothing else happens
 </details>
 
 <details open>
