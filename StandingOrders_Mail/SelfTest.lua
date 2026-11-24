@@ -53,6 +53,7 @@ local function Result(id)
     local valid = CL ~= nil and CL.LEVELS[s.chatLog] ~= nil
     local default = CL and CL.Level(nil, v)
     local ok = valid and (s.chatLogSaved or s.chatLog == default) and CL.Level(nil, "1.2.0") == "off" and CL.Level(nil, "abc1234") == "basic"
+      and CL.IsDevBuild("@project-version@") == true -- the unfilled token is a dev build (wow-mod-dev 1.9.1's snippet fix)
     return { passed = ok and true or false, message = ok and ("Chat logging: " .. tostring(s.chatLog)) or "Chat logging level is wrong",
       details = { Detail("level", s.chatLog, valid), Detail("saved choice", s.chatLogSaved, true),
         Detail("build", v and (CL and CL.IsDevBuild(v) and "dev" or "release") or "?", true), Detail("default for this build", default, true) } }
