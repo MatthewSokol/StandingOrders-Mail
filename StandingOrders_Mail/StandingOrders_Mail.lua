@@ -1,6 +1,7 @@
 -- Standing Orders: Mail: mails items to one character (your bank alt), 12 to a letter. Two modes: only the items
 -- Custodian has marked Mail, or everything that isn't soulbound (still skipping what Custodian protects).
--- A "Mail All" button sits under the mailbox, and the autopilot can send when a mailbox opens.
+-- "Mail marked" and "Mail all" buttons sit under the mailbox (each can be turned off), and the autopilot can
+-- send either way when a mailbox opens.
 -- The destination is kept per realm and faction. It's normally one of your alts (every character that
 -- logs in with Standing Orders: Mail is remembered), but can be a guild member or any name, with a warning when it
 -- isn't one of your characters.
@@ -75,11 +76,35 @@ end
 
 local MAIL_LEVEL = CUS and CUS.LEVELS and CUS.LEVELS.MAIL
 
-local MODE_TEXT = {
-  marked = "Only items marked Mail in Standing Orders",
-  all = "Everything that isn't soulbound",
+-- Two ways to send, each its own mailbox button (turned on or off apart), and the autopilot picks one of
+-- them or none: "marked" (items marked Mail in Standing Orders) and "all" (everything that isn't soulbound,
+-- except Junk and what Standing Orders protects).
+local MODE_TEXT = { marked = "Mail marked", all = "Mail all" }
+local MODE_LONG = {
+  marked = "items marked Mail in Standing Orders",
+  all = "everything that isn't soulbound, except Junk and what Standing Orders protects",
 }
-local function Mode() return Select.Mode(db and db.mode) end
+-- The mode of the send in progress, or the last one. Collect and the messages read it.
+local curMode = "marked"
+local function Mode() return curMode end
+-- Is this mailbox button on? "Mail marked" needs Custodian's Mail level.
+local function ButtonOn(mode)
+  if mode == "marked" and not MAIL_LEVEL then return false end
+  return not (db and db.buttons and db.buttons[mode] == false)
+end
+-- The autopilot: "off", "marked" or "all" (marked counts as off without Custodian's Mail level).
+local function Autopilot()
+  local a = db and db.autopilot
+  if a == "marked" and not MAIL_LEVEL then return "off" end
+  return (a == "marked" or a == "all") and a or "off"
+end
+-- The mode Send now and a bare /som use: the autopilot's, else the first button that's on, else marked if it can.
+local function DefaultMode()
+  if Autopilot() ~= "off" then return Autopilot() end
+  if ButtonOn("marked") then return "marked" end
+  if ButtonOn("all") then return "all" end
+  return MAIL_LEVEL and "marked" or "all"
+end
 
 -- Custodian's wrap-around: one Alt+Left-click takes an Always on me item to Junk, the next to Mail, which the
 -- autopilot then sends by itself. Custodian words the warning (WrapWarning, nil when there's nothing to warn
@@ -505,7 +530,16 @@ local function MaxStack(id)
   return Info and select(8, Info(id))
 end
 
-local function Collect(skip)
+-- mode: "marked" or "all" (default: the current one, Mode()).
+local function Collect(skip, mode)
+  if mode and mode ~= curMode then
+    local old = curMode
+    curMode = mode
+    local ok, list = pcall(Collect, skip)
+    curMode = old
+    if not ok then error(list, 0) end
+    return list
+  end
   local list, bank, rules, model, needs = {}, MA:GetDestination(), Routes(), Model(), NeedsHere()
   -- The minimum stack (Select.FullEnough) counts all of an item in your bags, so add them up first.
   local pct, totals = Select.MinStack(db and db.minStack), {}
@@ -527,7 +561,7 @@ local function Collect(skip)
   return list
 end
 
-local function CountMailItems() return #Collect() end
+local function CountMailItems(mode) return #Collect(nil, mode) end
 
 local function SendSlotsUsed()
   local n = 0
@@ -543,7 +577,7 @@ end
 -- addon is taking mail or sending. Their items on the Send Mail page never go out in Mail's letters.
 
 local WAIT_TURN, WAIT_MAX = 0.3, 15 -- seconds between checks, and the longest a letter waits for its turn
-local NOT_OURS = "Another addon put items on the Send Mail page, so Mail All stopped to keep them out of its letters. Send or clear them, then click Mail All again."
+local NOT_OURS = "Another addon put items on the Send Mail page, so Mail stopped to keep them out of its letters. Send or clear them, then click Mail marked or Mail all again."
 
 local function MailBusy()
   return (C_Mail and C_Mail.IsCommandPending and C_Mail.IsCommandPending()) and true or false
@@ -619,7 +653,7 @@ function SendLetter()
   if not mailOpen then return Finish("The mailbox closed, so sending stopped.") end
   if MailBusy() then
     run.waited = (run.waited or 0) + WAIT_TURN
-    if run.waited > WAIT_MAX then return Finish("Another addon kept the mailbox busy, so sending stopped. Click Mail All to try again.") end
+    if run.waited > WAIT_MAX then return Finish("Another addon kept the mailbox busy, so sending stopped. Click Mail marked or Mail all to try again.") end
     return C_Timer.After(WAIT_TURN, SendLetter)
   end
   run.waited = 0
@@ -673,7 +707,7 @@ function SendLetter()
         waited = waited + WAIT_TURN
         if waited > WAIT_MAX then
           if ClearSendMail then ClearSendMail() end
-          return Finish("Another addon kept the mailbox busy, so sending stopped. Click Mail All to try again.")
+          return Finish("Another addon kept the mailbox busy, so sending stopped. Click Mail marked or Mail all to try again.")
         end
         return C_Timer.After(WAIT_TURN, SendNow)
       end
@@ -699,13 +733,13 @@ end
 local AUTO_PATIENCE = 30
 local autoToken, autoUntil = 0, 0
 local function TryAutopilot(token)
-  if token ~= autoToken or not (mailOpen and db.autopilot) or run.active then return end
+  if token ~= autoToken or not mailOpen or Autopilot() == "off" or run.active then return end
   if MailBusy() or SendSlotsUsed() > 0 then
     if GetTime() < autoUntil then return C_Timer.After(1, function() TryAutopilot(token) end) end
     return Debug("autopilot stopped waiting: the mailbox stayed busy, or the Send Mail page kept another addon's items")
   end
-  arrivedBase = CountMailItems()
-  MA:Send(true)
+  arrivedBase = CountMailItems(Autopilot())
+  MA:Send(true, Autopilot())
 end
 local function StartAutopilot(delay)
   autoToken = autoToken + 1
@@ -715,7 +749,9 @@ local function StartAutopilot(delay)
 end
 
 -- auto: called by the autopilot (quiet when there's nothing to do or this is the bank character).
-function MA:Send(auto)
+-- mode: "marked" or "all" (default: DefaultMode()).
+function MA:Send(auto, mode)
+  if not run.active then curMode = (mode == "marked" or mode == "all") and mode or DefaultMode() end
   local isBank = db and MA:GetDestination() and IsMe(MA:GetDestination())
   if Mode() == "marked" and not MAIL_LEVEL and not isBank then
     if auto then return end
@@ -764,18 +800,34 @@ end
 
 function MA:IsSending() return run.active end
 
-function MA:SetMode(mode)
+-- Turns a mailbox button on or off.
+function MA:SetButton(mode, on)
   if mode ~= "marked" and mode ~= "all" then return end
-  if mode == "marked" and not MAIL_LEVEL then
+  if mode == "marked" and on and not MAIL_LEVEL then
     RefreshUI()
     return Err(CUS and ("This " .. CUS_NAME .. " version has no Mail level. Update it.") or ("Needs " .. CUS_NAME .. " (" .. CUS_URL .. ") to mark items Mail."))
   end
-  db.mode = mode
-  if mode == "all" then
-    Warn("Now sending everything that isn't soulbound%s.",
-      CUS and ", except Standing Orders Confirm, Locked and Always on me items" or (" (" .. CUS_NAME .. " isn't installed, so nothing is protected)"))
-  else
-    Print("Now sending only items marked Mail in Standing Orders.")
+  db.buttons[mode] = on and true or false
+  Print("%s button %s.", MODE_TEXT[mode], on and "on" or "off")
+  if on and mode == "all" and not CUS then Warn("%s isn't installed, so nothing is protected: Mail all sends every unbound item.", CUS_NAME) end
+  if not ButtonOn("marked") and not ButtonOn("all") and Autopilot() == "off" then
+    Warn("Both buttons and the autopilot are off, so %s does nothing.", NAME)
+  end
+  RefreshUI()
+end
+
+-- The autopilot: "off", "marked" or "all".
+function MA:SetAutopilot(v)
+  if v ~= "off" and v ~= "marked" and v ~= "all" then return end
+  if v == "marked" and not MAIL_LEVEL then
+    RefreshUI()
+    return Err(CUS and ("This " .. CUS_NAME .. " version has no Mail level. Update it.") or ("Needs " .. CUS_NAME .. " (" .. CUS_URL .. ") to mark items Mail."))
+  end
+  db.autopilot = v
+  Print(v == "off" and "Autopilot off." or "Autopilot: %s when a mailbox opens (%s).", MODE_TEXT[v], MODE_LONG[v])
+  if v ~= "off" then WrapWarning() end
+  if v == "off" and not ButtonOn("marked") and not ButtonOn("all") then
+    Warn("Both buttons and the autopilot are off, so %s does nothing.", NAME)
   end
   RefreshUI()
 end
@@ -960,7 +1012,7 @@ end
 
 local function CreateSettings()
   local f = CreateFrame("Frame", "StandingOrdersMailSettingsFrame", UIParent, "BasicFrameTemplateWithInset")
-  f:SetSize(380, 590)
+  f:SetSize(380, 620)
   f:SetFrameStrata("DIALOG")
   f:SetClampedToScreen(true)
   f:SetMovable(true)
@@ -1026,29 +1078,29 @@ local function CreateSettings()
   f.warning:SetWidth(348)
   f.warning:SetTextColor(1, 0.5, 0.25)
 
-  local whatLabel = Label(f, "What to send:", "GameFontHighlight")
+  -- Mailbox buttons: Mail marked and Mail all, each on or off.
+  local whatLabel = Label(f, "Mailbox buttons:", "GameFontHighlight")
   whatLabel:SetPoint("TOPLEFT", f.warning, "BOTTOMLEFT", 0, -10)
   f.modes = {}
   local prev = whatLabel
-  -- One or the other, so radio buttons (the label is clickable too).
   for _, mode in ipairs({ "marked", "all" }) do
-    local rb = CreateFrame("CheckButton", "StandingOrdersMailMode_" .. mode, f, "UIRadioButtonTemplate")
-    rb:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", prev == whatLabel and 2 or 0, prev == whatLabel and -6 or -4)
-    rb.Text = rawget(rb, "Text") or rawget(rb, "text") or _G["StandingOrdersMailMode_" .. mode .. "Text"]
-    rb.Text:SetFontObject("GameFontNormalSmall")
-    rb.Text:SetText(MODE_TEXT[mode])
-    rb:SetHitRectInsets(0, -260, 0, 0)
-    rb:SetScript("OnClick", function(self) self:SetChecked(true); MA:SetMode(mode) end)
-    f.modes[mode] = rb
-    prev = rb
+    local cb = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+    cb:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", prev == whatLabel and -4 or 0, prev == whatLabel and -2 or 4)
+    cb.Text:SetFontObject("GameFontNormalSmall")
+    cb.Text:SetText(MODE_TEXT[mode] .. ": " .. MODE_LONG[mode])
+    cb.Text:SetWidth(320)
+    cb.Text:SetJustifyH("LEFT")
+    cb:SetScript("OnClick", function(self) MA:SetButton(mode, self:GetChecked()) end)
+    f.modes[mode] = cb
+    prev = cb
   end
   f.modeNote = Label(f, "", "GameFontHighlightSmall")
-  f.modeNote:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 20, -2)
-  f.modeNote:SetWidth(326)
+  f.modeNote:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 26, 0)
+  f.modeNote:SetWidth(322)
 
   -- Minimum stack: a slider from 0 (any amount) to 100 (full stacks only), in steps of 10.
   local minLabel = Label(f, "", "GameFontNormalSmall")
-  minLabel:SetPoint("TOPLEFT", f.modeNote, "BOTTOMLEFT", -20, -10)
+  minLabel:SetPoint("TOPLEFT", f.modeNote, "BOTTOMLEFT", -26, -10)
   f.minLabel = minLabel
   local slider = CreateFrame("Slider", "StandingOrdersMailMinStack", f, "OptionsSliderTemplate")
   slider:SetPoint("TOPLEFT", minLabel, "BOTTOMLEFT", 4, -8)
@@ -1074,21 +1126,31 @@ local function CreateSettings()
   slider:SetScript("OnLeave", GameTooltip_Hide)
   f.minStack = slider
 
-  -- When to send: separate from what to send.
-  local whenLabel = Label(f, "When to send:", "GameFontHighlight")
+  -- The autopilot: off, Mail marked or Mail all, one of three, so radio buttons.
+  local whenLabel = Label(f, "Autopilot, when I open a mailbox:", "GameFontHighlight")
   whenLabel:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", -4, -18)
-  local auto = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-  auto:SetPoint("TOPLEFT", whenLabel, "BOTTOMLEFT", -4, -2)
-  auto.Text:SetText("Autopilot: send when I open a mailbox")
-  auto:SetScript("OnClick", function(self)
-    db.autopilot = self:GetChecked() and true or false
-    Print("Autopilot %s.", db.autopilot and "on" or "off")
-    if db.autopilot then WrapWarning() end
-  end)
-  f.auto = auto
+  f.autos = {}
+  prev = whenLabel
+  for i, v in ipairs({ "off", "marked", "all" }) do
+    local rb = CreateFrame("CheckButton", "StandingOrdersMailAuto_" .. v, f, "UIRadioButtonTemplate")
+    if i == 1 then rb:SetPoint("TOPLEFT", whenLabel, "BOTTOMLEFT", 2, -6) else rb:SetPoint("LEFT", prev, "RIGHT", 100, 0) end
+    rb.Text = rawget(rb, "Text") or rawget(rb, "text") or _G["StandingOrdersMailAuto_" .. v .. "Text"]
+    rb.Text:SetFontObject("GameFontNormalSmall")
+    rb.Text:SetText(v == "off" and "Off" or MODE_TEXT[v])
+    rb:SetHitRectInsets(0, -90, 0, 0)
+    rb:SetScript("OnClick", function(self) self:SetChecked(true); MA:SetAutopilot(v) end)
+    f.autos[v] = rb
+    prev = rb
+  end
+  -- Everything off: Mail does nothing, so say so.
+  f.idle = Label(f, "", "GameFontHighlightSmall")
+  f.idle:SetPoint("TOPLEFT", f.autos.off, "BOTTOMLEFT", -2, -6)
+  f.idle:SetWidth(348)
+  f.idle:SetTextColor(1, 0.5, 0.25)
+  local auto = f.idle
 
   f.count = Label(f, "", "GameFontHighlightSmall")
-  f.count:SetPoint("TOPLEFT", auto, "BOTTOMLEFT", 4, -4)
+  f.count:SetPoint("TOPLEFT", auto, "BOTTOMLEFT", 0, -4)
   f.count:SetWidth(348)
 
   -- Works with these mail addons: two columns, like Custodian's bag list; refreshed in RefreshUI.
@@ -1400,12 +1462,12 @@ function MA:ShowRoutes()
 end
 
 ---------------------------------------------------------------------------------------------------
--- Mailbox buttons: [Mail All (n)] [gear], in a holder of their own. Under the mail window while it's visible;
+-- Mailbox buttons: [Mail marked (n)] [Mail all (n)] [gear], in a holder of their own. Under the mail window while it's visible;
 -- when another addon replaces that window (TradeSkillMaster hides it, ForeverMail and Kerzo Postal Suite make
 -- it invisible and unclickable), the holder becomes a small bar you drag by its icon, kept where you leave it.
 -- The buttons used to be the mail window's children, so they vanished with it, or stayed clickable unseen.
 
-local mailButton, holder
+local mailButtons, holder -- the mailbox buttons ({ marked, all }) and the bar they sit in
 
 local function MailWindowUsable()
   if not (MailFrame and MailFrame:IsShown()) then return false end
@@ -1478,7 +1540,7 @@ local function CreateHolder()
     if self.docked then return end
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:AddLine(ICON_TEXT .. NAME)
-    GameTooltip:AddLine("Another addon replaced the mail window, so Mail All waits here. Drag the icon to move it.", 1, 1, 1, true)
+    GameTooltip:AddLine("Another addon replaced the mail window, so its buttons wait here. Drag the icon to move it.", 1, 1, 1, true)
     GameTooltip:Show()
   end)
   holder:SetScript("OnLeave", GameTooltip_Hide)
@@ -1493,7 +1555,7 @@ local function CreateHolder()
 end
 
 local function CreateMailButtons()
-  if not MailFrame or mailButton then return end
+  if not MailFrame or mailButtons then return end
   CreateHolder()
   local gear = CreateFrame("Button", "StandingOrdersMailSettingsButton", holder, "UIPanelButtonTemplate")
   gear:SetSize(24, 22)
@@ -1510,65 +1572,85 @@ local function CreateMailButtons()
   end)
   gear:SetScript("OnLeave", GameTooltip_Hide)
 
-  local b = CreateFrame("Button", "StandingOrdersMailButton", holder, "UIPanelButtonTemplate")
-  b:SetSize(100, 22)
-  b:SetPoint("RIGHT", gear, "LEFT", -2, 0)
-  b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  b:SetScript("OnClick", function(_, mouse)
-    if mouse == "RightButton" then return MA:ShowSettings() end
-    MA:Send()
-  end)
-  b:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(ICON_TEXT .. "Mail All")
-    local dest = MA:GetDestination()
-    if Mode() == "all" then
-      GameTooltip:AddLine("Mails everything that isn't soulbound, 12 to a letter.", 1, 1, 1, true)
-      if CUS then
-        GameTooltip:AddLine("Skips Standing Orders Confirm, Locked and Always on me items, and VendorFlip's held items.", 1, 1, 1, true)
-      else
+  holder.gear = gear
+  -- [Mail marked (n)] [Mail all (n)] [gear]: each button shows only while it's turned on (LayoutMailButtons).
+  mailButtons = {}
+  for _, mode in ipairs({ "marked", "all" }) do
+    local b = CreateFrame("Button", mode == "marked" and "StandingOrdersMailButton" or "StandingOrdersMailAllButton", holder, "UIPanelButtonTemplate")
+    b:SetSize(112, 22)
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    b:SetScript("OnClick", function(_, mouse)
+      if mouse == "RightButton" then return MA:ShowSettings() end
+      MA:Send(false, mode)
+    end)
+    b:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:AddLine(ICON_TEXT .. MODE_TEXT[mode])
+      local dest = MA:GetDestination()
+      GameTooltip:AddLine("Mails " .. MODE_LONG[mode] .. ", 12 to a letter.", 1, 1, 1, true)
+      if mode == "all" and not CUS then
         GameTooltip:AddLine(CUS_NAME .. " isn't installed, so nothing is protected.", 1, 0.5, 0.25, true)
       end
+      GameTooltip:AddLine("To: " .. DestText(dest), 1, 1, 1)
+      if dest and not FindAlt(dest) then
+        GameTooltip:AddLine("Not one of your characters: items sent to them are theirs.", 1, 0.5, 0.25, true)
+      end
+      GameTooltip:AddLine(("%d stacks to send"):format(CountMailItems(mode)), 1, 1, 1)
+      GameTooltip:AddLine("Right-click: settings", 0.6, 0.6, 0.6)
+      GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", GameTooltip_Hide)
+    mailButtons[mode] = b
+  end
+end
+
+-- Shows the buttons that are on, right to left from the gear, with their counts, and sizes the bar to fit.
+local function LayoutMailButtons(counts)
+  if not (mailButtons and holder) then return end
+  local anchor, width = holder.gear, 28 + 26 -- the gear, and room for the drag icon when the bar floats
+  for _, mode in ipairs({ "all", "marked" }) do
+    local b = mailButtons[mode]
+    if ButtonOn(mode) then
+      b:ClearAllPoints()
+      b:SetPoint("RIGHT", anchor, "LEFT", -2, 0)
+      b:SetText(run.active and "Sending..." or ("%s (%d)"):format(MODE_TEXT[mode], counts and counts[mode] or 0))
+      b:SetEnabled(not run.active)
+      b:Show()
+      anchor, width = b, width + 114
     else
-      GameTooltip:AddLine("Mails every item marked Mail in Standing Orders, 12 to a letter.", 1, 1, 1, true)
+      b:Hide()
     end
-    GameTooltip:AddLine("To: " .. DestText(dest), 1, 1, 1)
-    if dest and not FindAlt(dest) then
-      GameTooltip:AddLine("Not one of your characters: items sent to them are theirs.", 1, 0.5, 0.25, true)
-    end
-    GameTooltip:AddLine(("%d stacks to send"):format(CountMailItems()), 1, 1, 1)
-    GameTooltip:AddLine("Right-click: settings", 0.6, 0.6, 0.6)
-    GameTooltip:Show()
-  end)
-  b:SetScript("OnLeave", GameTooltip_Hide)
-  mailButton = b
+  end
+  holder:SetWidth(width)
 end
 
 function RefreshUI()
   if not db then return end
   RefreshRoutes()
   local dest = MA:GetDestination()
-  local n = CountMailItems()
-  if mailButton then
-    mailButton:SetText(run.active and "Sending..." or ("Mail All (%d)"):format(n))
-    mailButton:SetEnabled(not run.active)
-  end
+  local counts = { marked = CountMailItems("marked"), all = CountMailItems("all") }
+  LayoutMailButtons(counts)
   if settings and settings:IsShown() then
     settings.destLabel:SetText(("Send to (%s, %s):"):format(Place(), faction or "?"))
-    for mode, rb in pairs(settings.modes) do rb:SetChecked(Mode() == mode) end
+    for mode, cb in pairs(settings.modes) do cb:SetChecked(ButtonOn(mode)) end
+    for v, rb in pairs(settings.autos) do rb:SetChecked(Autopilot() == v) end
     local pct = Select.MinStack(db.minStack)
     settings.minLabel:SetText(pct == 0 and "Mail any amount of an item" or ("Only mail an item once I hold %d%% of a stack"):format(pct))
     if settings.minStack:GetValue() ~= pct then settings.minStack:SetValue(pct) end
-    -- A disabled check button keeps its label's color, so grey it out too.
-    settings.modes.marked:SetEnabled(MAIL_LEVEL ~= nil)
-    if MAIL_LEVEL then settings.modes.marked.Text:SetTextColor(1, 0.82, 0) else settings.modes.marked.Text:SetTextColor(0.5, 0.5, 0.5) end
-    if Mode() == "all" then
-      settings.modeNote:SetText(CUS and "Skips Standing Orders Confirm, Locked and Always on me items, and VendorFlip's held items, and Junk (that's for selling here). Mail items go too."
-        or ("|cffff8040" .. CUS_NAME .. " isn't installed, so nothing is protected: every unbound item goes.|r"))
-    else
-      settings.modeNote:SetText(MAIL_LEVEL and "Mark items Mail with Alt+Click in your bags. Standing Orders marks new unbound BoE greens and blues for you."
-        or ("|cffff8040Needs " .. CUS_NAME .. " (" .. CUS_URL .. ").|r"))
+    -- Without Custodian's Mail level, Mail marked can't be picked: grey it out (a disabled button keeps its
+    -- label's color otherwise).
+    for _, w in ipairs({ settings.modes.marked, settings.autos.marked }) do
+      w:SetEnabled(MAIL_LEVEL ~= nil)
+      if MAIL_LEVEL then w.Text:SetTextColor(1, 0.82, 0) else w.Text:SetTextColor(0.5, 0.5, 0.5) end
     end
+    if not MAIL_LEVEL then
+      settings.modeNote:SetText("|cffff8040Mail marked needs " .. CUS_NAME .. (CUS and " with a Mail level: update it."
+        or (" (" .. CUS_URL .. "). Without it, Mail all sends every unbound item: nothing is protected.")) .. "|r")
+    else
+      settings.modeNote:SetText("Mark items Mail with Alt+Click in your bags. Mail all skips Junk (for selling here), Confirm, Locked and Always on me items, and VendorFlip's held items.")
+    end
+    settings.idle:SetText((not ButtonOn("marked") and not ButtonOn("all") and Autopilot() == "off")
+      and ("Both buttons and the autopilot are off, so " .. NAME .. " does nothing.") or "")
     settings.pick:SetText(DestText(dest) .. "   ")
     if dest and IsMe(dest) then
       settings.warning:SetText(Model() == "hub" and "This character is the bank: it only forwards routed items to their characters."
@@ -1582,8 +1664,8 @@ function RefreshUI()
     else
       settings.warning:SetText("")
     end
-    settings.auto:SetChecked(db.autopilot)
-    settings.count:SetText(("%d stack%s to send (soulbound items can't be mailed). Routing: %s."):format(n, n == 1 and "" or "s", MODEL_TEXT[Model()]))
+    settings.count:SetText(("To send: %d stack%s with Mail marked, %d with Mail all (soulbound items can't be mailed). Routing: %s."):format(
+      counts.marked, counts.marked == 1 and "" or "s", counts.all, MODEL_TEXT[Model()]))
     settings.send:SetEnabled(mailOpen and not run.active)
     settings.send:SetText(run.active and "Sending..." or "Send now")
     for i, e in ipairs(MailAddons()) do
@@ -1608,7 +1690,7 @@ local function CreatePanel()
   title:SetPoint("LEFT", logo, "RIGHT", 8, 0)
   local note = Label(panel, "Mails items to a character you choose (per " .. PlaceWord() .. " and faction): either the ones you've marked Mail in Standing Orders, " ..
     "or everything that isn't soulbound. " ..
-    "Use the Mail All button under the mailbox, or turn on the autopilot to send when a mailbox opens.", "GameFontHighlight")
+    "Use the Mail marked and Mail all buttons under the mailbox, or set the autopilot to send when a mailbox opens.", "GameFontHighlight")
   note:SetPoint("TOPLEFT", logo, "BOTTOMLEFT", 0, -8)
   note:SetWidth(560)
   local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
@@ -1633,11 +1715,12 @@ end
 
 local function Help()
   Print("Commands:")
-  print("  /som - mail " .. WhatText() .. " to the destination (mailbox must be open)")
+  print("  /som marked - mail " .. MODE_LONG.marked .. " (mailbox must be open)")
+  print("  /som all - mail " .. MODE_LONG.all)
+  print("  /som button marked|all on|off - show or hide that mailbox button (now: Mail marked " .. (ButtonOn("marked") and "on" or "off") .. ", Mail all " .. (ButtonOn("all") and "on" or "off") .. ")")
   print("  /som config - open the settings")
-  print("  /som mode marked|all - send only items marked Mail, or everything that isn't soulbound (now: " .. Mode() .. ")")
   print("  /som to <name> - set the destination for this " .. PlaceWord() .. " and faction (/som to clear removes it)")
-  print("  /som auto on|off - send when a mailbox opens (now: " .. (db.autopilot and "on" or "off") .. ")")
+  print("  /som auto off|marked|all - when a mailbox opens, send nothing, Mail marked or Mail all (now: " .. Autopilot() .. ")")
   print("  /som minstack <0-100> - only mail an item once you hold that % of a stack (now: " .. Select.MinStack(db and db.minStack) .. "%; 0: any amount)")
   print("  /som model hub|direct - routed items go through the bank, or straight to their character (now: " .. Model() .. ")")
   print("  /som route <category|item link|item ID> <character>|clear - send those items to that character")
@@ -1653,10 +1736,10 @@ local function Status()
   local dest = MA:GetDestination()
   Print("Status:")
   print(("  %s (%s): send to %s"):format(Place(), faction or "?", DestText(dest)))
-  print("  autopilot: " .. (db.autopilot and "on" or "off") .. ", mailbox open: " .. tostring(mailOpen) ..
+  print("  autopilot: " .. Autopilot() .. ", mailbox open: " .. tostring(mailOpen) ..
     ", sending: " .. tostring(run.active))
-  print("  mode: " .. MODE_TEXT[Mode()] .. (Mode() == "all" and (CUS and " (skips items Standing Orders protects)" or (" (|cffff8040nothing protected, no " .. CUS_NAME .. "|r)")) or ""))
-  print(("  stacks to send: %d"):format(CountMailItems()))
+  print(("  buttons: Mail marked %s (%d stacks), Mail all %s (%d stacks)%s"):format(ButtonOn("marked") and "on" or "off", CountMailItems("marked"),
+    ButtonOn("all") and "on" or "off", CountMailItems("all"), CUS and "" or (" (|cffff8040nothing protected, no " .. CUS_NAME .. "|r)")))
   local rules, nRoutes = Routes(), 0
   for _ in pairs(rules.cats) do nRoutes = nRoutes + 1 end
   for _ in pairs(rules.items) do nRoutes = nRoutes + 1 end
@@ -1672,9 +1755,9 @@ function ns.Snapshot()
   return {
     loaded = db ~= nil, realm = realm, me = me, faction = faction, surnames = SURNAMES,
     dest = dest, destIsAlt = dest and FindAlt(dest) ~= nil or false, destIsMe = dest and IsMe(dest) or false,
-    mode = Mode(), autopilot = db and db.autopilot, mailOpen = mailOpen, sending = run.active,
+    mode = Mode(), autopilot = db and Autopilot(), buttons = db and { marked = ButtonOn("marked"), all = ButtonOn("all") }, mailOpen = mailOpen, sending = run.active,
     stacks = db and CountMailItems() or 0, alts = db and realm and #AltsHere() or 0,
-    custodian = CUS ~= nil, mailLevel = MAIL_LEVEL, button = mailButton ~= nil, model = db and realm and Model(),
+    custodian = CUS ~= nil, mailLevel = MAIL_LEVEL, button = mailButtons ~= nil, model = db and realm and Model(),
   }
 end
 
@@ -1698,7 +1781,13 @@ SlashCmdList.SOM = function(msg)
   local cmd, rest = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = cmd:lower()
   if cmd == "" or cmd == "send" then
-    MA:Send()
+    MA:Send(false, (rest == "marked" or rest == "all") and rest or nil)
+  elseif cmd == "marked" or cmd == "all" then
+    MA:Send(false, cmd)
+  elseif cmd == "button" or cmd == "buttons" then
+    local m, v = rest:lower():match("^(%S*)%s*(%S*)$")
+    if (m == "marked" or m == "all") and (v == "on" or v == "off") then MA:SetButton(m, v == "on")
+    else Err("Use /som button marked|all on|off (now: Mail marked %s, Mail all %s).", ButtonOn("marked") and "on" or "off", ButtonOn("all") and "on" or "off") end
   elseif cmd == "config" or cmd == "settings" or cmd == "options" then
     MA:ShowSettings()
   elseif cmd == "to" then
@@ -1707,18 +1796,10 @@ SlashCmdList.SOM = function(msg)
     MA:SetDestination(rest)
   elseif cmd == "auto" then
     local v = rest:lower()
-    if v == "on" then db.autopilot = true
-    elseif v == "off" then db.autopilot = false
-    elseif v == "" then db.autopilot = not db.autopilot
-    else return Err("Use /som auto on or off.") end
-    Print("Autopilot %s.", db.autopilot and "on" or "off")
-    if db.autopilot then WrapWarning() end
-    RefreshUI()
-  elseif cmd == "mode" then
-    local v = rest:lower()
-    if v == "marked" or v == "all" then MA:SetMode(v)
-    elseif v == "" then Print("Mode: %s.", MODE_TEXT[Mode()])
-    else Err("Use /som mode marked or all.") end
+    if v == "on" then v = MAIL_LEVEL and "marked" or "all" end
+    if v == "off" or v == "marked" or v == "all" then MA:SetAutopilot(v)
+    elseif v == "" then Print("Autopilot: %s.", Autopilot() == "off" and "off" or MODE_TEXT[Autopilot()])
+    else Err("Use /som auto off, marked or all.") end
   elseif cmd == "minstack" then
     local v = tonumber((rest:gsub("%%", "")))
     if v then
@@ -1805,8 +1886,12 @@ f:SetScript("OnEvent", function(_, event, arg1)
     db.routes = db.routes or {} -- ["realm|faction"] = { items = { [id] = name }, cats = { [category] = name } }
     db.model = db.model or {}   -- ["realm|faction"] = "hub" (the default) or "direct"
     db.levelling = db.levelling or {} -- ["realm|faction"] = false turns off routing levelling materials
-    if db.autopilot == nil then db.autopilot = false end
-    if db.mode == nil then db.mode = MAIL_LEVEL and "marked" or "all" end
+    -- The autopilot was on/off with one mode for everything (db.mode); now it picks its own mode, and each
+    -- mode has its own mailbox button (both on).
+    if db.autopilot == true then db.autopilot = Select.Mode(db.mode)
+    elseif db.autopilot ~= "marked" and db.autopilot ~= "all" then db.autopilot = "off" end
+    db.buttons = db.buttons or { marked = true, all = true }
+    db.mode = nil
   elseif event == "PLAYER_LOGIN" then
     local first
     me, first = PlayerNames()
@@ -1833,8 +1918,8 @@ f:SetScript("OnEvent", function(_, event, arg1)
       for id, r in pairs(results) do Journal("selftest-" .. id, r.passed, r.message) end
       Journal("smoke-selftest", all, passed .. "/" .. total)
     end)
-    if Mode() == "marked" and not MAIL_LEVEL then
-      C_Timer.After(5, function() Warn("This %s version has no Mail level, so there's nothing to mail. Update it, or /som mode all.", CUS_NAME) end)
+    if CUS and not MAIL_LEVEL and db.autopilot == "marked" then
+      C_Timer.After(5, function() Warn("This %s version has no Mail level, so the Mail marked autopilot has nothing to send. Update it, or /som auto all.", CUS_NAME) end)
     end
   elseif event == "PLAYER_LEVEL_UP" then
     if realm and db.chars[realm] and db.chars[realm][me] then db.chars[realm][me].level = arg1 end
@@ -1845,7 +1930,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
     C_Timer.After(0.2, PlaceHolder) -- replacement windows hide or fade the mail window just after MAIL_SHOW
     RefreshUI()
     arrivedBase = 0
-    if db.autopilot then StartAutopilot(1) end
+    if Autopilot() ~= "off" then StartAutopilot(1) end
   elseif event == "MAIL_CLOSED" or (event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE"
       and Enum and Enum.PlayerInteractionType and arg1 == Enum.PlayerInteractionType.MailInfo) then
     if not mailOpen then return end -- both events can come for one close
@@ -1863,7 +1948,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
     QueueScan(ScanTradeSkill)
   elseif event == "CRAFT_SHOW" or event == "CRAFT_UPDATE" then
     QueueScan(ScanCraft)
-  elseif event == "BAG_UPDATE_DELAYED" and mailOpen and db.autopilot and not run.active and CountMailItems() > arrivedBase then
+  elseif event == "BAG_UPDATE_DELAYED" and mailOpen and Autopilot() ~= "off" and not run.active and CountMailItems(Autopilot()) > arrivedBase then
     -- Mail taken from the inbox brought new items to send: go again once things are quiet for 2 s.
     StartAutopilot(2)
     RefreshUI()

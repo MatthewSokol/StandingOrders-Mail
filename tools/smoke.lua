@@ -17,6 +17,7 @@ local function sentItems() local n = 0 for _, l in ipairs(SENT) do n = n + #l.it
 MailAllDB = {
   chars = { Forever = { Aldren = { faction = "Horde", class = "MAGE" }, ["Bank Keeper"] = { faction = "Horde", class = "MAGE", full = true } } },
   dest = { ["Forever|Horde"] = { name = "Bank Keeper" } },
+  autopilot = true, mode = "all", -- before the two buttons: one mode, autopilot on or off
 }
 
 FIRE("ADDON_LOADED", "StandingOrders_Mail")
@@ -27,7 +28,10 @@ CHECK("loaded: /som only, the old command and global are gone", SLASH_SOM1 == "/
 CHECK("loaded: mailbox button", StandingOrdersMailButton ~= nil)
 CHECK("names: this character saved by full name", StandingOrdersMailDB.chars.Forever["Aldren Brightwater"] ~= nil)
 CHECK("names: first-name-only entry moved", StandingOrdersMailDB.chars.Forever.Aldren == nil)
-CHECK("mode default", StandingOrdersMailDB.mode == (StandingOrdersCustodian and "marked" or "all"), StandingOrdersMailDB.mode)
+CHECK("upgrade: both buttons on, the old autopilot keeps its mode", StandingOrdersMailDB.buttons.marked == true and StandingOrdersMailDB.buttons.all == true
+  and StandingOrdersMailDB.autopilot == "all" and StandingOrdersMailDB.mode == nil, StandingOrdersMailDB.autopilot)
+SLASH("auto off")
+CHECK("loaded: the Mail all button", StandingOrdersMailAllButton ~= nil)
 
 -- Bags: 13 Mail items, one Locked, one soulbound Mail item, one Normal item.
 for i = 1, 13 do bag(i, 100 + i) end
@@ -63,8 +67,7 @@ if StandingOrdersCustodian then
 
   bag(17, 500) -- a Junk item: "mail all" leaves it to be sold here
   CUS_LEVELS[500] = StandingOrdersCustodian.LEVELS.JUNK
-  CALL("/som mode all", SLASH, "mode all")
-  CALL("/som (all mode)", SLASH, "")
+  CALL("/som all", SLASH, "all")
   RUNTIMERS()
   CHECK("all mode: Normal item sent, Locked and soulbound kept", sentItems() == 14 and BAGS[0][16] == nil and BAGS[0][14] ~= nil and BAGS[0][15] ~= nil, sentItems())
   CHECK("all mode: a Junk item stays", BAGS[0][17] ~= nil)
@@ -73,16 +76,16 @@ else
   CHECK("no Custodian: 2 letters for 14 unbound items", #SENT == 2, #SENT)
   CHECK("no Custodian: only the soulbound item stays", bagCount() == 1 and BAGS[0][15] ~= nil, bagCount())
   CHECK("no Custodian: warns nothing is protected", CHAT_HAS("nothing is protected"))
-  CALL("/som mode marked (refused)", SLASH, "mode marked")
-  CHECK("no Custodian: marked mode refused", StandingOrdersMailDB.mode == "all")
+  CALL("/som auto marked (refused)", SLASH, "auto marked")
+  CHECK("no Custodian: the Mail marked autopilot is refused", StandingOrdersMailDB.autopilot == "off")
+  CHECK("no Custodian: no Mail marked button", not StandingOrdersMailButton:IsShown())
 end
 
 -- No destination: the settings window opens instead of sending.
 CALL("/som to clear", SLASH, "to clear")
 bag(17, 500)
 local before = #SENT
-CALL("/som (no destination)", SLASH, "mode all")
-CALL("/som (no destination)", SLASH, "")
+CALL("/som (no destination)", SLASH, "all")
 RUNTIMERS()
 CHECK("no destination: nothing sent", #SENT == before)
 CHECK("journal: acc-no-destination", journaled("acc-no-destination"))
@@ -93,9 +96,15 @@ local s = StandingOrdersMailSettingsFrame
 if s then
   CALL("settings: destination picker (no menu API)", s.pick and rawget(s.pick, "__s_OnClick"), s.pick)
   CHECK("settings: picker chose the bank alt", StandingOrdersMail:GetDestination() == "Bank Keeper", StandingOrdersMail:GetDestination())
-  CALL("settings: mode radio", rawget(s.modes.all, "__s_OnClick"), s.modes.all)
-  CALL("settings: autopilot box", rawget(s.auto, "__s_OnClick"), s.auto)
+  CALL("settings: Mail all box", rawget(s.modes.all, "__s_OnClick"), s.modes.all)
+  CALL("settings: autopilot radio", rawget(s.autos.off, "__s_OnClick"), s.autos.off)
   CALL("settings: send button", rawget(s.send, "__s_OnClick"))
+  SLASH("button all off")
+  CHECK("buttons: Mail all hides when it's off", not StandingOrdersMailAllButton:IsShown())
+  SLASH("button marked off")
+  CHECK("buttons: both off and the autopilot off: Mail says it does nothing", CHAT_HAS("does nothing") and s.idle:GetText():find("does nothing") ~= nil)
+  SLASH("button all on"); SLASH("button marked on")
+  CHECK("buttons: Mail all shows again", StandingOrdersMailAllButton:IsShown())
   RUNTIMERS()
   s.edit:SetText("random person")
   CALL("settings: type a name", rawget(s.edit, "__s_OnEnterPressed"))
@@ -111,7 +120,7 @@ CALL("button tooltip", rawget(StandingOrdersMailButton, "__s_OnEnter"), Standing
 CALL("button right-click", rawget(StandingOrdersMailButton, "__s_OnClick"), StandingOrdersMailButton, "RightButton")
 
 -- Commands.
-for _, c in ipairs({ "help", "status", "alts", "auto on", "auto off", "auto", "mode", "debug", "debug", "to Bank Keeper", "forget Nobody", "config" }) do
+for _, c in ipairs({ "help", "status", "alts", "auto all", "auto off", "auto", "button", "button all on", "debug", "debug", "to Bank Keeper", "forget Nobody", "config" }) do
   CALL("/som " .. c, SLASH, c)
 end
 CHECK("to: bank alt set back", StandingOrdersMail:GetDestination() == "Bank Keeper")
@@ -123,11 +132,11 @@ SLASH("auto off")
 if StandingOrdersCustodian then
   -- Custodian's wrap-around warning shows the moment the autopilot is turned on.
   StandingOrdersCustodian.WrapWarning = function() return "Wrap-around is on: Alt+Click can take an item to Mail.", "mail" end
-  SLASH("auto on")
+  SLASH("auto all")
   CHECK("autopilot on: Custodian's wrap-around warning shown", CHAT_HAS("Wrap%-around is on"))
   StandingOrdersCustodian.WrapWarning = nil
 else
-  SLASH("auto on")
+  SLASH("auto all")
 end
 FIRE("MAIL_CLOSED")
 FIRE("MAIL_SHOW")
@@ -163,7 +172,7 @@ local function sentTo(name, id)
   return false
 end
 FIRE("MAIL_SHOW")
-CALL("/som (direct routes)", SLASH, "")
+CALL("/som (direct routes)", SLASH, "all")
 RUNTIMERS()
 CHECK("direct: lockbox to the rogue", sentTo("Sly Fingers", 4634))
 CHECK("direct: cloth to the tailor", sentTo("Needle Worth", 14256))
@@ -175,13 +184,13 @@ for i = 1, 20 do BAGS[0][i] = nil end
 MAX_STACK[14256], MAX_STACK[2589] = 20, 20
 bag(1, 14256, { stackCount = 5 }); bag(2, 2589, { stackCount = 8 }); bag(3, 2589, { stackCount = 7 })
 n = #SENT
-CALL("/som (minimum stack)", SLASH, "")
+CALL("/som (minimum stack)", SLASH, "all")
 RUNTIMERS()
 CHECK("min stack: 25% of a stack stays", BAGS[0][1] ~= nil)
 CHECK("min stack: two stacks adding up to 75% go", BAGS[0][2] == nil and BAGS[0][3] == nil)
 SLASH("minstack 0")
 CHECK("min stack: /som minstack 0 sets any amount", StandingOrdersMailDB.minStack == 0)
-CALL("/som (any amount)", SLASH, "")
+CALL("/som (any amount)", SLASH, "all")
 RUNTIMERS()
 CHECK("min stack: at 0 the small stack goes too", BAGS[0][1] == nil)
 SLASH("minstack 50")
@@ -190,8 +199,6 @@ MAX_STACK[14256], MAX_STACK[2589] = nil, nil
 -- Custodian 1.2.0's Disenchant mark reads as no mark (Normal): marked mode leaves it. A copy's own mark
 -- (per-copy marks, GetSlotLevel) counts over the item's.
 if StandingOrdersCustodian and StandingOrdersCustodian.LEVELS.DISENCHANT then
-  local oldMode = StandingOrdersMailDB.mode
-  StandingOrdersMailDB.mode = "marked"
   for i = 1, 20 do BAGS[0][i] = nil end
   CUS_LEVELS[9001] = StandingOrdersCustodian.LEVELS.DISENCHANT
   bag(1, 9001)
@@ -200,14 +207,13 @@ if StandingOrdersCustodian and StandingOrdersCustodian.LEVELS.DISENCHANT then
     return StandingOrdersCustodian.GetLevel(BAGS[b][s].itemID)
   end
   bag(2, 9002)
-  CALL("/som (Disenchant and per-copy marks)", SLASH, "")
+  CALL("/som marked (Disenchant and per-copy marks)", SLASH, "marked")
   RUNTIMERS()
   CHECK("disenchant: marked mode leaves a Disenchant item (no mark to Mail)", BAGS[0][1] ~= nil)
   CHECK("per-copy: a copy marked Mail by its enchant goes", BAGS[0][2] == nil)
   StandingOrdersCustodian.GetSlotLevel = nil
   CUS_LEVELS[9001] = nil
   BAGS[0][1] = nil
-  StandingOrdersMailDB.mode = oldMode
 end
 
 -- Through the bank: this character is the bank and forwards routed items only.
@@ -216,7 +222,7 @@ StandingOrdersMailDB.dest["Forever|Horde"] = { name = "Aldren Brightwater" }
 bag(1, 4632); bag(2, 701)
 SLASH("route 4632 Sly Fingers")
 n = #SENT
-CALL("/som (bank forwards)", SLASH, "")
+CALL("/som (bank forwards)", SLASH, "all")
 RUNTIMERS()
 CHECK("hub: the bank forwards the routed lockbox", sentTo("Sly Fingers", 4632) and #SENT == n + 1, #SENT - n)
 CHECK("hub: the bank keeps unrouted items", BAGS[0][2] ~= nil)
@@ -224,7 +230,7 @@ CHECK("journal: acc-route-forward", journaled("acc-route-forward"))
 SLASH("model direct")
 bag(3, 4634)
 n = #SENT
-CALL("/som (bank, direct: never sends)", SLASH, "")
+CALL("/som (bank, direct: never sends)", SLASH, "all")
 RUNTIMERS()
 CHECK("direct: the bank never forwards", #SENT == n, #SENT - n)
 FIRE("MAIL_CLOSED")
@@ -247,7 +253,7 @@ for i = 1, 20 do BAGS[0][i] = nil end
 bag(1, 2996); bag(2, 14256); bag(3, 2592)
 FIRE("MAIL_SHOW")
 n = #SENT
-CALL("/som (levelling)", SLASH, "")
+CALL("/som (levelling)", SLASH, "all")
 RUNTIMERS()
 CHECK("levelling: bolt to the levelling tailor", sentTo("Low Tailor", 2996))
 CHECK("levelling: felcloth to the cloth master", sentTo("Needle Worth", 14256))
@@ -265,7 +271,7 @@ SLASH("model hub")
 bag(1, 2996)
 StandingOrdersMail:SetLevelling(false)
 n = #SENT
-CALL("/som (levelling off)", SLASH, "")
+CALL("/som (levelling off)", SLASH, "all")
 RUNTIMERS()
 CHECK("levelling off: the bolt goes the category's way (to the bank, hub)", sentTo("Bank Keeper", 2996))
 StandingOrdersMail:SetLevelling(true)
@@ -286,7 +292,7 @@ SLASH("model direct")
 for i = 1, 20 do BAGS[0][i] = nil end
 bag(1, 4306); bag(2, 2997)
 FIRE("MAIL_SHOW")
-CALL("/som (shared materials)", SLASH, "")
+CALL("/som (shared materials)", SLASH, "all")
 RUNTIMERS()
 CHECK("shared: silk to a levelling tailor, not First Aid", sentTo("Parked Tailor", 4306) or sentTo("Low Tailor", 4306))
 CHECK("shared: the active tailor beats the parked one", sentTo("Low Tailor", 2997))
@@ -302,28 +308,28 @@ bag(1, 700); bag(2, 701)
 FIRE("MAIL_SHOW")
 MAIL_BUSY = 3
 n = #SENT
-CALL("/som (another addon's mail command in flight)", SLASH, "")
+CALL("/som (another addon's mail command in flight)", SLASH, "all")
 CHECK("turns: refused while another addon is busy", #SENT == n and CHAT_HAS("Another addon is busy with the mailbox"))
 MAIL_BUSY = 0
 FOREIGN[5] = 999
-CALL("/som (another addon's items on the page)", SLASH, "")
+CALL("/som (another addon's items on the page)", SLASH, "all")
 RUNTIMERS()
 CHECK("turns: refused while the page holds another addon's items", #SENT == n and CHAT_HAS("already has items on it"))
 FOREIGN = {}
 FOREIGN_ON_ATTACH = 999
-CALL("/som (another addon fills the page mid-letter)", SLASH, "")
+CALL("/som (another addon fills the page mid-letter)", SLASH, "all")
 RUNTIMERS()
 CHECK("turns: a letter with another addon's item isn't sent", #SENT == n and CHAT_HAS("keep them out of its letters"))
 CHECK("turns: our items went back to the bags", BAGS[0][1] and not BAGS[0][1].isLocked)
 FOREIGN = {}
-CALL("/som (a mail command starts while the items settle)", SLASH, "")
+CALL("/som (a mail command starts while the items settle)", SLASH, "all")
 MAIL_BUSY = 2
 RUNTIMERS()
 CHECK("turns: waits for the other addon, then sends", #SENT == n + 1 and BAGS[0][1] == nil, #SENT - n)
 
 -- The autopilot waits while another addon (Blackthornes Butler, say) has items on the Send Mail page.
 bag(1, 702)
-SLASH("auto on")
+SLASH("auto all")
 FIRE("MAIL_CLOSED")
 FOREIGN[3] = 998
 n = #SENT
@@ -337,7 +343,7 @@ FIRE("MAIL_CLOSED")
 -- Forward after Open All: on the bank (through the bank), items taken from the inbox go on to their characters.
 StandingOrdersMailDB.dest["Forever|Horde"] = { name = "Aldren Brightwater" }
 SLASH("model hub")
-SLASH("auto on")
+SLASH("auto all")
 for i = 1, 20 do BAGS[0][i] = nil end
 bag(1, 701) -- unrouted: the bank keeps it
 FIRE("MAIL_SHOW")
