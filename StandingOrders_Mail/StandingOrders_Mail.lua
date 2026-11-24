@@ -417,6 +417,7 @@ end
 
 local RefreshUI -- defined with the UI below
 local RefreshRoutes -- the routes window's part of RefreshUI
+local RefreshChars -- the characters window's part of RefreshUI
 
 local function StoreDestination(name)
   db.dest[DestKey()] = name and { name = name } or nil
@@ -959,6 +960,12 @@ local function OpenDestMenu(owner)
           function() return cur == m.name end, function() MA:SetDestination(m.name) end)
       end
     end
+    if #alts > 0 then
+      local forget = root:CreateButton("Forget a character")
+      for _, a in ipairs(alts) do
+        forget:CreateButton(ClassColored(a.name, a.class), function() MA:Forget(a.name) end)
+      end
+    end
     root:CreateButton("Type a name...", function()
       MA:ShowSettings()
       if settings and settings.edit then settings.edit:SetFocus() end
@@ -1181,6 +1188,13 @@ local function CreateSettings()
   routes:SetText("Routes...")
   routes:SetScript("OnClick", function() MA:ShowRoutes() end)
   f.routes = routes
+
+  local chars = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  chars:SetSize(84, 24)
+  chars:SetPoint("LEFT", f.pick, "RIGHT", 4, 0)
+  chars:SetText("Characters...")
+  chars:SetScript("OnClick", function() MA:ShowChars() end)
+  f.chars = chars
 
   local close = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
   close:SetSize(80, 24)
@@ -1462,6 +1476,133 @@ function MA:ShowRoutes()
 end
 
 ---------------------------------------------------------------------------------------------------
+-- Forgetting a character, and the characters window (/som alts, or Characters... in the settings).
+
+-- Removes a character you deleted or renamed; it comes back if it logs in with Mail again.
+function MA:Forget(name)
+  local rec, key, n = FindAlt(name or "")
+  if not rec then return Err("%s isn't a character %s knows.", name or "?", NAME) end
+  if key == realm and n == me then return Err("That's this character.") end
+  db.chars[key][n] = nil
+  Print("Forgot %s (%s). It comes back if it logs in with %s again.", n, key, NAME)
+  RefreshUI()
+  return true
+end
+
+local charsFrame
+local CHAR_ROWS = 16
+
+-- This realm's characters, both factions: this one first, then by faction (yours first) and name.
+local function CharsHere()
+  local list = {}
+  for name, rec in pairs(db.chars[realm] or {}) do
+    list[#list + 1] = { name = name, rec = rec, mine = name == me }
+  end
+  table.sort(list, function(a, b)
+    if a.mine ~= b.mine then return a.mine end
+    local fa, fb = a.rec.faction == faction, b.rec.faction == faction
+    if fa ~= fb then return fa end
+    return a.name < b.name
+  end)
+  return list
+end
+
+local function CreateChars()
+  local f = CreateFrame("Frame", "StandingOrdersMailCharsFrame", UIParent, "BasicFrameTemplateWithInset")
+  f:SetSize(340, 120 + CHAR_ROWS * 20)
+  f:SetFrameStrata("DIALOG")
+  f:SetClampedToScreen(true)
+  f:SetMovable(true)
+  f:EnableMouse(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", f.StartMoving)
+  f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  f:Hide()
+  tinsert(UISpecialFrames, "StandingOrdersMailCharsFrame")
+  local title = f.TitleText or Label(f, "", "GameFontHighlight")
+  if not f.TitleText then title:SetPoint("TOP", 0, -5) end
+  title:SetText(NAME .. ": characters")
+
+  f.where = Label(f, "", "GameFontHighlight")
+  f.where:SetPoint("TOPLEFT", 16, -32)
+  f.where:SetWidth(308)
+  local note = Label(f, "A character is known once it logs in with " .. NAME .. ". Forget one you deleted: it comes back if it logs in again.", "GameFontDisableSmall")
+  note:SetPoint("TOPLEFT", f.where, "BOTTOMLEFT", 0, -4)
+  note:SetWidth(308)
+
+  f.rows = {}
+  local prev = note
+  for i = 1, CHAR_ROWS do
+    local text = Label(f, "", "GameFontHighlightSmall")
+    text:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, i == 1 and -8 or -6)
+    text:SetWidth(270)
+    text:SetJustifyH("LEFT")
+    local x = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    x:SetSize(22, 18)
+    x:SetText("x")
+    x:SetPoint("LEFT", text, "LEFT", 284, 0)
+    x:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:AddLine("Forget " .. (self.name or ""))
+      GameTooltip:AddLine("For a character you deleted or renamed. It comes back if it logs in again.", 1, 1, 1, true)
+      GameTooltip:Show()
+    end)
+    x:SetScript("OnLeave", GameTooltip_Hide)
+    f.rows[i] = { text = text, forget = x }
+    prev = text
+  end
+  f.more = Label(f, "", "GameFontDisableSmall")
+  f.more:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -6)
+
+  local close = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  close:SetSize(80, 24)
+  close:SetPoint("BOTTOMRIGHT", -14, 12)
+  close:SetText(CLOSE or "Close")
+  close:SetScript("OnClick", function() f:Hide() end)
+
+  f:SetScript("OnShow", function() RefreshUI() end)
+  return f
+end
+
+function RefreshChars()
+  local f = charsFrame
+  if not (f and f:IsShown()) then return end
+  f.where:SetText(("Characters on %s:"):format(Place()))
+  local list, dest = CharsHere(), MA:GetDestination()
+  for i, row in ipairs(f.rows) do
+    local c = list[i]
+    if c then
+      local r = c.rec
+      local text = ClassColored(c.name, r.class) .. (" |cff888888(%s, %s)|r"):format(r.level or "?", r.faction or "?")
+      if c.mine then text = text .. " |cff888888- this character|r"
+      elseif dest and c.name == dest then text = text .. " |cff33ff99- destination|r" end
+      row.text:SetText(text)
+      row.forget.name = c.name
+      if c.mine then row.forget:Hide() else row.forget:Show() end
+      row.forget:SetScript("OnClick", function() MA:Forget(c.name) end)
+    else
+      row.text:SetText("")
+      row.forget:Hide()
+    end
+  end
+  f.more:SetText(#list > CHAR_ROWS and ("and %d more: /som alts lists them all"):format(#list - CHAR_ROWS) or "")
+end
+
+function MA:ShowChars()
+  charsFrame = charsFrame or CreateChars()
+  if not charsFrame:IsShown() then
+    charsFrame:ClearAllPoints()
+    if settings and settings:IsShown() then
+      charsFrame:SetPoint("TOPLEFT", settings, "TOPRIGHT", 8, 0)
+    else
+      charsFrame:SetPoint("CENTER")
+    end
+  end
+  charsFrame:Show()
+  RefreshUI()
+end
+
+---------------------------------------------------------------------------------------------------
 -- Mailbox buttons: [Mail marked (n)] [Mail all (n)] [gear], in a holder of their own. Under the mail window while it's visible;
 -- when another addon replaces that window (TradeSkillMaster hides it, ForeverMail and Kerzo Postal Suite make
 -- it invisible and unclickable), the holder becomes a small bar you drag by its icon, kept where you leave it.
@@ -1627,6 +1768,7 @@ end
 function RefreshUI()
   if not db then return end
   RefreshRoutes()
+  RefreshChars()
   local dest = MA:GetDestination()
   local counts = { marked = CountMailItems("marked"), all = CountMailItems("all") }
   LayoutMailButtons(counts)
@@ -1725,7 +1867,7 @@ local function Help()
   print("  /som model hub|direct - routed items go through the bank, or straight to their character (now: " .. Model() .. ")")
   print("  /som route <category|item link|item ID> <character>|clear - send those items to that character")
   print("  /som routes - list routes and suggestions")
-  print("  /som alts - list your characters it knows")
+  print("  /som alts - list the characters it knows, and open the characters window")
   print("  /som forget <name> - remove a deleted character from the list")
   print("  /som status - show settings")
   print("  /som debug - toggle debug messages")
@@ -1834,15 +1976,11 @@ SlashCmdList.SOM = function(msg)
   elseif cmd == "routes" then
     ListRoutes()
     MA:ShowRoutes()
-  elseif cmd == "alts" then
+  elseif cmd == "alts" or cmd == "chars" or cmd == "characters" then
     ListAlts()
+    MA:ShowChars()
   elseif cmd == "forget" then
-    local rec, key, n = FindAlt(rest)
-    if not rec then return Err("%s isn't a character %s knows.", rest, NAME) end
-    if key == realm and n == me then return Err("That's this character.") end
-    db.chars[key][n] = nil
-    Print("Forgot %s (%s).", n, key)
-    RefreshUI()
+    MA:Forget(rest)
   elseif cmd == "status" then
     Status()
   elseif cmd == "debug" then

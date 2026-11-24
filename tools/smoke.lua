@@ -441,6 +441,33 @@ if rw then
   CALL("routes window: close", rw.Hide, rw)
 end
 
+-- The characters window: lists this realm's characters, forgets one with its x (2.2.20).
+StandingOrdersMailDB.chars.Forever["Old Alt"] = { faction = "Horde", class = "WARRIOR", level = 12, full = true }
+SLASH("alts")
+local cw = StandingOrdersMailCharsFrame
+CHECK("characters window: opened by /som alts", cw and cw:IsShown())
+if cw then
+  CHECK("characters window: this character first, without an x", cw.rows[1].text:GetText():find("Aldren Brightwater") and not cw.rows[1].forget:IsShown())
+  local row
+  for _, r in ipairs(cw.rows) do if r.forget.name == "Old Alt" then row = r end end
+  CHECK("characters window: lists Old Alt with an x", row and row.forget:IsShown())
+  if row then CALL("characters window: forget Old Alt", rawget(row.forget, "__s_OnClick")) end
+  CHECK("characters window: Old Alt forgotten", StandingOrdersMailDB.chars.Forever["Old Alt"] == nil)
+  CALL("characters window: close", cw.Hide, cw)
+end
+StandingOrdersMailDB.chars.Forever["Old Alt"] = { faction = "Horde", class = "WARRIOR", level = 12, full = true }
+SLASH("forget Old Alt")
+CHECK("/som forget: Old Alt forgotten", StandingOrdersMailDB.chars.Forever["Old Alt"] == nil)
+CHECK("/som forget: refuses this character", (SLASH("forget Aldren Brightwater") or true) and StandingOrdersMailDB.chars.Forever["Aldren Brightwater"] ~= nil)
+local sf = StandingOrdersMailSettingsFrame
+if sf and rawget(sf, "chars") then
+  CALL("settings: Characters... button", rawget(sf.chars, "__s_OnClick"))
+  CHECK("settings: Characters... opens the window", StandingOrdersMailCharsFrame:IsShown())
+  StandingOrdersMailCharsFrame:Hide()
+else
+  CHECK("settings: has a Characters... button", false)
+end
+
 if SCENARIO == "mechanic" then
   local caps = MECH.registered.StandingOrders_Mail
   CHECK("mechanic: registered", caps ~= nil)
