@@ -11,18 +11,20 @@ ChatLog.LEVELS = { off = 0, basic = 1, verbose = 2 }
 ChatLog.ORDER = { "off", "basic", "verbose" }
 
 -- A release build's .toc version is a release tag (1.2.0 or v1.2.0). Anything else is a dev build: an install
--- from the repo (git describe: a bare hash, v1.2.0-3-gabc1234, -dirty), a test build (1.2.3-test), or the
--- unfilled @project-version@.
-function ChatLog.IsDevBuild(version)
+-- from the repo (git describe: a bare hash, v1.2.0-3-gabc1234, -dirty), a candidate (candidate/v1.2.0), a test
+-- build (1.2.3-test), or the unfilled @project-version@. A .toc line "## X-Dev-Build" (devFlag, any value but
+-- "0" or "false") makes any version a dev build.
+function ChatLog.IsDevBuild(version, devFlag)
+  if devFlag ~= nil and devFlag ~= "" and devFlag ~= "0" and tostring(devFlag):lower() ~= "false" then return true end
   version = version or ""
   return not version:match("^v?%d+%.%d+%.%d+$")
 end
 
 -- The level in use: the player's saved choice, else basic on a dev build and off on a release build.
 -- Only an explicit choice is saved, so the default follows the build.
-function ChatLog.Level(saved, version)
+function ChatLog.Level(saved, version, devFlag)
   if ChatLog.LEVELS[saved] then return saved end
-  return ChatLog.IsDevBuild(version) and "basic" or "off"
+  return ChatLog.IsDevBuild(version, devFlag) and "basic" or "off"
 end
 
 -- Does a line logged at lineLevel ("basic" or "verbose") show at the current level?
@@ -31,6 +33,6 @@ function ChatLog.Shows(current, lineLevel)
 end
 
 -- The levels offered in the settings dropdown: verbose only on dev builds (it's for developers).
-function ChatLog.Offered(version)
-  return ChatLog.IsDevBuild(version) and { "off", "basic", "verbose" } or { "off", "basic" }
+function ChatLog.Offered(version, devFlag)
+  return ChatLog.IsDevBuild(version, devFlag) and { "off", "basic", "verbose" } or { "off", "basic" }
 end

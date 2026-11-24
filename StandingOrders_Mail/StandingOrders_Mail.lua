@@ -65,7 +65,8 @@ local Journal = ns.Journal
 -- off on a release build; only an explicit choice is saved (db.chatLog). Log("basic", ...) is for routine progress
 -- lines, Debug(...) (verbose) for debugging detail. Features, warnings and replies to commands use Print, never Log.
 -- Every line also goes to Mechanic's console when it's installed (ns.Log, see Mechanic.lua), whatever the level.
-local function ChatLevel() return ChatLog.Level(db and db.chatLog, VERSION) end
+local DEV_FLAG = ((C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata)(ADDON, "X-Dev-Build") -- see Core/ChatLog
+local function ChatLevel() return ChatLog.Level(db and db.chatLog, VERSION, DEV_FLAG) end
 ns.ChatLevel = ChatLevel
 local function Log(level, msg, ...)
   if select("#", ...) > 0 then msg = msg:format(...) end
@@ -1193,7 +1194,7 @@ local function CreateSettings()
   logArrow:SetSize(10, 10)
   logArrow:SetPoint("RIGHT", -8, 0)
   logPick:SetScript("OnClick", function(self)
-    local offered = ChatLog.Offered(VERSION)
+    local offered = ChatLog.Offered(VERSION, DEV_FLAG)
     if not (MenuUtil and MenuUtil.CreateContextMenu) then
       -- No menu API on this client: clicking steps through the levels.
       local cur, nextLevel = ChatLevel(), offered[1]
@@ -1957,7 +1958,7 @@ function ns.Snapshot()
     dest = dest, destIsAlt = dest and FindAlt(dest) ~= nil or false, destIsMe = dest and IsMe(dest) or false,
     mode = Mode(), autopilot = db and Autopilot(), buttons = db and { marked = ButtonOn("marked"), all = ButtonOn("all") }, mailOpen = mailOpen, sending = run.active,
     stacks = db and CountMailItems() or 0, alts = db and realm and #AltsHere() or 0,
-    custodian = CUS ~= nil, mailLevel = MAIL_LEVEL, chatLog = db and ChatLevel(), chatLogSaved = db and db.chatLog ~= nil, version = VERSION, button = mailButtons ~= nil, model = db and realm and Model(),
+    custodian = CUS ~= nil, mailLevel = MAIL_LEVEL, chatLog = db and ChatLevel(), chatLogSaved = db and db.chatLog ~= nil, version = VERSION, devFlag = DEV_FLAG, button = mailButtons ~= nil, model = db and realm and Model(),
   }
 end
 

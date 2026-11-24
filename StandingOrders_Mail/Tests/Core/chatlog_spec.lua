@@ -9,9 +9,20 @@ describe("ChatLog.IsDevBuild", function()
     assert.is_false(ChatLog.IsDevBuild("v1.2.0"))
   end)
   it("reads repo installs, test builds and the unfilled token as dev builds", function()
-    for _, v in ipairs({ "81683aa", "81683aa-dirty", "v1.2.0-3-gabc1234", "1.2.3-test", "@project-version@", "dev", "", nil }) do
+    for _, v in ipairs({ "81683aa", "81683aa-dirty", "v1.2.0-3-gabc1234", "candidate/v1.2.0", "1.2.3-test", "@project-version@", "dev", "", nil }) do
       assert.is_true(ChatLog.IsDevBuild(v))
     end
+  end)
+end)
+
+describe("ChatLog.IsDevBuild, the X-Dev-Build .toc line", function()
+  it("makes a release version a dev build, unless it's 0 or false", function()
+    assert.is_true(ChatLog.IsDevBuild("1.2.0", "1"))
+    assert.is_true(ChatLog.IsDevBuild("1.2.0", "true"))
+    assert.is_false(ChatLog.IsDevBuild("1.2.0", "0"))
+    assert.is_false(ChatLog.IsDevBuild("1.2.0", "false"))
+    assert.is_false(ChatLog.IsDevBuild("1.2.0", nil))
+    assert.equals("basic", ChatLog.Level(nil, "1.2.0", "1"))
   end)
 end)
 

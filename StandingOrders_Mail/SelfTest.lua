@@ -49,14 +49,16 @@ local function Result(id)
       details = { Detail("Custodian", s.custodian and "loaded" or "not loaded", s.custodian, true),
         Detail("Mail level", s.mailLevel or "none", s.mailLevel ~= nil, true), Detail("mode", s.mode, true) } }
   elseif id == "chatlog" then
-    local CL, v = ns.ChatLog, s.version
+    local CL, v, flag = ns.ChatLog, s.version, s.devFlag
     local valid = CL ~= nil and CL.LEVELS[s.chatLog] ~= nil
-    local default = CL and CL.Level(nil, v)
+    local default = CL and CL.Level(nil, v, flag)
     local ok = valid and (s.chatLogSaved or s.chatLog == default) and CL.Level(nil, "1.2.0") == "off" and CL.Level(nil, "abc1234") == "basic"
-      and CL.IsDevBuild("@project-version@") == true -- the unfilled token is a dev build (wow-mod-dev 1.9.1's snippet fix)
+      -- Dev builds (wow-mod-dev 1.9.1, 1.9.2): the unfilled token, a bare hash, a candidate, and the X-Dev-Build line.
+      and CL.IsDevBuild("@project-version@") == true and CL.IsDevBuild("5dec565") == true
+      and CL.IsDevBuild("candidate/v1.2.0") == true and CL.IsDevBuild("1.2.0", "1") == true
     return { passed = ok and true or false, message = ok and ("Chat logging: " .. tostring(s.chatLog)) or "Chat logging level is wrong",
       details = { Detail("level", s.chatLog, valid), Detail("saved choice", s.chatLogSaved, true),
-        Detail("build", v and (CL and CL.IsDevBuild(v) and "dev" or "release") or "?", true), Detail("default for this build", default, true) } }
+        Detail("build", v and (CL and CL.IsDevBuild(v, flag) and "dev" or "release") or "?", true), Detail("default for this build", default, true) } }
   elseif id == "destination" then
     local ok = s.dest ~= nil and not s.destIsMe
     return { passed = ok, message = s.dest and (s.destIsMe and "This character is the destination" or "Set") or "Not set",
