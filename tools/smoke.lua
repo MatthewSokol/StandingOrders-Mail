@@ -61,6 +61,20 @@ if StandingOrdersCustodian then
   CHECK("marked mode: sent to the full name", SENT[1] and SENT[1].to == "Bank Keeper", SENT[1] and SENT[1].to)
   CHECK("marked mode: Locked, soulbound and Normal items stay", bagCount() == 3, bagCount())
   CHECK("marked mode: summary in chat", CHAT_HAS("Mailed 13 stacks"))
+  -- Chat logging (sm-chatlog): the stub's 1.0.0 is a release build, so off: the summary shows, the per-letter lines don't.
+  CHECK("chat log: off by default on a release build", StandingOrdersMail and _G.StandingOrdersMailDB.chatLog == nil and not CHAT_HAS("Letter 1 sent"))
+  CHECK("journal: sm-chatlog", journaled("sm-chatlog"))
+  SLASH("log basic")
+  CHECK("chat log: /som log basic saved", StandingOrdersMailDB.chatLog == "basic")
+  SLASH("log")
+  CHECK("chat log: /som log prints the level", CHAT_HAS("Chat logging: Basic%."))
+  SLASH("debug")
+  CHECK("chat log: /som debug turns verbose on", StandingOrdersMailDB.chatLog == "verbose")
+  SLASH("debug")
+  CHECK("chat log: /som debug again goes back to the build's default", StandingOrdersMailDB.chatLog == nil)
+  SLASH("log loud")
+  CHECK("chat log: a bad level is refused", StandingOrdersMailDB.chatLog == nil and CHAT_HAS("Use /som log off|basic|verbose"))
+  SLASH("log basic")
   CHECK("journal: upg-migrate", journaled("upg-migrate"))
   CHECK("journal: smoke-selftest", journaled("smoke-selftest"))
   CHECK("journal: acc-send-marked", journaled("acc-send-marked"))
@@ -445,6 +459,10 @@ if rw then
   CALL("routes window: close", rw.Hide, rw)
 end
 
+if StandingOrdersCustodian then
+  CHECK("chat log: at basic, a line per letter", CHAT_HAS("Letter %d+ sent %(%d+ items%)%."))
+end
+
 -- The characters window: lists this realm's characters, forgets one with its x (2.2.20).
 StandingOrdersMailDB.chars.Forever["Old Alt"] = { faction = "Horde", class = "WARRIOR", level = 12, full = true }
 SLASH("alts")
@@ -470,6 +488,15 @@ if sf and rawget(sf, "chars") then
   StandingOrdersMailCharsFrame:Hide()
 else
   CHECK("settings: has a Characters... button", false)
+end
+if sf and rawget(sf, "logPick") then
+  StandingOrdersMailDB.chatLog = nil -- off on this release build
+  CALL("settings: chat logging dropdown (no menu API: steps to the next level)", rawget(sf.logPick, "__s_OnClick"), sf.logPick)
+  CHECK("settings: chat logging stepped from Off to Basic", StandingOrdersMailDB.chatLog == "basic", StandingOrdersMailDB.chatLog)
+  CALL("settings: chat logging dropdown again", rawget(sf.logPick, "__s_OnClick"), sf.logPick)
+  CHECK("settings: no Verbose on a release build, back to Off", StandingOrdersMailDB.chatLog == "off", StandingOrdersMailDB.chatLog)
+else
+  CHECK("settings: has a chat logging dropdown", false)
 end
 
 if SCENARIO == "mechanic" then

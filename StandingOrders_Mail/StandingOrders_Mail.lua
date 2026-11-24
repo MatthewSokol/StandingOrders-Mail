@@ -10,7 +10,7 @@
 -- (events, sending, UI); Mechanic.lua hooks into the Mechanic dev hub when it's installed.
 
 local ADDON, ns = ...
-local Names, Select, Route, Compat = ns.Names, ns.Select, ns.Route, ns.Compat
+local Names, Select, Route, Compat, ChatLog = ns.Names, ns.Select, ns.Route, ns.Compat, ns.ChatLog
 local MA = {}
 _G.StandingOrdersMail = MA
 ns.MA = MA
@@ -47,14 +47,6 @@ local function Print(msg, ...)
   DEFAULT_CHAT_FRAME:AddMessage("|cff33ff99" .. NAME .. "|r: " .. msg)
 end
 
--- Debug lines always go to Mechanic's console when it's installed (ns.Log, see Mechanic.lua), and to
--- chat when /som debug is on.
-local function Debug(msg, ...)
-  if select("#", ...) > 0 then msg = msg:format(...) end
-  if ns.Log then ns.Log(msg) end
-  if db and db.debug then Print("|cff888888[debug]|r %s", msg) end
-end
-
 -- Test journal (wow-mod-dev): a short log in StandingOrdersMailDB of self-test results and key events, each with
 -- the build's version and the release-checklist step it proves. tools/release-check.js reads it after
 -- the game exits. Never store names in `info`: counts and results only.
@@ -68,6 +60,22 @@ function ns.Journal(step, ok, info)
   while #j > JOURNAL_MAX do table.remove(j, 1) end
 end
 local Journal = ns.Journal
+
+-- Chat logging (wow-mod-dev ui.md §5): off, basic or verbose (Core/ChatLog.lua). Basic is the default on a dev build,
+-- off on a release build; only an explicit choice is saved (db.chatLog). Log("basic", ...) is for routine progress
+-- lines, Debug(...) (verbose) for debugging detail. Features, warnings and replies to commands use Print, never Log.
+-- Every line also goes to Mechanic's console when it's installed (ns.Log, see Mechanic.lua), whatever the level.
+local function ChatLevel() return ChatLog.Level(db and db.chatLog, VERSION) end
+ns.ChatLevel = ChatLevel
+local function Log(level, msg, ...)
+  if select("#", ...) > 0 then msg = msg:format(...) end
+  if ns.Log then ns.Log(msg) end
+  if ChatLog.Shows(ChatLevel(), level) then
+    Print(level == "verbose" and "|cff888888[verbose]|r %s" or "|cff888888%s|r", msg)
+  end
+end
+local function Debug(msg, ...) Log("verbose", msg, ...) end
+local LOG_TEXT = { off = "Off", basic = "Basic", verbose = "Verbose" }
 
 local function Err(msg, ...)
   if select("#", ...) > 0 then msg = msg:format(...) end
@@ -275,7 +283,7 @@ local function RecordNeeds(prof, rank, ids)
   rec.needs[prof] = ids
   local n = 0
   for _ in pairs(ids) do n = n + 1 end
-  Debug("%s %s: %d materials for recipes that still give skill", prof, tostring(rank), n)
+  Log("basic", "%s %s: saved %d materials for recipes that still give skill", prof, tostring(rank), n)
 end
 
 local function ScanTradeSkill()
@@ -642,7 +650,7 @@ local function OnSent()
   run.letters = run.letters + 1
   run.sent = run.sent + run.batch
   run.byDest[run.dest] = (run.byDest[run.dest] or 0) + run.batch
-  Debug("letter %d sent (%d items)", run.letters, run.batch)
+  Log("basic", "Letter %d sent (%d items).", run.letters, run.batch)
   C_Timer.After(NEXT_LETTER, SendLetter)
 end
 
@@ -743,7 +751,7 @@ local function TryAutopilot(token)
   if token ~= autoToken or not mailOpen or Autopilot() == "off" or run.active then return end
   if MailBusy() or SendSlotsUsed() > 0 then
     if GetTime() < autoUntil then return C_Timer.After(1, function() TryAutopilot(token) end) end
-    return Debug("autopilot stopped waiting: the mailbox stayed busy, or the Send Mail page kept another addon's items")
+    return Log("basic", "Autopilot stopped waiting: the mailbox stayed busy, or the Send Mail page kept another addon's items.")
   end
   arrivedBase = CountMailItems(Autopilot())
   MA:Send(true, Autopilot())
@@ -836,6 +844,13 @@ function MA:SetAutopilot(v)
   if v == "off" and not ButtonOn("marked") and not ButtonOn("all") then
     Warn("Both buttons and the autopilot are off, so %s does nothing.", NAME)
   end
+  RefreshUI()
+end
+
+-- Chat logging: off, basic or verbose; nil goes back to the build's default (basic on a dev build, off on a release).
+function MA:SetChatLog(v)
+  db.chatLog = ChatLog.LEVELS[v] and v or nil
+  Print("Chat logging: %s%s.", LOG_TEXT[ChatLevel()], db.chatLog and "" or " (this build's default)")
   RefreshUI()
 end
 
@@ -1025,7 +1040,7 @@ end
 
 local function CreateSettings()
   local f = CreateFrame("Frame", "StandingOrdersMailSettingsFrame", UIParent, "BasicFrameTemplateWithInset")
-  f:SetSize(380, 620)
+  f:SetSize(380, 650)
   f:SetFrameStrata("DIALOG")
   f:SetClampedToScreen(true)
   f:SetMovable(true)
@@ -1166,9 +1181,43 @@ local function CreateSettings()
   f.count:SetPoint("TOPLEFT", auto, "BOTTOMLEFT", 0, -4)
   f.count:SetWidth(348)
 
+  -- Chat logging: a dropdown of Off, Basic (and Verbose on dev builds), like the destination picker.
+  local logLabel = Label(f, "Chat logging:", "GameFontHighlight")
+  logLabel:SetPoint("TOPLEFT", f.count, "BOTTOMLEFT", 0, -12)
+  local logPick = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  logPick:SetSize(110, 22)
+  logPick:SetPoint("LEFT", logLabel, "RIGHT", 8, 0)
+  local logArrow = logPick:CreateTexture(nil, "OVERLAY")
+  logArrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
+  logArrow:SetRotation(-math.pi / 2)
+  logArrow:SetSize(10, 10)
+  logArrow:SetPoint("RIGHT", -8, 0)
+  logPick:SetScript("OnClick", function(self)
+    local offered = ChatLog.Offered(VERSION)
+    if not (MenuUtil and MenuUtil.CreateContextMenu) then
+      -- No menu API on this client: clicking steps through the levels.
+      local cur, nextLevel = ChatLevel(), offered[1]
+      for i, v in ipairs(offered) do if v == cur then nextLevel = offered[i + 1] or offered[1] end end
+      return MA:SetChatLog(nextLevel)
+    end
+    MenuUtil.CreateContextMenu(self, function(_, root)
+      for _, v in ipairs(offered) do
+        root:CreateRadio(LOG_TEXT[v], function() return ChatLevel() == v end, function() MA:SetChatLog(v) end)
+      end
+    end)
+  end)
+  logPick:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine("Chat logging")
+    GameTooltip:AddLine("What was mailed, warnings and replies to commands always show. Basic adds a line per letter and other routine steps; Verbose (dev builds) adds debugging detail. Also /som log off|basic|verbose.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  logPick:SetScript("OnLeave", GameTooltip_Hide)
+  f.logPick = logPick
+
   -- Works with these mail addons: two columns, like Custodian's bag list; refreshed in RefreshUI.
   local worksLabel = Label(f, "Works with these mail addons", "GameFontNormal")
-  worksLabel:SetPoint("TOPLEFT", f.count, "BOTTOMLEFT", 0, -12)
+  worksLabel:SetPoint("TOPLEFT", logLabel, "BOTTOMLEFT", 0, -14)
   local legend = Label(f, "Green with a check: on now, and Mail works alongside it. White: installed but off. Gray: not installed.", "GameFontDisableSmall")
   legend:SetPoint("TOPLEFT", worksLabel, "BOTTOMLEFT", 0, -3)
   legend:SetWidth(348)
@@ -1782,6 +1831,7 @@ function RefreshUI()
     settings.destLabel:SetText(("Send to (%s, %s):"):format(Place(), faction or "?"))
     for mode, cb in pairs(settings.modes) do cb:SetChecked(ButtonOn(mode)) end
     for v, rb in pairs(settings.autos) do rb:SetChecked(Autopilot() == v) end
+    settings.logPick:SetText(LOG_TEXT[ChatLevel()])
     local pct = Select.MinStack(db.minStack)
     settings.minLabel:SetText(pct == 0 and "Mail any amount of an item" or ("Only mail an item once I hold %d%% of a stack"):format(pct))
     if settings.minStack:GetValue() ~= pct then settings.minStack:SetValue(pct) end
@@ -1876,7 +1926,8 @@ local function Help()
   print("  /som alts - list the characters it knows, and open the characters window")
   print("  /som forget <name> - remove a deleted character from the list")
   print("  /som status - show settings")
-  print("  /som debug - toggle debug messages")
+  print("  /som log off|basic|verbose - how much it logs to chat (now: " .. LOG_TEXT[ChatLevel()] .. ")")
+  print("  /som debug - verbose logging on or off")
   print("  Mark items Mail in " .. CUS_NAME .. ": Alt+Click in your bags, or /soc mail <item>.")
 end
 
@@ -1893,6 +1944,7 @@ local function Status()
   for _ in pairs(rules.items) do nRoutes = nRoutes + 1 end
   print(("  routes: %d, %s (/som routes)"):format(nRoutes, MODEL_TEXT[Model()]))
   print(("  known characters here: %d"):format(#AltsHere()))
+  print(("  chat logging: %s%s (/som log)"):format(LOG_TEXT[ChatLevel()], db.chatLog and "" or ", this build's default"))
   if not CUS then print("  " .. CUS_NAME .. ": |cffff8040not installed|r (" .. CUS_URL .. ")")
   elseif not MAIL_LEVEL then print("  |cffff4040" .. CUS_NAME .. " has no Mail level: update it.|r") end
 end
@@ -1905,7 +1957,7 @@ function ns.Snapshot()
     dest = dest, destIsAlt = dest and FindAlt(dest) ~= nil or false, destIsMe = dest and IsMe(dest) or false,
     mode = Mode(), autopilot = db and Autopilot(), buttons = db and { marked = ButtonOn("marked"), all = ButtonOn("all") }, mailOpen = mailOpen, sending = run.active,
     stacks = db and CountMailItems() or 0, alts = db and realm and #AltsHere() or 0,
-    custodian = CUS ~= nil, mailLevel = MAIL_LEVEL, button = mailButtons ~= nil, model = db and realm and Model(),
+    custodian = CUS ~= nil, mailLevel = MAIL_LEVEL, chatLog = db and ChatLevel(), chatLogSaved = db and db.chatLog ~= nil, version = VERSION, button = mailButtons ~= nil, model = db and realm and Model(),
   }
 end
 
@@ -1989,9 +2041,14 @@ SlashCmdList.SOM = function(msg)
     MA:Forget(rest)
   elseif cmd == "status" then
     Status()
+  elseif cmd == "log" then
+    local v = rest:lower()
+    if v == "" then Print("Chat logging: %s.", LOG_TEXT[ChatLevel()])
+    elseif ChatLog.LEVELS[v] then MA:SetChatLog(v)
+    else Err("Use /som log off|basic|verbose (now: %s).", LOG_TEXT[ChatLevel()]) end
   elseif cmd == "debug" then
-    db.debug = not db.debug
-    Print("Debug messages %s.", db.debug and "on" or "off")
+    -- The old debug toggle: verbose on, or back to the build's default.
+    MA:SetChatLog(ChatLevel() ~= "verbose" and "verbose" or nil)
   else
     Help()
   end
@@ -2035,6 +2092,8 @@ f:SetScript("OnEvent", function(_, event, arg1)
     if db.autopilot == true then db.autopilot = Select.Mode(db.mode)
     elseif db.autopilot ~= "marked" and db.autopilot ~= "all" then db.autopilot = "off" end
     db.buttons = db.buttons or { marked = true, all = true }
+    if db.debug then db.chatLog = db.chatLog or "verbose" end -- the old /som debug toggle
+    db.debug = nil
     db.mode = nil
   elseif event == "PLAYER_LOGIN" then
     local first
@@ -2048,7 +2107,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
     realm = ruleset or realmName
     if ruleset then
       local moved = Names.Regroup(db, ruleset, realmName, me)
-      if moved > 0 then Debug("moved %d character(s) saved under realm names to %s", moved, ruleset) end
+      if moved > 0 then Log("basic", "Moved %d character(s) saved under realm names to %s.", moved, ruleset) end
     end
     RememberMe(first)
     RememberProfessions()
@@ -2061,6 +2120,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
       local all, passed, total, results = ns.SelfTest.RunAll()
       for id, r in pairs(results) do Journal("selftest-" .. id, r.passed, r.message) end
       Journal("smoke-selftest", all, passed .. "/" .. total)
+      if results.chatlog then Journal("sm-chatlog", results.chatlog.passed, results.chatlog.message) end
     end)
     if CUS and not MAIL_LEVEL and db.autopilot == "marked" then
       C_Timer.After(5, function() Warn("This %s version has no Mail level, so the Mail marked autopilot has nothing to send. Update it, or /som auto all.", CUS_NAME) end)

@@ -19,6 +19,8 @@ local TESTS = {
     description = "Standing Orders: Custodian is loaded and has the Mail level (needed to send marked items)." },
   { id = "destination", name = "Destination", category = "Mail", type = "auto",
     description = "A destination is set for this realm and faction, and it isn't this character." },
+  { id = "chatlog", name = "Chat logging", category = "Setup", type = "auto",
+    description = "The chat-logging level is off, basic or verbose; without a saved choice it's basic on a dev build, off on a release build." },
 }
 
 local function Result(id)
@@ -46,6 +48,14 @@ local function Result(id)
     return { passed = true, message = s.custodian and (s.mailLevel and "Custodian with Mail level" or "Custodian without Mail level") or "No Standing Orders: Custodian: only mode 'all' works",
       details = { Detail("Custodian", s.custodian and "loaded" or "not loaded", s.custodian, true),
         Detail("Mail level", s.mailLevel or "none", s.mailLevel ~= nil, true), Detail("mode", s.mode, true) } }
+  elseif id == "chatlog" then
+    local CL, v = ns.ChatLog, s.version
+    local valid = CL ~= nil and CL.LEVELS[s.chatLog] ~= nil
+    local default = CL and CL.Level(nil, v)
+    local ok = valid and (s.chatLogSaved or s.chatLog == default) and CL.Level(nil, "1.2.0") == "off" and CL.Level(nil, "abc1234") == "basic"
+    return { passed = ok and true or false, message = ok and ("Chat logging: " .. tostring(s.chatLog)) or "Chat logging level is wrong",
+      details = { Detail("level", s.chatLog, valid), Detail("saved choice", s.chatLogSaved, true),
+        Detail("build", v and (CL and CL.IsDevBuild(v) and "dev" or "release") or "?", true), Detail("default for this build", default, true) } }
   elseif id == "destination" then
     local ok = s.dest ~= nil and not s.destIsMe
     return { passed = ok, message = s.dest and (s.destIsMe and "This character is the destination" or "Set") or "Not set",

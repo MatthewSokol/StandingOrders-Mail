@@ -19,7 +19,7 @@ const client = path.join(wowRoot, "_forever_");
 const installed = path.join(client, "Interface", "AddOns", "StandingOrders_Mail");
 
 const STEPS = {
-  smoke: ["selftest-loaded", "selftest-names", "selftest-mailapi", "smoke-selftest"],
+  smoke: ["selftest-loaded", "selftest-names", "selftest-mailapi", "smoke-selftest", "sm-chatlog"],
   acceptance: ["acc-send-marked", "acc-send-all", "acc-no-destination", "acc-not-mine-confirmed", "acc-autopilot", "acc-letter-failed", "acc-route-direct", "acc-route-forward"],
   upgrade: ["upg-migrate"],
 };
