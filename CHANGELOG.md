@@ -8,6 +8,7 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 ### Added
 
+- **Chat logging levels:** Off, Basic or Verbose, from the settings window or `/som log off|basic|verbose`. What was mailed, warnings and replies to commands always show; Basic adds a line per letter and other routine steps, Verbose debugging detail. Off by default in a release, Basic in a build from the repo. `/som debug` now switches Verbose on and off.
 - **Key bindings:** Mail marked and Mail all can each have a key (Options → Key Bindings → AddOns → Standing Orders: Mail), which works even with that button turned off.
 - **Characters window:** **Characters...** in the settings window (or `/som alts`) lists the characters Mail knows here, with an x to forget one you deleted; the destination dropdown has **Forget a character** too.
 - **Two mailbox buttons:** **Mail marked** (items marked Mail) and **Mail all** (everything unbound except Junk and protected items) sit side by side, each turned on or off in the settings window or with `/som button marked|all on|off`; `/som marked` and `/som all` send. The "What to send" choice is gone.

@@ -103,9 +103,13 @@ Standing Orders: Mail takes turns at the mailbox and never mixes its letters wit
 - **It shows which it works with.** The settings window lists them (TradeSkillMaster, Bulk Mail, Bulk Mail Inbox, Blackthornes Butler, Posty, ForeverMail, Kerzo Postal Suite): green with a check when one is on and Mail is working alongside it, white when it's installed but off, gray when it isn't installed.
 - **It forwards what Open All brings in.** With the autopilot on, items taken from the inbox by any addon's Open All are sent once the mailbox is quiet. On the bank (through the bank), that forwards routed items to their characters.
 
+## Chat logging
+
+What was mailed, warnings and replies to your commands always show in chat. How much else Standing Orders: Mail logs is up to you, in the settings window or with `/som log off|basic|verbose`: **Off** (the default) adds nothing, **Basic** adds a line per letter and other routine steps.
+
 ## Commands
 
-`/som marked`, `/som all`, `/som config`, `/som button marked|all on|off`, `/som to <name>|clear`, `/som auto off|marked|all`, `/som minstack <0-100>`, `/som model hub|direct`, `/som route <category|item> <character>|clear`, `/som routes`, `/som alts`, `/som forget <name>`, `/som status`, `/som debug`, `/som help`.
+`/som marked`, `/som all`, `/som config`, `/som button marked|all on|off`, `/som to <name>|clear`, `/som auto off|marked|all`, `/som minstack <0-100>`, `/som model hub|direct`, `/som route <category|item> <character>|clear`, `/som routes`, `/som alts`, `/som forget <name>`, `/som log off|basic|verbose`, `/som status`, `/som debug`, `/som help`.
 
 ## Support
 

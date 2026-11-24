@@ -30,7 +30,7 @@ tools, which need Python 3.10+ (see Mechanic's README to install them).
 
 ## Release checklist (step 3)
 
-**Waiting since the last release (none yet): 21 changes, 86 rows.**
+**Waiting since the last release (none yet): 22 changes, 88 rows.**
 
 To tick rows off, use the **Mail Release Checklist** page (https://claude.ai/artifact/G4Dn21v1NmNKQauTzvG5gn, private to you): ticks, Problem and Override buttons, saved into the page. `node tools/checklist-page.js <out.html> --state <state.json>` builds it from this checklist, keeping the page's ticks; Claude republishes it whenever the checklist changes.
 
@@ -82,6 +82,7 @@ and a section with an open problem or the row Claude is waiting on stays open.
 - [ ] 2.1.6 Exit the game fully and tell Claude the clean install is done (closing the game restores nothing, so restart as often as you like)
 - [ ] 2.1.7 `<env> restore` puts your saved settings and every addon's on/off state back `auto executed · after you say the clean install is done` `auto validated · restore verified`
 - [ ] 2.1.8 Upgrade: start the game and log in with your own data and addons: your destination, mode and routes are back, and no Standing Orders: Mail errors `auto validated · test journal and BugGrabber`
+- [ ] 2.1.9 Chat logging: `/som log` names the level (Basic on a build installed from the repo, Off on a release zip, unless you picked one); at Basic each letter adds a grey "Letter N sent" line, at Off only the "Mailed N stacks" summary shows; warnings and command replies show at every level (`sm-chatlog`) `auto validated · test journal`
 
 </details>
 
@@ -298,6 +299,13 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 - [ ] 2.2.21.1 Esc → Options → Key Bindings → AddOns: **Standing Orders: Mail** lists **Mail marked** and **Mail all**; bind each to a key, with no error
 - [ ] 2.2.21.2 At a mailbox, press the Mail marked key: it sends like the Mail marked button; press the Mail all key: it sends like Mail all, even with the Mail all button turned off
 - [ ] 2.2.21.3 Away from a mailbox, press either key: chat says "Open a mailbox first." and nothing else happens
+</details>
+
+<details open>
+<summary><b>2.2.22 Chat logging: off, basic or verbose</b> (#28) · open · 0 / 2</summary>
+
+- [ ] 2.2.22.1 `/som config` → **Chat logging**: a dropdown of Off, Basic and Verbose (Verbose only on a build from the repo); picking one says so in chat and `/som status` shows it
+- [ ] 2.2.22.2 `/som log off|basic|verbose` sets it, `/som log loud` is refused; `/som debug` turns Verbose on, and again goes back to the build's default
 </details>
 
 <details open>
