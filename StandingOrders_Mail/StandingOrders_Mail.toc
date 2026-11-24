@@ -14,6 +14,7 @@ Core\Names.lua
 Core\Select.lua
 Core\Route.lua
 Core\Compat.lua
+Core\ChatLog.lua
 StandingOrders_Mail.lua
 SelfTest.lua
 Mechanic.lua
