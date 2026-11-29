@@ -6,6 +6,8 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-29
+
 ### Added
 
 - **Stacked mailbox buttons:** under the standard mail window, Mail marked sits above Mail all, so the buttons no longer cover the Inbox and Send Mail tabs. On TradeSkillMaster's window and the floating bar they stay side by side.
@@ -47,3 +49,4 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 - **Autopilot and Custodian's wrap-around:** turning the autopilot on shows Custodian's warning when its Alt+Click wrap-around could take an item to Mail (needs a Custodian with that warning).
 - **Settings window:** "What to send" is a pair of radio buttons, the autopilot sits under its own "When to send" heading, and the routes window's Through the bank and Direct are radio buttons too.
 - **Routes window:** each category is a dropdown, lockboxes and junkboxes are called Locked items, two new categories hold consumables (level 60 ones and levelling ones), and routed items show their icon and link instead of an item number.
+
