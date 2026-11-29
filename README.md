@@ -2,6 +2,16 @@
 
 Send to alts from any mailbox in one click: it mails everything you picked to your bank alt, 12 items per letter. Pick what goes with the Mail mark from Standing Orders: Custodian, or send everything that isn't soulbound. Part of the Standing Orders suite, made for WoW Forever.
 
+![Mail marked and Mail all under the mailbox](docs/screenshots/mailbox.png)
+
+## What makes this alt mailer different
+
+- **You decide once, in your bags:** it sends what you marked Mail in Standing Orders, and never what you protected. No item lists to keep up to date.
+- **Materials go where they're used:** a levelling tailor gets the cloth its orange and yellow recipes still need; a master gets its whole category, and a parked alt loses to an active one.
+- **Through your bank, or straight there:** every alt mails the bank, which forwards routed items, or each alt mails the right character directly.
+- **Made for Forever:** full names with surnames, and your characters grouped by ruleset and faction.
+- **Plays well with other mail addons:** it waits its turn at the mailbox and never sends another addon's items along.
+
 ## Features
 
 - **One click at the mailbox:** **Mail marked** sends the items you marked Mail in Standing Orders, **Mail all** sends everything unbound you haven't decided otherwise about, letter after letter, checking postage first. Turn either button off if you don't use it.
