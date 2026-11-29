@@ -6,6 +6,10 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 ## [Unreleased]
 
+### Changed
+
+- **CurseForge project ID in the .toc:** addon managers such as the CurseForge app and WowUp recognise an installed copy and offer its updates.
+
 ## [0.1.0] - 2026-11-29
 
 ### Added

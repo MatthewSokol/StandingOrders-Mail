@@ -9,6 +9,7 @@
 ## Category: Inventory
 ## X-Website: https://github.com/MatthewSokol/StandingOrders-Mail
 ## X-License: MIT
+## X-Curse-Project-ID: 1806477
 
 Core\Names.lua
 Core\Select.lua
