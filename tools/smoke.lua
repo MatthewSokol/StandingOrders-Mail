@@ -61,8 +61,8 @@ if StandingOrdersCustodian then
   CHECK("marked mode: sent to the full name", SENT[1] and SENT[1].to == "Bank Keeper", SENT[1] and SENT[1].to)
   CHECK("marked mode: Locked, soulbound and Normal items stay", bagCount() == 3, bagCount())
   CHECK("marked mode: summary in chat", CHAT_HAS("Mailed 13 stacks"))
-  -- Chat logging (sm-chatlog): the stub's 1.0.0 is a release build, so off: the summary shows, the per-letter lines don't.
-  CHECK("chat log: off by default on a release build", StandingOrdersMail and _G.StandingOrdersMailDB.chatLog == nil and not CHAT_HAS("Letter 1 sent"))
+  -- Chat logging (sm-chatlog): off by default (a fresh install, and the stub's 1.0.0 is a release build): the summary shows, the per-letter lines don't.
+  CHECK("chat log: off by default", StandingOrdersMail and _G.StandingOrdersMailDB.chatLog == nil and not CHAT_HAS("Letter 1 sent"))
   CHECK("journal: sm-chatlog", journaled("sm-chatlog"))
   SLASH("log basic")
   CHECK("chat log: /som log basic saved", StandingOrdersMailDB.chatLog == "basic")
@@ -71,9 +71,9 @@ if StandingOrdersCustodian then
   SLASH("debug")
   CHECK("chat log: /som debug turns verbose on", StandingOrdersMailDB.chatLog == "verbose")
   SLASH("debug")
-  CHECK("chat log: /som debug again goes back to the build's default", StandingOrdersMailDB.chatLog == nil)
+  CHECK("chat log: /som debug again goes back to your Basic, not the default", StandingOrdersMailDB.chatLog == "basic")
   SLASH("log loud")
-  CHECK("chat log: a bad level is refused", StandingOrdersMailDB.chatLog == nil and CHAT_HAS("Use /som log off|basic|verbose"))
+  CHECK("chat log: a bad level is refused, your Basic kept", StandingOrdersMailDB.chatLog == "basic" and CHAT_HAS("Use /som log off|basic|verbose"))
   SLASH("log basic")
   CHECK("journal: upg-migrate", journaled("upg-migrate"))
   CHECK("journal: smoke-selftest", journaled("smoke-selftest"))
@@ -490,7 +490,7 @@ else
   CHECK("settings: has a Characters... button", false)
 end
 if sf and rawget(sf, "logPick") then
-  StandingOrdersMailDB.chatLog = nil -- off on this release build
+  StandingOrdersMailDB.chatLog = nil -- off: the default
   CALL("settings: chat logging dropdown (no menu API: steps to the next level)", rawget(sf.logPick, "__s_OnClick"), sf.logPick)
   CHECK("settings: chat logging stepped from Off to Basic", StandingOrdersMailDB.chatLog == "basic", StandingOrdersMailDB.chatLog)
   CALL("settings: chat logging dropdown again", rawget(sf.logPick, "__s_OnClick"), sf.logPick)

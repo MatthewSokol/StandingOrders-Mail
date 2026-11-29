@@ -61,12 +61,12 @@ function ns.Journal(step, ok, info)
 end
 local Journal = ns.Journal
 
--- Chat logging (wow-mod-dev ui.md §5): off, basic or verbose (Core/ChatLog.lua). Basic is the default on a dev build,
--- off on a release build; only an explicit choice is saved (db.chatLog). Log("basic", ...) is for routine progress
+-- Chat logging (wow-mod-dev ui.md §5): off, basic or verbose (Core/ChatLog.lua). Off is the default on every build;
+-- the player's choice is saved (db.chatLog) and never reset (ChatLog.Upgrade saves basic once for older dev installs). Log("basic", ...) is for routine progress
 -- lines, Debug(...) (verbose) for debugging detail. Features, warnings and replies to commands use Print, never Log.
 -- Every line also goes to Mechanic's console when it's installed (ns.Log, see Mechanic.lua), whatever the level.
 local DEV_FLAG = ((C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata)(ADDON, "X-Dev-Build") -- see Core/ChatLog
-local function ChatLevel() return ChatLog.Level(db and db.chatLog, VERSION, DEV_FLAG) end
+local function ChatLevel() return ChatLog.Level(db and db.chatLog) end
 ns.ChatLevel = ChatLevel
 local function Log(level, msg, ...)
   if select("#", ...) > 0 then msg = msg:format(...) end
@@ -848,10 +848,11 @@ function MA:SetAutopilot(v)
   RefreshUI()
 end
 
--- Chat logging: off, basic or verbose; nil goes back to the build's default (basic on a dev build, off on a release).
+-- Chat logging: off, basic or verbose, saved as the player's choice.
 function MA:SetChatLog(v)
-  db.chatLog = ChatLog.LEVELS[v] and v or nil
-  Print("Chat logging: %s%s.", LOG_TEXT[ChatLevel()], db.chatLog and "" or " (this build's default)")
+  if not ChatLog.LEVELS[v] then return end
+  db.chatLog = v
+  Print("Chat logging: %s.", LOG_TEXT[ChatLevel()])
   RefreshUI()
 end
 
@@ -1194,7 +1195,7 @@ local function CreateSettings()
   logArrow:SetSize(10, 10)
   logArrow:SetPoint("RIGHT", -8, 0)
   logPick:SetScript("OnClick", function(self)
-    local offered = ChatLog.Offered(VERSION, DEV_FLAG)
+    local offered = ChatLog.Offered(VERSION, DEV_FLAG, ChatLevel())
     if not (MenuUtil and MenuUtil.CreateContextMenu) then
       -- No menu API on this client: clicking steps through the levels.
       local cur, nextLevel = ChatLevel(), offered[1]
@@ -1945,7 +1946,7 @@ local function Status()
   for _ in pairs(rules.items) do nRoutes = nRoutes + 1 end
   print(("  routes: %d, %s (/som routes)"):format(nRoutes, MODEL_TEXT[Model()]))
   print(("  known characters here: %d"):format(#AltsHere()))
-  print(("  chat logging: %s%s (/som log)"):format(LOG_TEXT[ChatLevel()], db.chatLog and "" or ", this build's default"))
+  print(("  chat logging: %s (/som log)"):format(LOG_TEXT[ChatLevel()]))
   if not CUS then print("  " .. CUS_NAME .. ": |cffff8040not installed|r (" .. CUS_URL .. ")")
   elseif not MAIL_LEVEL then print("  |cffff4040" .. CUS_NAME .. " has no Mail level: update it.|r") end
 end
@@ -2048,8 +2049,9 @@ SlashCmdList.SOM = function(msg)
     elseif ChatLog.LEVELS[v] then MA:SetChatLog(v)
     else Err("Use /som log off|basic|verbose (now: %s).", LOG_TEXT[ChatLevel()]) end
   elseif cmd == "debug" then
-    -- The old debug toggle: verbose on, or back to the build's default.
-    MA:SetChatLog(ChatLevel() ~= "verbose" and "verbose" or nil)
+    -- The old debug toggle: verbose on, then back to the level you had before (never resets your choice).
+    if ChatLevel() ~= "verbose" then db.chatLogBeforeDebug = ChatLevel(); MA:SetChatLog("verbose")
+    else MA:SetChatLog(db.chatLogBeforeDebug or "basic"); db.chatLogBeforeDebug = nil end
   else
     Help()
   end
@@ -2081,6 +2083,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
     -- Settings saved under the old name (MailAll, before the Standing Orders rename) move over once.
     if not StandingOrdersMailDB and type(MailAllDB) == "table" then StandingOrdersMailDB = MailAllDB end
     MailAllDB = nil
+    local fresh = StandingOrdersMailDB == nil
     StandingOrdersMailDB = StandingOrdersMailDB or {}
     db = StandingOrdersMailDB
     db.chars = db.chars or {}  -- [realm][name] = { faction, class, level, seen }
@@ -2095,6 +2098,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
     db.buttons = db.buttons or { marked = true, all = true }
     if db.debug then db.chatLog = db.chatLog or "verbose" end -- the old /som debug toggle
     db.debug = nil
+    ChatLog.Upgrade(db, ChatLog.IsDevBuild(VERSION, DEV_FLAG), fresh) -- an older dev install keeps the basic it had
     db.mode = nil
   elseif event == "PLAYER_LOGIN" then
     local first

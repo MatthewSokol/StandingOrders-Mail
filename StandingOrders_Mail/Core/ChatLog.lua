@@ -20,11 +20,20 @@ function ChatLog.IsDevBuild(version, devFlag)
   return not version:match("^v?%d+%.%d+%.%d+$")
 end
 
--- The level in use: the player's saved choice, else basic on a dev build and off on a release build.
--- Only an explicit choice is saved, so the default follows the build.
-function ChatLog.Level(saved, version, devFlag)
+-- The level in use: the player's saved choice, else off, on every build (wow-mod-dev 1.13.0).
+function ChatLog.Level(saved)
   if ChatLog.LEVELS[saved] then return saved end
-  return ChatLog.IsDevBuild(version, devFlag) and "basic" or "off"
+  return "off"
+end
+
+-- One-time upgrade, the first load of a build with off as the default: a dev install that already had saved data
+-- and no saved level was logging at basic by default, so it gets basic saved, and keeps it from then on. A fresh
+-- install starts at off. Runs once (db.chatLogUpgraded), and never touches a saved level. Returns true if it saved basic.
+function ChatLog.Upgrade(db, isDev, fresh)
+  if db.chatLogUpgraded then return false end
+  db.chatLogUpgraded = true
+  if isDev and not fresh and not ChatLog.LEVELS[db.chatLog] then db.chatLog = "basic"; return true end
+  return false
 end
 
 -- Does a line logged at lineLevel ("basic" or "verbose") show at the current level?
@@ -32,7 +41,7 @@ function ChatLog.Shows(current, lineLevel)
   return (ChatLog.LEVELS[current] or 0) >= (ChatLog.LEVELS[lineLevel] or 2)
 end
 
--- The levels offered in the settings dropdown: verbose only on dev builds (it's for developers).
-function ChatLog.Offered(version, devFlag)
-  return ChatLog.IsDevBuild(version, devFlag) and { "off", "basic", "verbose" } or { "off", "basic" }
+-- The levels offered in the settings dropdown: verbose only on dev builds (it's for developers), or once it's chosen.
+function ChatLog.Offered(version, devFlag, current)
+  return (ChatLog.IsDevBuild(version, devFlag) or current == "verbose") and { "off", "basic", "verbose" } or { "off", "basic" }
 end

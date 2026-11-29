@@ -20,7 +20,7 @@ local TESTS = {
   { id = "destination", name = "Destination", category = "Mail", type = "auto",
     description = "A destination is set for this realm and faction, and it isn't this character." },
   { id = "chatlog", name = "Chat logging", category = "Setup", type = "auto",
-    description = "The chat-logging level is off, basic or verbose; without a saved choice it's basic on a dev build, off on a release build." },
+    description = "The chat-logging level is off, basic or verbose; without a saved choice it's off on every build, and a saved choice is kept." },
 }
 
 local function Result(id)
@@ -51,14 +51,19 @@ local function Result(id)
   elseif id == "chatlog" then
     local CL, v, flag = ns.ChatLog, s.version, s.devFlag
     local valid = CL ~= nil and CL.LEVELS[s.chatLog] ~= nil
-    local default = CL and CL.Level(nil, v, flag)
-    local ok = valid and (s.chatLogSaved or s.chatLog == default) and CL.Level(nil, "1.2.0") == "off" and CL.Level(nil, "abc1234") == "basic"
+    local default = CL and CL.Level(nil)
+    -- Off without a choice on every build; the one-time upgrade saves basic only for an older dev install, never over a choice.
+    local up1, up2, up3 = { chatLog = "verbose" }, {}, {}
+    local upgraded = CL and CL.Upgrade(up1, true, false) == false and up1.chatLog == "verbose"
+      and CL.Upgrade(up2, true, false) == true and up2.chatLog == "basic" and CL.Upgrade(up2, true, false) == false
+      and CL.Upgrade(up3, true, true) == false and up3.chatLog == nil
+    local ok = valid and (s.chatLogSaved or s.chatLog == "off") and CL.Level(nil) == "off" and CL.Level("basic") == "basic" and upgraded
       -- Dev builds (wow-mod-dev 1.9.1, 1.9.2): the unfilled token, a bare hash, a candidate, and the X-Dev-Build line.
       and CL.IsDevBuild("@project-version@") == true and CL.IsDevBuild("5dec565") == true
       and CL.IsDevBuild("candidate/v1.2.0") == true and CL.IsDevBuild("1.2.0", "1") == true
     return { passed = ok and true or false, message = ok and ("Chat logging: " .. tostring(s.chatLog)) or "Chat logging level is wrong",
       details = { Detail("level", s.chatLog, valid), Detail("saved choice", s.chatLogSaved, true),
-        Detail("build", v and (CL and CL.IsDevBuild(v, flag) and "dev" or "release") or "?", true), Detail("default for this build", default, true) } }
+        Detail("build", v and (CL and CL.IsDevBuild(v, flag) and "dev" or "release") or "?", true), Detail("default", default, default == "off") } }
   elseif id == "destination" then
     local ok = s.dest ~= nil and not s.destIsMe
     return { passed = ok, message = s.dest and (s.destIsMe and "This character is the destination" or "Set") or "Not set",

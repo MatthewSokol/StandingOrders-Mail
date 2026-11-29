@@ -82,7 +82,7 @@ and a section with an open problem or the row Claude is waiting on stays open.
 - [ ] 2.1.6 Exit the game fully and tell Claude the clean install is done (closing the game restores nothing, so restart as often as you like)
 - [ ] 2.1.7 `<env> restore` puts your saved settings and every addon's on/off state back `auto executed · after you say the clean install is done` `auto validated · restore verified`
 - [ ] 2.1.8 Upgrade: start the game and log in with your own data and addons: your destination, mode and routes are back, and no Standing Orders: Mail errors `auto validated · test journal and BugGrabber`
-- [ ] 2.1.9 Chat logging: `/som log` names the level (Basic on a build installed from the repo, Off on a release zip, unless you picked one); at Basic each letter adds a grey "Letter N sent" line, at Off only the "Mailed N stacks" summary shows; warnings and command replies show at every level (`sm-chatlog`) `auto validated · test journal`
+- [ ] 2.1.9 Chat logging: a fresh install starts at Off; your saved Basic or Verbose stays after updates (`/som log` names it); at Basic each letter adds a grey "Letter N sent" line, at Off only the "Mailed N stacks" summary shows; warnings and command replies show at every level (`sm-chatlog`) `auto validated · test journal`
 
 </details>
 
@@ -304,8 +304,8 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 <details open>
 <summary><b>2.2.22 Chat logging: off, basic or verbose</b> (#28) · open · 0 / 2</summary>
 
-- [ ] 2.2.22.1 `/som config` → **Chat logging**: a dropdown of Off, Basic and Verbose (Verbose only on a build from the repo); picking one says so in chat and `/som status` shows it
-- [ ] 2.2.22.2 `/som log off|basic|verbose` sets it, `/som log loud` is refused; `/som debug` turns Verbose on, and again goes back to the build's default
+- [ ] 2.2.22.1 `/som config` → **Chat logging**: a dropdown of Off, Basic and Verbose (Verbose only on a build from the repo, or once chosen); picking one says so in chat and `/som status` shows it; on this first load your install, which had no saved level, keeps Basic
+- [ ] 2.2.22.2 `/som log off|basic|verbose` sets it, `/som log loud` is refused; `/som debug` turns Verbose on, and again goes back to the level you had (Basic stays Basic)
 </details>
 
 <details open>
