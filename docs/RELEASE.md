@@ -342,22 +342,17 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 </details>
 
 <details open>
-<summary><b>4 Beta: 1.0.0-beta1</b> · 0 / 12</summary>
+<summary><b>4 First release: 0.1.0</b> · 0 / 7</summary>
 
-The beta ships when 4.1–4.12 pass. Every other open row goes out with it for beta testers to cover (4.11 lists them as known gaps), and 1.0.0 itself needs the whole checklist. Same build as the release: the beta is candidate 1.0.0 with a beta tag on the same commit, so 1.0.0 later ships that commit (or a fixed one) through 3.5–3.11.
+Your call (2026-11-29): 0.1.0 ships as is, uploaded to CurseForge as a Beta file, with screenshots; the rows still open above are its known gaps, for testers to cover before 1.0.0.
 
-- [ ] 4.1 1.3 passes: `/dump (select(4, GetBuildInfo()))` says 16001
-- [ ] 4.2 2.1.8 (upgrade, your own data) and 2.1.9 (chat logging) pass
-- [ ] 4.3 2.2.17.4 re-test passes: the minimum stack slider follows Any and Full, and its Problem flag is resolved
-- [ ] 4.4 One real send of each at a mailbox on your own data: Mail marked and Mail all, each to your bank alt (`acc-send-marked`, `acc-send-all`) `auto validated · test journal`
-- [ ] 4.5 Gate: `<env> watch -- node tools/release-check.js --steps smoke,acc-send-marked,acc-send-all --state <this page's state>` is GREEN `auto executed · when the game exits` `auto validated · release-check.js`
-- [ ] 4.6 Screenshots and listing: 3.3.1–3.3.5 and 3.3, with every name hidden
-- [ ] 4.7 You create the CurseForge project (Standing Orders: Mail (Send to Alts), categories from `docs/listing.md`) and send Claude its project ID; Claude adds it to the `.toc` (3.1) `auto executed · when you send the ID`
-- [ ] 4.8 Merge: the open PRs fast-forward into `main` in order, and candidate 1.0.0 is cut (`pipeline.js candidate 1.0.0`) `auto executed · when 4.1–4.5 pass and you say go` `auto validated · git log`
-- [ ] 4.9 `git tag v1.0.0-beta1` (lightweight, local) on the candidate commit; `release.ps1` builds `dist/StandingOrders_Mail-1.0.0-beta1.zip` and `tools/verify-zip.ps1` passes `auto executed · after 4.8` `auto validated · verify-zip.ps1`
-- [ ] 4.10 Zip under test: `<env> profile zip dist\StandingOrders_Mail-1.0.0-beta1.zip`; log in once: the addon list shows 1.0.0-beta1 and the self-test passes (`smoke-selftest`); then `<env> restore` `auto validated · test journal and restore`
-- [ ] 4.11 Go-ahead: Claude lists the rows still open, overridden or deferred as the beta's known gaps, and you confirm the beta ships with them
-- [ ] 4.12 After your go-ahead: `git push origin v1.0.0-beta1` (only that tag; no packager is linked, so this publishes nothing by itself), then 3.11.1–3.11.4 with release type **Beta** and display name `Standing Orders: Mail 1.0.0-beta1`; the changelog is the `[1.0.0]` entry with a first line saying it's a beta and what's still being tested
+- [ ] 4.1 The open PRs fast-forward into `main` in order, candidate 0.1.0 is cut (`pipeline.js candidate 0.1.0`), and `pipeline.js prep 0.1.0` passes in a clean checkout `auto executed · when you say ship` `auto validated · git log and prep`
+- [ ] 4.2 `pipeline.js released 0.1.0` tags `v0.1.0` on the candidate commit (lightweight, local); `release.ps1` builds `dist/StandingOrders_Mail-0.1.0.zip` and `tools/verify-zip.ps1` passes `auto executed · after 4.1` `auto validated · verify-zip.ps1`
+- [ ] 4.3 Screenshots: 3.3.1–3.3.4, then Claude crops them and hides every name (3.3.5), and you check each picture
+- [ ] 4.4 You create the CurseForge project (name, summary and categories from `docs/listing.md`) and send Claude its ID; Claude adds `## X-Curse-Project-ID` to the `.toc` in the next commit (3.1) `auto executed · when you send the ID`
+- [ ] 4.5 CurseForge: 3.11.1 (description) and 3.11.2 (screenshots)
+- [ ] 4.6 CurseForge → Files → Upload File: `dist\StandingOrders_Mail-0.1.0.zip`, display name `Standing Orders: Mail 0.1.0`, release type **Beta**, game version WoW Forever (16001), Standing Orders: Custodian as an optional dependency, the 0.1.0 changelog in Markdown
+- [ ] 4.7 `git push origin v0.1.0` (only that tag; no packager is linked, so it publishes nothing), and 3.11.4 once CurseForge approves the file
 
 </details>
 

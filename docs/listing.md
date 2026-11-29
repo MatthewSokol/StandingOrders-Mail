@@ -25,8 +25,9 @@ distribution: on
 docs/logo.png
 
 ## Screenshots
-- docs/screenshots/mailbox.png | One click under the mailbox mails everything you picked.
+- docs/screenshots/mailbox.png | Mail marked or Mail all: one click under the mailbox mails what you picked.
 - docs/screenshots/settings.png | Pick the bank alt from your own characters on this realm.
+- docs/screenshots/routes.png | Route lockboxes, cloth and more straight to the alt who uses them.
 - docs/screenshots/warning.png | A clear warning before you send to someone who isn't your alt.
 
 ## Description
