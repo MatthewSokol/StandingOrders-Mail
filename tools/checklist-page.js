@@ -48,18 +48,21 @@ function ids(ranges) {
   return list;
 }
 
-const PART = { "1": "1 · Build and smoke", "2.1": "1 · Build and smoke", "2.2": "2 · Changes since the last release", "2.3": "3 · Gate and deploy", "3": "3 · Gate and deploy" };
+const PART = { "1": "1 · Build and smoke", "2.1": "1 · Build and smoke", "2.2": "2 · Changes since the last release", "2.3": "3 · Gate and deploy", "3": "3 · Gate and deploy", "4": "4 · Beta" };
 const NOTES = {
   "1": "Claude runs these, like CI. When a fix lands, the build at the top changes, these rerun, and the smoke test and any steps the fix touches are unticked.",
   "2.1": "Done on every new build, before the changes below. Claude sets up each test profile with the game fully closed; you play. If anything here fails, stop and flag it.",
   "2.3": "Exit the game when the rows above are done.",
   "3": "Nothing goes to CurseForge until the gate is GREEN, nothing is flagged, and you say so.",
+  "4": "The short list a beta needs. Every other open row ships with it as a known gap for beta testers; 1.0.0 needs the whole checklist.",
 };
-const TITLES = { "1": "Automated checks", "2.1": "Smoke test", "2.3": "Problems and gate", "3": "Deploy" };
+const TITLES = { "1": "Automated checks", "2.1": "Smoke test", "2.3": "Problems and gate", "3": "Deploy", "4": "Beta" };
 
 const rel = read("docs/RELEASE.md");
 const start = rel.indexOf("<details open>\n<summary><b>1 Automated");
-const end = rel.indexOf("</details>", rel.indexOf("<summary><b>3 Deploy")) + 10;
+// The last section: a Beta section (4) when there is one, else Deploy (3).
+const lastSec = rel.includes("<summary><b>4 Beta") ? "<summary><b>4 Beta" : "<summary><b>3 Deploy";
+const end = rel.indexOf("</details>", rel.indexOf(lastSec)) + 10;
 const sections = [];
 let cur = null;
 function open(num, title, extra) {
