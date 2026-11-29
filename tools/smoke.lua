@@ -139,6 +139,16 @@ for _, c in ipairs({ "help", "status", "alts", "auto all", "auto off", "auto", "
 end
 CHECK("to: bank alt set back", StandingOrdersMail:GetDestination() == "Bank Keeper")
 
+-- Help (sm-help): /som help and /som ? list the commands, bare /som among them; an unknown word gets one line.
+local function count(pattern) local n = 0 for _, m in ipairs(CHAT) do if m:find(pattern) then n = n + 1 end end return n end
+local lists, lines = count("Commands:"), #CHAT
+SLASH("?")
+CHECK("help: /som ? lists the commands, bare /som first", count("Commands:") == lists + 1 and CHAT_HAS("  /som %- send"))
+CHECK("journal: sm-help", journaled("sm-help"))
+lists, lines = count("Commands:"), #CHAT
+SLASH("bogus")
+CHECK("help: an unknown word prints one line pointing to help", count("Commands:") == lists and CHAT_HAS("Unknown command 'bogus'%. /som help lists the commands%.") and #CHAT - lines <= 2, #CHAT - lines)
+
 -- Key bindings (Bindings.xml; tools/run.js check reads the XML): named for the Key Bindings window (2.2.21).
 CHECK("bindings: header and names", BINDING_HEADER_STANDINGORDERSMAIL == "Standing Orders: Mail"
   and BINDING_NAME_STANDINGORDERSMAIL_MARKED == "Mail marked" and BINDING_NAME_STANDINGORDERSMAIL_ALL == "Mail all")

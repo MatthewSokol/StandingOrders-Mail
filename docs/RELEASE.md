@@ -85,6 +85,7 @@ and a section with an open problem or the row Claude is waiting on stays open.
 - [ ] 2.1.7 `<env> restore` puts your saved settings and every addon's on/off state back `auto executed · after you say the clean install is done` `auto validated · restore verified`
 - [ ] 2.1.8 Upgrade: start the game and log in with your own data and addons: your destination, mode and routes are back, and no Standing Orders: Mail errors `auto validated · test journal and BugGrabber`
 - [ ] 2.1.9 Chat logging: a fresh install starts at Off; your saved Basic or Verbose stays after updates (`/som log` names it); at Basic each letter adds a grey "Letter N sent" line, at Off only the "Mailed N stacks" summary shows; warnings and command replies show at every level (`sm-chatlog`) `auto validated · test journal`
+- [ ] 2.1.10 Help: `/som help` and `/som ?` list the commands (bare `/som` sends, and is listed first); `/som bogus` prints one line pointing to `/som help`, not the whole list (`sm-help`) `auto validated · test journal`
 
 </details>
 

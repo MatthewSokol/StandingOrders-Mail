@@ -1930,11 +1930,13 @@ end
 -- Slash commands
 
 local function Help()
+  Journal("sm-help", true, "help shown")
   Print("Commands:")
+  print("  /som - send: the autopilot's choice, else the first mailbox button that's on (mailbox must be open)")
   print("  /som marked - mail " .. MODE_LONG.marked .. " (mailbox must be open)")
   print("  /som all - mail " .. MODE_LONG.all)
   print("  /som button marked|all on|off - show or hide that mailbox button (now: Mail marked " .. (ButtonOn("marked") and "on" or "off") .. ", Mail all " .. (ButtonOn("all") and "on" or "off") .. ")")
-  print("  /som config - open the settings")
+  print("  /som settings - open the settings (also /som config, /som options)")
   print("  /som to <name> - set the destination for this " .. PlaceWord() .. " and faction (/som to clear removes it)")
   print("  /som auto off|marked|all - when a mailbox opens, send nothing, Mail marked or Mail all (now: " .. Autopilot() .. ")")
   print("  /som minstack <0-100> - only mail an item once you hold that % of a stack (now: " .. Select.MinStack(db and db.minStack) .. "%; 0: any amount)")
@@ -1946,6 +1948,7 @@ local function Help()
   print("  /som status - show settings")
   print("  /som log off|basic|verbose - how much it logs to chat (now: " .. LOG_TEXT[ChatLevel()] .. ")")
   print("  /som debug - verbose logging on or off")
+  print("  /som help (or /som ?) - this list")
   print("  Mark items Mail in " .. CUS_NAME .. ": Alt+Click in your bags, or /soc mail <item>.")
 end
 
@@ -2068,8 +2071,11 @@ SlashCmdList.SOM = function(msg)
     -- The old debug toggle: verbose on, then back to the level you had before (never resets your choice).
     if ChatLevel() ~= "verbose" then db.chatLogBeforeDebug = ChatLevel(); MA:SetChatLog("verbose")
     else MA:SetChatLog(db.chatLogBeforeDebug or "basic"); db.chatLogBeforeDebug = nil end
-  else
+  elseif cmd == "help" or cmd == "?" then
     Help()
+  else
+    -- An unknown word: one line, not the whole list (wow-mod-dev ui.md §6).
+    Err("Unknown command '%s'. /som help lists the commands.", cmd)
   end
 end
 

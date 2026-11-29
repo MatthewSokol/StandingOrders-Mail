@@ -119,7 +119,7 @@ What was mailed, warnings and replies to your commands always show in chat. How 
 
 ## Commands
 
-`/som marked`, `/som all`, `/som config`, `/som button marked|all on|off`, `/som to <name>|clear`, `/som auto off|marked|all`, `/som minstack <0-100>`, `/som model hub|direct`, `/som route <category|item> <character>|clear`, `/som routes`, `/som alts`, `/som forget <name>`, `/som log off|basic|verbose`, `/som status`, `/som debug`, `/som help`.
+`/som` (send), `/som marked`, `/som all`, `/som settings`, `/som button marked|all on|off`, `/som to <name>|clear`, `/som auto off|marked|all`, `/som minstack <0-100>`, `/som model hub|direct`, `/som route <category|item> <character>|clear`, `/som routes`, `/som alts`, `/som forget <name>`, `/som log off|basic|verbose`, `/som status`, `/som debug`, `/som help` (or `/som ?`).
 
 ## Support
 

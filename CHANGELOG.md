@@ -6,6 +6,10 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 ## [Unreleased]
 
+### Changed
+
+- **Help:** `/som help` and `/som ?` list every command, bare `/som` (send) first; a mistyped command gets one line pointing to `/som help` instead of the whole list.
+
 ## [0.1.1] - 2026-11-29
 
 ### Changed
