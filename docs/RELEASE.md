@@ -85,7 +85,7 @@ and a section with an open problem or the row Claude is waiting on stays open.
 - [ ] 2.1.7 `<env> restore` puts your saved settings and every addon's on/off state back `auto executed · after you say the clean install is done` `auto validated · restore verified`
 - [ ] 2.1.8 Upgrade: start the game and log in with your own data and addons: your destination, mode and routes are back, and no Standing Orders: Mail errors `auto validated · test journal and BugGrabber`
 - [ ] 2.1.9 Chat logging: a fresh install starts at Off; your saved Basic or Verbose stays after updates (`/som log` names it); at Basic each letter adds a grey "Letter N sent" line, at Off only the "Mailed N stacks" summary shows; warnings and command replies show at every level (`sm-chatlog`) `auto validated · test journal`
-- [ ] 2.1.10 Help: `/som help` and `/som ?` list the commands (bare `/som` sends, and is listed first); `/som bogus` prints one line pointing to `/som help`, not the whole list (`sm-help`) `auto validated · test journal`
+- [ ] 2.1.10 [release] Help: `/som help` and `/som ?` list the commands (bare `/som` sends, and is listed first); `/som bogus` prints one line pointing to `/som help`, not the whole list (`sm-help`) `auto validated · test journal`
 
 </details>
 
@@ -323,16 +323,16 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 
 Needs Standing Orders: Professional's mail hand-off build (its PR #17) and a crafting list on one of your characters (an alt that needs materials this character holds).
 
-- [ ] 2.2.24.1 Log in and open a mailbox: Professional's own "Mail n to ..." and "Fill letter" buttons are gone; right of the mail window a **Send PO** panel shows **Send PO (n)** and **Send to...**; hover Send PO: it lists each crafter and what they'd get, and says Custodian's marks go first
-- [ ] 2.2.24.2 Click **Send PO**: your crafter gets one letter per 12 stacks with exactly the missing counts (a stack split when it holds more); the subject starts `PO:` and ends `[SOP:...]`, the body lists the materials; chat says what went to whom; Professional counts it as on the way (`acc-po-send`)
-- [ ] 2.2.24.3 Items marked Mail in Custodian stay in your bags with Send PO (marks first) and go to the bank with Mail marked; `/som po order 2` then Send PO sends them to your crafter instead, and Mail marked leaves them
-- [ ] 2.2.24.4 On a crafter whose own list needs Linen: Mail marked, Mail all and Send PO leave that much Linen in its bags
-- [ ] 2.2.24.5 With a guild member's or friend's shared list (Professional's "use shared lists" on): **Send to...** → their crafter fills a letter you check and send, and Professional counts it when you click Send (`acc-po-fill`); **Send PO** to everyone sends theirs without stopping
-- [ ] 2.2.24.6 `/som integrations` (or **Standing Orders...** in the settings): Custodian and Professional ticked; untick Custodian: Mail marked is gone and `/som marked` says the marks are off; untick Professional: the Send PO panel is gone (Professional's buttons come back after `/reload`); tick both again
-- [ ] 2.2.24.7 Tick **Autopilot: Send PO to my own characters**, reopen the mailbox: your crafter's letter goes by itself, before or after Mail marked's autopilot as the marks' place says, and never one to another player (`acc-po-auto`)
-- [ ] 2.2.24.8 **Show advanced options**: the marks' dropdown offers each tier; review, crafter rows and the six tiers show; untick **Others in your guild**: Send PO to everyone skips them, **Send to...** them still sends
-- [ ] 2.2.24.9 Key binding **Send PO** (Options → Key Bindings → AddOns → Standing Orders: Mail) sends like the button; `/som po list` shows what would go; `/som help` lists the `/som po` commands
-- [ ] 2.2.24.10 `/som routes`: the levelling checkbox and the categories heading say their materials go "marked Mail or not"
+- [ ] 2.2.24.1 [release] Log in and open a mailbox: Professional's own "Mail n to ..." and "Fill letter" buttons are gone; right of the mail window a **Send PO** panel shows **Send PO (n)** and **Send to...**; hover Send PO: it lists each crafter and what they'd get, and says Custodian's marks go first
+- [ ] 2.2.24.2 [beta] Click **Send PO**: your crafter gets one letter per 12 stacks with exactly the missing counts (a stack split when it holds more); the subject starts `PO:` and ends `[SOP:...]`, the body lists the materials; chat says what went to whom; Professional counts it as on the way (`acc-po-send`)
+- [ ] 2.2.24.3 [release] Items marked Mail in Custodian stay in your bags with Send PO (marks first) and go to the bank with Mail marked; `/som po order 2` then Send PO sends them to your crafter instead, and Mail marked leaves them
+- [ ] 2.2.24.4 [release] On a crafter whose own list needs Linen: Mail marked, Mail all and Send PO leave that much Linen in its bags
+- [ ] 2.2.24.5 [backlog] With a guild member's or friend's shared list (Professional's "use shared lists" on): **Send to...** → their crafter fills a letter you check and send, and Professional counts it when you click Send (`acc-po-fill`); **Send PO** to everyone sends theirs without stopping
+- [ ] 2.2.24.6 [release] `/som integrations` (or **Standing Orders...** in the settings): Custodian and Professional ticked; untick Custodian: Mail marked is gone and `/som marked` says the marks are off; untick Professional: the Send PO panel is gone (Professional's buttons come back after `/reload`); tick both again
+- [ ] 2.2.24.7 [release] Tick **Autopilot: Send PO to my own characters**, reopen the mailbox: your crafter's letter goes by itself, before or after Mail marked's autopilot as the marks' place says, and never one to another player (`acc-po-auto`)
+- [ ] 2.2.24.8 [backlog] **Show advanced options**: the marks' dropdown offers each tier; review, crafter rows and the six tiers show; untick **Others in your guild**: Send PO to everyone skips them, **Send to...** them still sends
+- [ ] 2.2.24.9 [backlog] Key binding **Send PO** (Options → Key Bindings → AddOns → Standing Orders: Mail) sends like the button; `/som po list` shows what would go; `/som help` lists the `/som po` commands
+- [ ] 2.2.24.10 [backlog] `/som routes`: the levelling checkbox and the categories heading say their materials go "marked Mail or not"
 </details>
 
 <details open>
