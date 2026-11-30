@@ -9,6 +9,8 @@ The pipeline (the same for every addon):
 5. Repeat until it's a **green run**: every automated check passes and every in-game row is ticked.
 6. Claude writes the steps to publish on CurseForge (and any other site you choose).
 
+**Beta, then promote:** every candidate ships as a CurseForge **Beta**, pushed by Claude once its [beta] rows pass (your standing OK, unless the check shows a blocking bug in core functionality, the upgrade or the new functionality). Pushing the `vX.Y.Z` tag (lightweight, on `main`, by name only) runs `.github/workflows/release.yml`: it tests, builds the zip with `release.ps1`, checks it, uploads it with that version's `CHANGELOG.md` entry (`tools/cf-upload.js`; release type `CF_RELEASE_TYPE`, default beta; game version `CF_GAME_VERSION`, default 1.60.1, WoW Forever), and makes a GitHub prerelease for the tag with the zip and a `CurseForge file: <id>` line, since CurseForge's API can't list a project's files. A Beta reaches only players who opt in to Beta files. **Promoting** a Beta to Release needs your go-ahead and keeps the same file and version: `gh workflow run promote.yml -f version=x.y.z -f dry_run=false` finds the id in the GitHub release, switches the CurseForge file to Release (`tools/cf-promote.js`) and marks the GitHub release as a full release; its default dry run only finds the id and checks the token. The `CF_API_KEY` secret is yours to add; CurseForge's own GitHub packaging must stay disconnected, so there's only one uploader.
+
 ## Green run
 
 A green run means all of these, on the release commit:

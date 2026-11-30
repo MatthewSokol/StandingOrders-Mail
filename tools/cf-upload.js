@@ -65,7 +65,9 @@ async function gameVersions() {
   if (!r.ok) fail(`upload: ${r.status} ${body.slice(0, 500)}`);
   const fileId = JSON.parse(body).id;
   console.log(`Uploaded as ${releaseType}, file id ${fileId}. CurseForge reviews it before players get it.`);
-  // The file id goes on the run's summary page too, until promote.yml records it (a Release promotes this file).
+  // CurseForge's upload API can't list a project's files, so keep the id: the workflow puts it in the GitHub
+  // release, where promote.yml finds it; and on the run's summary page.
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `file_id=${fileId}\n`);
   if (process.env.GITHUB_STEP_SUMMARY)
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `**CurseForge file id:** ${fileId} (${metadata.displayName}, ${releaseType})\n\n`);
 })().catch((e) => fail(e.stack || String(e)));

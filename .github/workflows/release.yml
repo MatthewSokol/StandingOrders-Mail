@@ -17,7 +17,7 @@ on:
         required: false
         default: ""
 permissions:
-  contents: read
+  contents: write # the GitHub release that keeps the CurseForge file id
 concurrency: release
 jobs:
   release:
@@ -58,6 +58,7 @@ jobs:
           name: StandingOrders_Mail-${{ env.VERSION }}
           path: dist/StandingOrders_Mail-*
       - name: Upload to CurseForge
+        id: upload
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
           CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
@@ -67,6 +68,19 @@ jobs:
         run: >-
           node tools/cf-upload.js "dist/StandingOrders_Mail-$VERSION.zip" --version "$VERSION"
           --changelog "dist/StandingOrders_Mail-$VERSION-changelog.md" $DRY
+      - name: GitHub release with the CurseForge file id
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILE_ID: ${{ steps.upload.outputs.file_id }}
+          CF_RELEASE_TYPE: ${{ vars.CF_RELEASE_TYPE || 'beta' }}
+        run: |
+          notes="dist/StandingOrders_Mail-$VERSION-changelog.md"
+          { cat "$notes"; echo; echo "CurseForge file: $FILE_ID"; } > dist/github-release.md
+          pre=--prerelease; [ "$CF_RELEASE_TYPE" = release ] && pre=
+          gh release create "$GITHUB_REF_NAME" "dist/StandingOrders_Mail-$VERSION.zip" \
+            --title "Standing Orders: Mail $VERSION" --notes-file dist/github-release.md $pre
+          echo "CurseForge file: $FILE_ID (kept in the $GITHUB_REF_NAME GitHub release for promote.yml)" >> "$GITHUB_STEP_SUMMARY"
       - name: What's left for you
         if: github.ref_type == 'tag'
         env:
