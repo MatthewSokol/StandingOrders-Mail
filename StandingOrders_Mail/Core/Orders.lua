@@ -121,17 +121,44 @@ end
 -- The bag stacks Mail marked, Mail all and routes leave, so this character keeps what its own crafting list needs
 -- (otherwise the bank's Send PO mails them straight back). stacks: { { id, count, marked } } in bag order;
 -- keep: { [id] = n }. Plain copies are kept first (Mail marked never sends them anyway), then whole stacks.
+-- marked: { [id] = n } marked copies Send PO's tiers before Custodian's marks get (Orders.Claims), held first.
 -- Returns { [index] = true }.
-function Orders.Held(stacks, keep)
+function Orders.Held(stacks, keep, marked)
   local held, left = {}, {}
+  for id, n in pairs(marked or {}) do
+    for i, s in ipairs(stacks or {}) do
+      if s.id == id and s.marked and n > 0 then held[i], n = true, n - s.count end
+    end
+  end
   for id, n in pairs(keep or {}) do left[id] = n end
   for _, kind in ipairs({ false, true }) do
     for i, s in ipairs(stacks or {}) do
       local n = left[s.id]
-      if n and n > 0 and (s.marked and true or false) == kind then held[i], left[s.id] = true, n - s.count end
+      if n and n > 0 and not held[i] and (s.marked and true or false) == kind then held[i], left[s.id] = true, n - s.count end
     end
   end
   return held
+end
+
+-- The marked copies the tiers before Custodian's marks get (shares from Orders.Allocate), which Mail marked
+-- leaves for Send PO: { [id] = n }.
+function Orders.Claims(shares, slot)
+  local out = {}
+  for _, g in ipairs(shares or {}) do
+    if slot and (Orders.RANK[g.tier] or 99) <= slot then
+      for id, f in pairs(g.from) do if f.marked > 0 then out[id] = (out[id] or 0) + f.marked end end
+    end
+  end
+  return out
+end
+
+-- The autopilot's order: Custodian's marks first unless a tier comes before them (slot > 0).
+function Orders.AutoSteps(marks, po, slot)
+  local steps = {}
+  if po and slot and slot > 0 then steps[#steps + 1] = "po" end
+  if marks then steps[#steps + 1] = "marks" end
+  if po and not (slot and slot > 0) then steps[#steps + 1] = "po" end
+  return steps
 end
 
 -- What a letter is for, so the crafter sees it and Professional counts it ([SOP:token] in the subject).

@@ -34,6 +34,9 @@ function PO.Installed() return SOP() ~= nil end
 function PO.On() return SOP() ~= nil and Use("professional") end
 function PO.MarksOn() return M.MAIL_LEVEL ~= nil and Use("custodian") end
 local function Slot() return PO.MarksOn() and Orders.Slot(Settings().slot) or nil end
+PO.Slot = Slot
+-- The autopilot: Send PO to your own characters when a mailbox opens (never other players). Off by default.
+function PO.AutoOn() return PO.On() and Settings().auto == true end
 
 local function ItemName(id)
   local Info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
@@ -162,6 +165,22 @@ function PO.Shares(needs, skip)
   needs = needs or PO.Needs()
   return Orders.Allocate(needs, Stacks(Wanted(needs)), { keep = PO.Keep(), slot = Slot(), skip = skip or Settings().skip })
 end
+-- Marked copies the tiers before Custodian's marks get, which Mail marked leaves (only with the marks slotted in).
+function PO.Claims()
+  local slot = Slot()
+  if not (PO.On() and slot and slot > 0) then return nil end
+  return Orders.Claims(PO.Shares(), slot)
+end
+-- For the autopilot after mail is taken: true when your own crafters' shares grew since the last look.
+PO.arrived = 0
+function PO.Arrived()
+  if not PO.AutoOn() then return false end
+  local n = 0
+  for _, g in ipairs(PO.Shares()) do if Orders.OWN[g.tier] then for _, c in pairs(g.items) do n = n + c end end end
+  local more = n > PO.arrived
+  PO.arrived = n
+  return more
+end
 
 -- Who a send is for: nil or "all" is everyone; a group; a tier id; else a crafter's name.
 PO.GROUPS = {
@@ -208,8 +227,9 @@ local function Finish(problem)
     M.Print("Send PO: mailed %d item%s to %s.", n, n == 1 and "" or "s", to)
   end
   if problem then M.Err(problem) end
-  if run.letters > 0 then M.Journal("acc-po-send", not problem, ("%d letters, %d crafters"):format(run.letters, crafters)) end
+  if run.letters > 0 then M.Journal(run.auto and "acc-po-auto" or "acc-po-send", not problem, ("%d letters, %d crafters"):format(run.letters, crafters)) end
   M.Refresh()
+  if run.auto and ns.AutoNext then C_Timer.After(M.NEXT_LETTER, ns.AutoNext) end -- the next autopilot step
 end
 
 local Next
@@ -352,7 +372,9 @@ PO.HELP = {
   "/som po - Send PO: mail every crafter what Standing Orders: Professional says they need (mailbox must be open)",
   "/som po own|guild|friends|<crafter> - only your characters, guild members, friends, or one crafter",
   "/som po list - what Send PO would mail, in order",
+  "/som po auto on|off - when a mailbox opens, Send PO to your own characters (never other players)",
   "/som po review on|off - a letter to another player's crafter is filled for you to send (on), or sent",
+  "/som integrations - which Standing Orders addons mail with Mail, Send PO's order and options",
   "/som po skip <tier> on|off - leave a tier out of the bulk send (tiers: /som po tiers)",
   "/som po order first|last|<0-6> - where Custodian's marks go among Professional's tiers",
 }
@@ -365,6 +387,9 @@ function PO.Command(rest)
   elseif verb == "tiers" then
     M.Print("Send PO's tiers, in Professional's order:")
     for i, t in ipairs(Orders.TIERS) do print(("  %d. %s - %s%s"):format(i, t.id, t.label, s.skip[t.id] and " (left out of the bulk send)" or "")) end
+  elseif verb == "auto" and (a == "on" or a == "off") then
+    s.auto = a == "on" or nil
+    M.Print("Send PO autopilot %s.", s.auto and "on: your own characters' crafting materials go when a mailbox opens (never other players')" or "off")
   elseif verb == "review" and (a == "on" or a == "off") then
     s.review = a == "on"
     M.Print("Send PO: a letter to another player's crafter is %s.", s.review and "filled for you to check and send" or "sent on the click")

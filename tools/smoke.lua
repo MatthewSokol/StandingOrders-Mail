@@ -593,6 +593,45 @@ if StandingOrdersProfessional then
   local wool = false
   for _, s in ipairs(SENT) do for _, id in ipairs(s.items) do if id == WOOL then wool = true end end end
   CHECK("mail marked: keeps the marked Wool this character's own list needs", not wool and BAGS[0][4] ~= nil)
+  -- The autopilot: Send PO to your own characters only. With Custodian's marks after your characters it runs
+  -- first, and Mail marked then leaves nothing your crafter gets (it already went).
+  FIRE("MAIL_CLOSED"); RUNTIMERS()
+  BAGS[0] = {}
+  bag(1, WOOL, { stackCount = 10 }); bag(2, LINEN, { stackCount = 5 })
+  PROF_ENTRIES = {}
+  PROF_NEEDS = { { to = "Tailor Alt", id = WOOL, count = 4 } }
+  PROF_SHARED = { { to = "Guild Friend", id = LINEN, count = 5, shared = true } }
+  StandingOrdersMailDB.autopilot = "marked"
+  SLASH("po auto on"); SLASH("po order 2")
+  SENT = {}
+  FIRE("MAIL_SHOW"); RUNTIMERS()
+  CHECK("autopilot: Send PO first (a tier before the marks), then Mail marked", #SENT == 2 and SENT[1].to == "Tailor Alt"
+    and SENT[1].counts[WOOL] == 4 and SENT[2].to == "Bank Keeper" and SENT[2].counts[WOOL] == 6, #SENT)
+  local friend = false
+  for _, s in ipairs(SENT) do if s.to == "Guild Friend" then friend = true end end
+  CHECK("autopilot: never mails another player's crafter", not friend)
+  CHECK("journal: acc-po-auto", journaled("acc-po-auto"))
+  FIRE("MAIL_CLOSED"); RUNTIMERS()
+  SLASH("po auto off"); SLASH("po order first")
+  StandingOrdersMailDB.autopilot = "off"
+
+  -- Marks held for a tier before them: Mail marked leaves the marked copies your crafter gets.
+  bag(1, WOOL, { stackCount = 10 })
+  PROF_NEEDS = { { to = "Tailor Alt", id = WOOL, count = 4 } }
+  SLASH("po order 2"); SENT = {}
+  FIRE("MAIL_SHOW"); RUNTIMERS()
+  SLASH("marked"); RUNTIMERS()
+  CHECK("order: Mail marked leaves the Wool a tier before the marks gets", #SENT == 0 and BAGS[0][1] ~= nil, #SENT)
+  SLASH("po order first")
+
+  -- Custodian's marks turned off in Mail: no Mail marked button, and it refuses; protection stays.
+  StandingOrdersMailDB.use = { custodian = false }
+  SLASH("po review on") -- any /som po setting refreshes the mailbox buttons
+  CHECK("custodian's marks off: no Mail marked button", not StandingOrdersMailButton:IsShown())
+  SENT = {}
+  SLASH("marked"); RUNTIMERS()
+  CHECK("custodian's marks off: Mail marked refuses", #SENT == 0 and CHAT_HAS("marks are off"), #SENT)
+  StandingOrdersMailDB.use = nil
   CALL("/som po list", SLASH, "po list")
   CHECK("/som help: lists /som po", (SLASH("help") or true) and CHAT_HAS("/som po %- Send PO"))
   CHECK("snapshot: Send PO on, Custodian's marks first", NS.Snapshot().po.on and NS.Snapshot().po.slot == 0)

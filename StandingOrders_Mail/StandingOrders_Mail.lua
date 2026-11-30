@@ -103,15 +103,18 @@ local MODE_LONG = {
 -- The mode of the send in progress, or the last one. Collect and the messages read it.
 local curMode = "marked"
 local function Mode() return curMode end
+-- Custodian's marks: its Mail level, unless they're turned off in Mail's Standing Orders window (db.use.custodian).
+-- Off, Mail marked and its autopilot are gone; what Custodian guards stays guarded either way.
+local function MarksOn() return MAIL_LEVEL ~= nil and not (db and db.use and db.use.custodian == false) end
 -- Is this mailbox button on? "Mail marked" needs Custodian's Mail level.
 local function ButtonOn(mode)
-  if mode == "marked" and not MAIL_LEVEL then return false end
+  if mode == "marked" and not MarksOn() then return false end
   return not (db and db.buttons and db.buttons[mode] == false)
 end
 -- The autopilot: "off", "marked" or "all" (marked counts as off without Custodian's Mail level).
 local function Autopilot()
   local a = db and db.autopilot
-  if a == "marked" and not MAIL_LEVEL then return "off" end
+  if a == "marked" and not MarksOn() then return "off" end
   return (a == "marked" or a == "all") and a or "off"
 end
 -- The mode Send now and a bare /som use: the autopilot's, else the first button that's on, else marked if it can.
@@ -119,7 +122,7 @@ local function DefaultMode()
   if Autopilot() ~= "off" then return Autopilot() end
   if ButtonOn("marked") then return "marked" end
   if ButtonOn("all") then return "all" end
-  return MAIL_LEVEL and "marked" or "all"
+  return MarksOn() and "marked" or "all"
 end
 
 -- Custodian's wrap-around: one Alt+Left-click takes an Always on me item to Junk, the next to Mail, which the
@@ -590,11 +593,12 @@ local function Collect(skip, mode)
     end
   end
   -- A crafter keeps what its own list in Standing Orders: Professional needs, or the bank's Send PO would mail
-  -- it straight back (SendPO.lua, Core/Orders.Held).
-  local keep = ns.PO and ns.PO.Keep()
-  if keep and next(keep) then
+  -- it straight back; and marked copies Send PO's tiers before Custodian's marks get stay for Send PO
+  -- (SendPO.lua, Core/Orders.Held).
+  local keep, claims = ns.PO and ns.PO.Keep(), ns.PO and ns.PO.Claims()
+  if (keep and next(keep)) or (claims and next(claims)) then
     for _, it in ipairs(list) do it.marked = MAIL_LEVEL ~= nil and SlotLevel(it.id, it.bag, it.slot) == MAIL_LEVEL end
-    local held, out = ns.Orders.Held(list, keep), {}
+    local held, out = ns.Orders.Held(list, keep, claims), {}
     for i, it in ipairs(list) do if not held[i] then out[#out + 1] = it end end
     list = out
   end
@@ -665,6 +669,7 @@ local function Finish(problem)
   arrivedBase = left
   if left > 0 and not problem then Print("%d stack%s left to send.", left, left == 1 and "" or "s") end
   RefreshUI()
+  if run.auto and ns.AutoNext then C_Timer.After(NEXT_LETTER, ns.AutoNext) end -- the next autopilot step
 end
 
 local SendLetter
@@ -772,14 +777,32 @@ end
 -- page (Blackthornes Butler fills it, for one), it checks again every second, for up to AUTO_PATIENCE seconds.
 local AUTO_PATIENCE = 30
 local autoToken, autoUntil = 0, 0
+-- Two autopilots, Custodian's marks (Mail marked or Mail all) and Send PO (your own characters only), in the
+-- order of Mail's Standing Orders window (Core/Orders.AutoSteps): each step starts when the one before ends.
+local autoSteps = {}
+local function AnyAutopilot() return Autopilot() ~= "off" or (ns.PO and ns.PO.AutoOn()) or false end
+local function AutoNext()
+  if run.active or (ns.PO and ns.PO.Sending()) then return end -- a step still running: its end calls this again
+  local step = table.remove(autoSteps, 1)
+  if not step or not mailOpen then autoSteps = {}; return end
+  if step == "marks" then
+    arrivedBase = CountMailItems(Autopilot())
+    MA:Send(true, Autopilot())
+    if not run.active then return AutoNext() end
+  elseif ns.PO then
+    ns.PO.Send(nil, true)
+    if not ns.PO.Sending() then return AutoNext() end
+  end
+end
+ns.AutoNext = AutoNext
 local function TryAutopilot(token)
-  if token ~= autoToken or not mailOpen or Autopilot() == "off" or run.active then return end
+  if token ~= autoToken or not mailOpen or not AnyAutopilot() or run.active or (ns.PO and ns.PO.Sending()) then return end
   if MailBusy() or SendSlotsUsed() > 0 then
     if GetTime() < autoUntil then return C_Timer.After(1, function() TryAutopilot(token) end) end
     return Log("basic", "Autopilot stopped waiting: the mailbox stayed busy, or the Send Mail page kept another addon's items.")
   end
-  arrivedBase = CountMailItems(Autopilot())
-  MA:Send(true, Autopilot())
+  autoSteps = ns.Orders.AutoSteps(Autopilot() ~= "off", ns.PO and ns.PO.AutoOn(), ns.PO and ns.PO.Slot())
+  AutoNext()
 end
 local function StartAutopilot(delay)
   autoToken = autoToken + 1
@@ -797,6 +820,10 @@ function MA:Send(auto, mode)
     if auto then return end
     return MA:ShowSettings(CUS and "This " .. CUS_NAME .. " version has no Mail level: update it, or mail everything that isn't soulbound."
       or (CUS_NAME .. " isn't installed (" .. CUS_URL .. "), so nothing is marked Mail. Choose to mail everything that isn't soulbound, or install it."))
+  end
+  if Mode() == "marked" and MAIL_LEVEL and not MarksOn() and not isBank then
+    if not auto then Err("%s's marks are off in Mail's Standing Orders window (/som integrations).", CUS_NAME) end
+    return
   end
   if run.active then return end
   if ns.PO and ns.PO.Sending() then
@@ -2206,9 +2233,12 @@ f:SetScript("OnEvent", function(_, event, arg1)
     RememberProfessions()
     PlaceHolder()
     C_Timer.After(0.2, PlaceHolder) -- replacement windows hide or fade the mail window just after MAIL_SHOW
+    local rec = db.chars[realm] and db.chars[realm][me]
+    if rec and IsInGuild then rec.guild = IsInGuild() and (GetGuildInfo("player") or rec.guild) or nil end -- Send PO's tiers
     RefreshUI()
     arrivedBase = 0
-    if Autopilot() ~= "off" then StartAutopilot(1) end
+    if ns.PO then ns.PO.arrived = 0 end
+    if AnyAutopilot() then StartAutopilot(1) end
   elseif event == "MAIL_CLOSED" or (event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE"
       and Enum and Enum.PlayerInteractionType and arg1 == Enum.PlayerInteractionType.MailInfo) then
     if not mailOpen then return end -- both events can come for one close
@@ -2226,8 +2256,9 @@ f:SetScript("OnEvent", function(_, event, arg1)
     QueueScan(ScanTradeSkill)
   elseif event == "CRAFT_SHOW" or event == "CRAFT_UPDATE" then
     QueueScan(ScanCraft)
-  elseif event == "BAG_UPDATE_DELAYED" and mailOpen and Autopilot() ~= "off" and not run.active and CountMailItems(Autopilot()) > arrivedBase then
-    -- Mail taken from the inbox brought new items to send: go again once things are quiet for 2 s.
+  elseif event == "BAG_UPDATE_DELAYED" and mailOpen and not run.active and not (ns.PO and ns.PO.Sending())
+      and ((Autopilot() ~= "off" and CountMailItems(Autopilot()) > arrivedBase) or (ns.PO and ns.PO.Arrived())) then
+    -- Mail taken from the inbox brought new items to send (or that a crafter needs): go again once things are quiet for 2 s.
     StartAutopilot(2)
     RefreshUI()
   elseif event == "BAG_UPDATE_DELAYED" then

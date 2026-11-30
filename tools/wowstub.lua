@@ -163,6 +163,17 @@ function SendMail(to, subject, body)
       else BAGS[a.bag][a.slot] = nil end
     end
     attached = {}
+    -- Like Professional: a letter with its [SOP:] tag counts down that crafter's needs.
+    if PROF_NEEDS and subject and subject:find("[SOP:", 1, true) then
+      local left = {}
+      for id, n in pairs(counts) do left[id] = n end
+      for _, list in ipairs({ PROF_NEEDS, PROF_SHARED }) do
+        for _, n in ipairs(list) do
+          local d = n.to == to and math.min(n.count, left[n.id] or 0) or 0
+          n.count, left[n.id] = n.count - d, (left[n.id] or 0) - d
+        end
+      end
+    end
     C_Timer.After(0, function() FIRE("MAIL_SEND_SUCCESS"); FIRE("MAIL_SUCCESS") end)
   end
 end
