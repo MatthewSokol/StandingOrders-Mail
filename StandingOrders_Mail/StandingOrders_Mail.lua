@@ -1301,6 +1301,14 @@ local function CreateSettings()
   routes:SetScript("OnClick", function() MA:ShowRoutes() end)
   f.routes = routes
 
+  -- The Standing Orders window (Integrations.lua): which Standing Orders addons mail with Mail, and Send PO.
+  local so = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  so:SetSize(120, 24)
+  so:SetPoint("LEFT", whatLabel, "LEFT", 220, 0) -- beside "Mailbox buttons:", clear of the bottom row
+  so:SetText("Standing Orders...")
+  so:SetScript("OnClick", function() MA:ShowIntegrations() end)
+  f.so = so
+
   local chars = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
   chars:SetSize(84, 24)
   chars:SetPoint("LEFT", f.pick, "RIGHT", 4, 0)
@@ -1901,6 +1909,7 @@ function RefreshUI()
   local counts = { marked = CountMailItems("marked"), all = CountMailItems("all") }
   LayoutMailButtons(counts)
   if ns.PO and ns.PO.RefreshPanel then ns.PO.RefreshPanel() end -- Send PO, beside the mail window (SendPOPanel.lua)
+  if ns.RefreshIntegrations then ns.RefreshIntegrations() end -- the Standing Orders window (Integrations.lua)
   if settings and settings:IsShown() then
     settings.destLabel:SetText(("Send to (%s, %s):"):format(Place(), faction or "?"))
     for mode, cb in pairs(settings.modes) do cb:SetChecked(ButtonOn(mode)) end
@@ -2040,6 +2049,7 @@ ns.M = {
 
 -- Send PO: the button, /som po, a key binding. target: nil (everything), a group, a tier or a crafter (SendPO.lua).
 function MA:SendPO(target) if ns.PO then ns.PO.Send(target) end end
+function MA:RefreshAll() RefreshUI() end -- after a setting changes in another file's window
 
 -- A read-only view of the addon's state, for Mechanic's in-game tests (Mechanic.lua).
 function ns.Snapshot()
@@ -2081,6 +2091,8 @@ SlashCmdList.SOM = function(msg)
     local m, v = rest:lower():match("^(%S*)%s*(%S*)$")
     if (m == "marked" or m == "all") and (v == "on" or v == "off") then MA:SetButton(m, v == "on")
     else Err("Use /som button marked|all on|off (now: Mail marked %s, Mail all %s).", ButtonOn("marked") and "on" or "off", ButtonOn("all") and "on" or "off") end
+  elseif cmd == "po" and rest:lower():match("^%s*settings%s*$") or cmd == "integrations" or cmd == "standing" then
+    MA:ShowIntegrations()
   elseif cmd == "po" then
     if ns.PO then ns.PO.Command(rest) end
   elseif cmd == "config" or cmd == "settings" or cmd == "options" then

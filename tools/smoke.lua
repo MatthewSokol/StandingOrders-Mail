@@ -635,6 +635,36 @@ if StandingOrdersProfessional then
   CALL("/som po list", SLASH, "po list")
   CHECK("/som help: lists /som po", (SLASH("help") or true) and CHAT_HAS("/som po %- Send PO"))
   CHECK("snapshot: Send PO on, Custodian's marks first", NS.Snapshot().po.on and NS.Snapshot().po.slot == 0)
+
+  -- The Standing Orders window: integrations on and off, Send PO's autopilot, the marks' place, advanced options.
+  SLASH("integrations")
+  local iw = StandingOrdersMailIntegrationsFrame
+  CHECK("standing orders window: opened by /som integrations", iw and iw:IsShown())
+  if iw then
+    local function click(cb, on) cb:SetChecked(on); rawget(cb, "__s_OnClick")(cb) end
+    CHECK("standing orders window: Custodian and Professional on", iw.cus:GetChecked() and iw.prof:GetChecked())
+    CHECK("standing orders window: advanced options hidden at first", not iw.review:IsShown() and not iw.tiers[1]:IsShown())
+    click(iw.adv, true)
+    CHECK("standing orders window: advanced shows review and the tiers", iw.review:IsShown() and iw.tiers[6]:IsShown())
+    click(iw.tiers[6], false)
+    CHECK("standing orders window: a tier left out of the bulk send", StandingOrdersMailDB.po.skip.guild == true)
+    click(iw.tiers[6], true)
+    CALL("standing orders window: the marks' place (no menu API: steps)", rawget(iw.slot, "__s_OnClick"), iw.slot)
+    CHECK("standing orders window: the marks now after your characters in this guild", StandingOrdersMailDB.po.slot == 1, StandingOrdersMailDB.po.slot)
+    StandingOrdersMailDB.po.slot = 0
+    click(iw.auto, true)
+    CHECK("standing orders window: Send PO autopilot on", StandingOrdersMailDB.po.auto == true)
+    click(iw.auto, false)
+    click(iw.prof, false)
+    CHECK("standing orders window: Professional off hides Send PO", not NS.PO.On() and not StandingOrdersMailPOPanel:IsShown())
+    click(iw.prof, true)
+    CHECK("standing orders window: Professional back on", NS.PO.On() and StandingOrdersMailDB.use.professional == nil)
+    click(iw.cus, false)
+    CHECK("standing orders window: Custodian's marks off", StandingOrdersMailDB.use.custodian == false and not NS.PO.MarksOn())
+    click(iw.cus, true)
+    click(iw.adv, false)
+    iw:Hide()
+  end
   FIRE("MAIL_CLOSED"); RUNTIMERS()
   CHECK("send po panel: hidden once the mailbox closes", not StandingOrdersMailPOPanel:IsShown())
 else

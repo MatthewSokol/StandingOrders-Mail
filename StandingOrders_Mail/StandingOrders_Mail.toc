@@ -20,5 +20,6 @@ Core\Orders.lua
 StandingOrders_Mail.lua
 SendPO.lua
 SendPOPanel.lua
+Integrations.lua
 SelfTest.lua
 Mechanic.lua

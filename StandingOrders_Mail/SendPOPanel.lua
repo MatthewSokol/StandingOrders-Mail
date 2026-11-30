@@ -52,7 +52,7 @@ local function OpenWho(owner)
       Settings().rows = not Settings().rows or nil
       PO.RefreshPanel()
     end)
-    root:CreateButton("Settings", function() ns.MA:ShowSettings() end)
+    root:CreateButton("Send PO settings...", function() ns.MA:ShowIntegrations() end)
   end)
 end
 
