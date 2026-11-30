@@ -19,6 +19,7 @@ Send to alts from any mailbox in one click: it mails everything you picked to yo
 - **Your alts in a dropdown:** your characters on this realm and faction, by full name. Guild members and typed names work too, with a warning when they aren't yours.
 - **Routes to the point of use:** lockboxes to your rogue, cloth to your tailor. Either through the bank, which forwards them, or straight to their character.
 - **Optional autopilot:** off, Mail marked or Mail all, a second after you open a mailbox. Off by default.
+- **Send PO for crafters:** with Standing Orders: Professional, one click mails every crafter exactly the materials their crafting list still needs, yours and your guild's and friends' alike.
 - **Asks when it should:** no destination yet? The settings window opens instead of guessing.
 
 ## How to use it
@@ -98,6 +99,16 @@ Pick how routed items travel, per realm and faction:
 |---|---|
 | **Through the bank** (the default) | Every character mails everything to the bank, routed items too. When the bank opens a mailbox, it forwards routed items to their characters (with the autopilot on, by itself). One place to see all your stock; costs a second letter |
 | **Direct** | Each character mails routed items straight to their character, and the rest to the bank. The bank never forwards anything. One letter, no bank login needed |
+
+## Send PO (Standing Orders: Professional)
+
+With Standing Orders: Professional installed, its crafting lists say what each crafter still needs, and Mail sends it: your purchase orders, like a crafting guild's. Mail shows these buttons instead of Professional's own, beside the mail window:
+
+- **Send PO (n):** mails every crafter their share of your bags, letter after letter, in Professional's order: your characters in this guild, your other characters, friends in your guild, friends, the guild leader and guild crafters, then others in your guild. Counts are exact (a stack is split when it holds more), and each letter says what it's for, with the tag Professional counts it by.
+- **Send to...:** your characters, guild members, friends, one tier or one crafter. One guild member's or friend's crafter gets a filled letter you check and send.
+- **This character keeps its own materials:** what its own crafting list needs never leaves, with Send PO, Mail marked, Mail all or a route.
+- **Standing Orders window** (`/som integrations`, or **Standing Orders...** in the settings): turn Custodian's marks or Send PO off for Mail; Send PO's autopilot (your own characters only, never other players); and where Custodian's marks go: **first** (the default: items you mark Mail go to the bank, and Send PO leaves them), last, or (advanced) between two tiers. Advanced options also leave tiers out of Send PO to everyone, turn the review off, and show a row per crafter.
+- Also `/som po` (everyone), `/som po own|guild|friends|<crafter>`, `/som po list`, and a key binding.
 
 ## Autopilot
 

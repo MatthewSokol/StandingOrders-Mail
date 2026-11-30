@@ -6,9 +6,16 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 ## [Unreleased]
 
+### Added
+
+- **Send PO, for Standing Orders: Professional:** beside the mail window, **Send PO (n)** mails every crafter exactly what their crafting list still needs from your bags, in Professional's order, stacks split to the count, each letter saying what it's for. **Send to...** picks your characters, guild members, friends, one tier or one crafter; another player's crafter gets a filled letter you check and send. Mail takes over Professional's own mail buttons. Also `/som po`, `/som po list` and a key binding.
+- **The Standing Orders window** (`/som integrations`, or **Standing Orders...** in the settings): turn Custodian's marks and Professional's Send PO on or off for Mail, give Send PO its own autopilot (your characters only, never other players), and put Custodian's marks first (the default), last, or between Professional's tiers. Advanced options: review, a row per crafter, and which tiers Send PO to everyone includes.
+- **Crafters keep their own materials:** Mail marked, Mail all, routes and Send PO leave what a character's own Professional list needs, so the bank no longer mails it straight back.
+
 ### Changed
 
 - **Help:** `/som help` and `/som ?` list every command, bare `/som` (send) first; a mistyped command gets one line pointing to `/som help` instead of the whole list.
+- **Routes say what they send:** the Routes window's levelling checkbox and categories now say their materials go marked Mail or not.
 
 ## [0.1.1] - 2026-11-29
 

@@ -20,7 +20,8 @@ const installed = path.join(client, "Interface", "AddOns", "StandingOrders_Mail"
 
 const STEPS = {
   smoke: ["selftest-loaded", "selftest-names", "selftest-mailapi", "smoke-selftest", "sm-chatlog", "sm-help"],
-  acceptance: ["acc-send-marked", "acc-send-all", "acc-no-destination", "acc-not-mine-confirmed", "acc-autopilot", "acc-letter-failed", "acc-route-direct", "acc-route-forward"],
+  acceptance: ["acc-send-marked", "acc-send-all", "acc-no-destination", "acc-not-mine-confirmed", "acc-autopilot", "acc-letter-failed", "acc-route-direct", "acc-route-forward",
+    "acc-po-send", "acc-po-fill", "acc-po-auto"],
   upgrade: ["upg-migrate"],
 };
 const wanted = arg("--steps", "smoke,acceptance").split(",").flatMap((g) => STEPS[g] || [g]);

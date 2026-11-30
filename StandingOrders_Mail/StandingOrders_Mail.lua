@@ -1428,7 +1428,7 @@ local function CreateRoutes()
   -- Levelling characters: the materials of their orange and yellow recipes.
   local lvl = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
   lvl:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", -6, -10)
-  lvl.Text:SetText("Levelling characters get the materials for their orange and yellow recipes")
+  lvl.Text:SetText("Levelling characters get the materials for their orange and yellow recipes, marked Mail or not")
   lvl.Text:SetWidth(330)
   lvl.Text:SetJustifyH("LEFT")
   lvl:SetScript("OnClick", function(self) MA:SetLevelling(self:GetChecked()) end)
@@ -1436,6 +1436,7 @@ local function CreateRoutes()
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine("Levelling characters")
     GameTooltip:AddLine("A character below 300 in a profession gets the materials of the recipes that still give it skill, read when it opens that profession's window. Grey recipes' materials stay with the bank, or with the category's character. A levelling need wins over a category route; an item route wins over both.", 1, 1, 1, true)
+    GameTooltip:AddLine("Routed materials go with Mail marked or Mail all whether or not they're marked Mail (never soulbound, Junk or protected items). Crafting lists in Standing Orders: Professional are Send PO's, beside the mailbox.", 0.6, 0.6, 0.6, true)
     GameTooltip:Show()
   end)
   lvl:SetScript("OnLeave", GameTooltip_Hide)
@@ -1443,7 +1444,7 @@ local function CreateRoutes()
   prev = lvl
 
   -- A row per category: its label and a button naming its character (suggestions pick masters, at 300).
-  local catLabel = Label(f, "Categories (the character that holds everything of its kind)", "GameFontNormal")
+  local catLabel = Label(f, "Categories (the character that holds everything of its kind, marked Mail or not)", "GameFontNormal")
   catLabel:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 4, -12)
   f.cats = {}
   prev = catLabel
