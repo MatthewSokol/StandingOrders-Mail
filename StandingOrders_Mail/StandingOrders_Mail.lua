@@ -24,6 +24,7 @@ local NAME, CUS_NAME = "Standing Orders: Mail", "Standing Orders: Custodian"
 BINDING_HEADER_STANDINGORDERSMAIL = NAME
 BINDING_NAME_STANDINGORDERSMAIL_MARKED = "Mail marked"
 BINDING_NAME_STANDINGORDERSMAIL_ALL = "Mail all"
+BINDING_NAME_STANDINGORDERSMAIL_PO = "Send PO (Standing Orders: Professional's crafting materials)"
 local ICON = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Icon" -- the project logo, 128x128 TGA
 local ICON_TEXT = "|T" .. ICON .. ":16:16|t " -- the icon inline in tooltips
 local C = C_Container
@@ -228,7 +229,8 @@ local function RememberMe(first)
   local _, class = UnitClass("player")
   local old = chars[me]
   chars[me] = { faction = faction, class = class, level = UnitLevel("player"), seen = time(), full = SURNAMES or nil,
-    profs = old and old.profs, needs = old and old.needs, played = old and old.played }
+    profs = old and old.profs, needs = old and old.needs, played = old and old.played,
+    guild = (GetGuildInfo and GetGuildInfo("player")) or (old and old.guild) } -- for Send PO's tiers
 end
 
 -- This character's professions (name -> rank), or nil when the client can't say yet.
@@ -387,6 +389,19 @@ local function GuildMates()
     end
   end
   table.sort(list, function(a, b) return a.name < b.name end)
+  return list
+end
+
+-- The roster with ranks, for Send PO's tiers (SendPO.lua): { { name, rank, rankName } }.
+function ns.GuildRoster()
+  local list = {}
+  if not (IsInGuild and IsInGuild()) then return list end
+  for i = 1, (GetNumGuildMembers() or 0) do
+    local full, rankName, rank = GetGuildRosterInfo(i)
+    if full then
+      list[#list + 1] = { name = Names.FromRoster(Ambiguate and Ambiguate(full, "mail") or full, SURNAMES, IsKnownRealm), rank = rank, rankName = rankName }
+    end
+  end
   return list
 end
 
@@ -571,8 +586,17 @@ local function Collect(skip, mode)
     for slot = 1, (C.GetContainerNumSlots(bag) or 0) do
       local info = C.GetContainerItemInfo(bag, slot)
       local to = info and not info.isLocked and enough[info.itemID] and ItemDest(info, skip, bank, rules, model, needs, bag, slot)
-      if to then list[#list + 1] = { bag = bag, slot = slot, id = info.itemID, link = info.hyperlink, to = to } end
+      if to then list[#list + 1] = { bag = bag, slot = slot, id = info.itemID, link = info.hyperlink, to = to, count = info.stackCount or 1 } end
     end
+  end
+  -- A crafter keeps what its own list in Standing Orders: Professional needs, or the bank's Send PO would mail
+  -- it straight back (SendPO.lua, Core/Orders.Held).
+  local keep = ns.PO and ns.PO.Keep()
+  if keep and next(keep) then
+    for _, it in ipairs(list) do it.marked = MAIL_LEVEL ~= nil and SlotLevel(it.id, it.bag, it.slot) == MAIL_LEVEL end
+    local held, out = ns.Orders.Held(list, keep), {}
+    for i, it in ipairs(list) do if not held[i] then out[#out + 1] = it end end
+    list = out
   end
   return list
 end
@@ -775,6 +799,10 @@ function MA:Send(auto, mode)
       or (CUS_NAME .. " isn't installed (" .. CUS_URL .. "), so nothing is marked Mail. Choose to mail everything that isn't soulbound, or install it."))
   end
   if run.active then return end
+  if ns.PO and ns.PO.Sending() then
+    if not auto then Err("Send PO is still sending: try again when it's done.") end
+    return
+  end
   if not mailOpen then
     if not auto then Err("Open a mailbox first.") end
     return
@@ -1936,6 +1964,7 @@ local function Help()
   print("  /som marked - mail " .. MODE_LONG.marked .. " (mailbox must be open)")
   print("  /som all - mail " .. MODE_LONG.all)
   print("  /som button marked|all on|off - show or hide that mailbox button (now: Mail marked " .. (ButtonOn("marked") and "on" or "off") .. ", Mail all " .. (ButtonOn("all") and "on" or "off") .. ")")
+  for _, line in ipairs(ns.PO and ns.PO.HELP or {}) do print("  " .. line) end
   print("  /som settings - open the settings (also /som config, /som options)")
   print("  /som to <name> - set the destination for this " .. PlaceWord() .. " and faction (/som to clear removes it)")
   print("  /som auto off|marked|all - when a mailbox opens, send nothing, Mail marked or Mail all (now: " .. Autopilot() .. ")")
@@ -1968,12 +1997,27 @@ local function Status()
   print(("  chat logging: %s (/som log)"):format(LOG_TEXT[ChatLevel()]))
   if not CUS then print("  " .. CUS_NAME .. ": |cffff8040not installed|r (" .. CUS_URL .. ")")
   elseif not MAIL_LEVEL then print("  |cffff4040" .. CUS_NAME .. " has no Mail level: update it.|r") end
+  if ns.PO then print("  " .. ns.PO.StatusLine()) end
 end
+
+-- What SendPO.lua (Send PO: Standing Orders: Professional's crafting materials) shares with this file.
+ns.M = {
+  Print = Print, Err = Err, Warn = Warn, Log = Log, Debug = Debug, Journal = Journal, FindAlt = FindAlt, IsMe = IsMe,
+  SlotLevel = SlotLevel, HeldByVendorFlip = HeldByVendorFlip, MailBusy = MailBusy, SendSlotsUsed = SendSlotsUsed,
+  Refresh = function() RefreshUI() end, DB = function() return db end, Me = function() return me, realm, faction end,
+  MailOpen = function() return mailOpen end, Sending = function() return run.active end,
+  NAME = NAME, ICON_TEXT = ICON_TEXT, SURNAMES = SURNAMES, MAIL_LEVEL = MAIL_LEVEL, CUS = CUS,
+  ATTACH_SETTLE = ATTACH_SETTLE, NEXT_LETTER = NEXT_LETTER, SERVER_TIMEOUT = SERVER_TIMEOUT,
+}
+
+-- Send PO: the button, /som po, a key binding. target: nil (everything), a group, a tier or a crafter (SendPO.lua).
+function MA:SendPO(target) if ns.PO then ns.PO.Send(target) end end
 
 -- A read-only view of the addon's state, for Mechanic's in-game tests (Mechanic.lua).
 function ns.Snapshot()
   local dest = db and MA:GetDestination()
   return {
+    po = ns.PO and ns.PO.Snapshot(),
     loaded = db ~= nil, realm = realm, me = me, faction = faction, surnames = SURNAMES,
     dest = dest, destIsAlt = dest and FindAlt(dest) ~= nil or false, destIsMe = dest and IsMe(dest) or false,
     mode = Mode(), autopilot = db and Autopilot(), buttons = db and { marked = ButtonOn("marked"), all = ButtonOn("all") }, mailOpen = mailOpen, sending = run.active,
@@ -2009,6 +2053,8 @@ SlashCmdList.SOM = function(msg)
     local m, v = rest:lower():match("^(%S*)%s*(%S*)$")
     if (m == "marked" or m == "all") and (v == "on" or v == "off") then MA:SetButton(m, v == "on")
     else Err("Use /som button marked|all on|off (now: Mail marked %s, Mail all %s).", ButtonOn("marked") and "on" or "off", ButtonOn("all") and "on" or "off") end
+  elseif cmd == "po" then
+    if ns.PO then ns.PO.Command(rest) end
   elseif cmd == "config" or cmd == "settings" or cmd == "options" then
     MA:ShowSettings()
   elseif cmd == "to" then

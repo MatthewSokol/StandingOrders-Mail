@@ -5,4 +5,7 @@
   <Binding name="STANDINGORDERSMAIL_ALL" category="ADDONS">
     StandingOrdersMail:Send(false, "all")
   </Binding>
+  <Binding name="STANDINGORDERSMAIL_PO" category="ADDONS">
+    StandingOrdersMail:SendPO()
+  </Binding>
 </Bindings>

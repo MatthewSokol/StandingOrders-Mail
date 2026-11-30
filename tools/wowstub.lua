@@ -113,6 +113,8 @@ C_Container = {
   GetContainerNumSlots = function(bag) return BAGS[bag] and 20 or 0 end,
   GetContainerItemInfo = function(bag, slot) return BAGS[bag] and BAGS[bag][slot] end,
   PickupContainerItem = function(bag, slot) cursor = { bag = bag, slot = slot } end,
+  -- Part of a stack on the cursor: attached as `split` of it, and the stack keeps the rest when the letter goes.
+  SplitContainerItem = function(bag, slot, n) cursor = { bag = bag, slot = slot, split = n } end,
 }
 function ClearCursor() cursor = nil end
 -- Another addon's items on the Send Mail page: FOREIGN[slot] = itemID. FOREIGN_ON_ATTACH = itemID puts one
@@ -130,7 +132,7 @@ function GetSendMailItem(i)
   if FOREIGN[i] then return "Item " .. FOREIGN[i], FOREIGN[i], 0, 1, 2 end
   local a = attached[i]
   local info = a and BAGS[a.bag][a.slot]
-  if info then return "Item " .. info.itemID, info.itemID, 0, 1, 2 end
+  if info then return "Item " .. info.itemID, info.itemID, 0, a.split or info.stackCount or 1, 2 end
 end
 MAIL_BUSY = 0
 C_Mail = { IsCommandPending = function()
@@ -143,14 +145,23 @@ function ClearSendMail()
   attached = {}
   FOREIGN = {}
 end
-function SendMail(to, subject)
-  local items = {}
-  for _, a in pairs(attached) do items[#items + 1] = BAGS[a.bag][a.slot].itemID end
-  SENT[#SENT + 1] = { to = to, subject = subject, items = items }
+-- SENT[n] = { to, subject, body, items = { the itemID of each attachment }, counts = { [itemID] = n } }.
+function SendMail(to, subject, body)
+  local items, counts = {}, {}
+  for _, a in pairs(attached) do
+    local info = BAGS[a.bag][a.slot]
+    items[#items + 1] = info.itemID
+    counts[info.itemID] = (counts[info.itemID] or 0) + (a.split or info.stackCount or 1)
+  end
+  SENT[#SENT + 1] = { to = to, subject = subject, body = body, items = items, counts = counts }
   if SCENARIO == "fail" then
     C_Timer.After(0, function() FIRE("MAIL_FAILED") end)
   else
-    for _, a in pairs(attached) do BAGS[a.bag][a.slot] = nil end
+    for _, a in pairs(attached) do
+      local info = BAGS[a.bag][a.slot]
+      if a.split and (info.stackCount or 1) > a.split then info.stackCount, info.isLocked = info.stackCount - a.split, nil
+      else BAGS[a.bag][a.slot] = nil end
+    end
     attached = {}
     C_Timer.After(0, function() FIRE("MAIL_SEND_SUCCESS"); FIRE("MAIL_SUCCESS") end)
   end
@@ -170,8 +181,18 @@ function time() return 1000 end
 function GetTime() return CLOCK end
 function debugprofilestop() return 0 end
 function wipe(t) for k in pairs(t) do t[k] = nil end return t end
-function IsInGuild() return false end
-function GetNumGuildMembers() return 0 end
+-- Guild and friends: GUILD = "Guild name" puts this character in a guild; ROSTER = { { name, rank, rankName } };
+-- FRIENDS = { "Name Surname" }.
+GUILD, ROSTER, FRIENDS = nil, {}, {}
+function IsInGuild() return GUILD ~= nil end
+function GetGuildInfo(unit) if unit == "player" then return GUILD end end
+function GetNumGuildMembers() return #ROSTER end
+function GetGuildRosterInfo(i) local r = ROSTER[i]; if r then return r.name, r.rankName or "Member", r.rank or 3, 60 end end
+C_FriendList = { GetNumFriends = function() return #FRIENDS end,
+  GetFriendInfoByIndex = function(i) return FRIENDS[i] and { name = FRIENDS[i] } end }
+-- The Send Mail page's fields, for a letter Mail fills and leaves for you to send.
+SendMailNameEditBox, SendMailSubjectEditBox = stub("SendMailNameEditBox"), stub("SendMailSubjectEditBox")
+SendMailBodyEditBox = stub("SendMailBodyEditBox")
 function Ambiguate(n) return n end
 tinsert = table.insert
 -- Other addons: INSTALLED[folder] = true has a Title; LOADED[folder] = true is loaded now.
@@ -200,6 +221,19 @@ if SCENARIO ~= "nocustodian" then
   StandingOrdersCustodian = {
     LEVELS = { JUNK = 1, DISENCHANT = 1.25, MAIL = 1.5, NORMAL = 2, CONFIRM = 3, LOCK = 4, ONME = 5 },
     GetLevel = function(id) return CUS_LEVELS[id] or 2 end,
+  }
+end
+
+-- Standing Orders: Professional's API for Send PO, when Custodian is there too: PROF_NEEDS and PROF_SHARED are
+-- what GetMailNeeds and GetSharedMailNeeds return, PROF_ENTRIES this character's crafting list (GetEntries).
+if SCENARIO ~= "nocustodian" then
+  PROF_NEEDS, PROF_SHARED, PROF_ENTRIES = {}, {}, {}
+  StandingOrdersProfessional = {
+    GetMailNeeds = function() return PROF_NEEDS end,
+    GetSharedMailNeeds = function() return PROF_SHARED end,
+    GetEntries = function() return PROF_ENTRIES end,
+    LetterSubject = function() return "Crafting materials [SOP:t1]", "t1" end,
+    HandOffMail = function(_, owner) PROF_HANDOFF = owner end,
   }
 end
 
