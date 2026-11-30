@@ -118,4 +118,45 @@ function Orders.Plan(give, stacks, max)
   return plan, counts
 end
 
+-- The bag stacks Mail marked, Mail all and routes leave, so this character keeps what its own crafting list needs
+-- (otherwise the bank's Send PO mails them straight back). stacks: { { id, count, marked } } in bag order;
+-- keep: { [id] = n }. Plain copies are kept first (Mail marked never sends them anyway), then whole stacks.
+-- Returns { [index] = true }.
+function Orders.Held(stacks, keep)
+  local held, left = {}, {}
+  for id, n in pairs(keep or {}) do left[id] = n end
+  for _, kind in ipairs({ false, true }) do
+    for i, s in ipairs(stacks or {}) do
+      local n = left[s.id]
+      if n and n > 0 and (s.marked and true or false) == kind then held[i], left[s.id] = true, n - s.count end
+    end
+  end
+  return held
+end
+
+-- What a letter is for, so the crafter sees it and Professional counts it ([SOP:token] in the subject).
+-- items: { [id] = n }; name(id) gives an item's name. Subject at most 64 characters, the body at most 500.
+local SUBJECT_MAX, BODY_MAX = 64, 500
+local function Lines(items, name)
+  local ids, out = {}, {}
+  for id in pairs(items) do ids[#ids + 1] = id end
+  table.sort(ids)
+  for _, id in ipairs(ids) do out[#out + 1] = ("%d %s"):format(items[id], name(id) or ("item " .. id)) end
+  return out
+end
+function Orders.Subject(items, token, name)
+  local tag, lines = (" [SOP:%s]"):format(token or "?"), Lines(items, name)
+  local text = "PO: " .. (lines[1] or "crafting materials")
+  if #lines > 1 then text = text .. (" +%d more"):format(#lines - 1) end
+  local room = SUBJECT_MAX - #tag
+  if #text > room then text = text:sub(1, room - 3) .. "..." end
+  return text .. tag
+end
+function Orders.Body(items, name)
+  local text = "Crafting materials for your list in Standing Orders: Professional:\n" .. table.concat(Lines(items, name), "\n")
+    .. "\nSent with Standing Orders: Mail."
+  if #text > BODY_MAX then text = text:sub(1, BODY_MAX - 3) .. "..." end
+  return text
+end
+
 return Orders
