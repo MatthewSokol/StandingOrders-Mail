@@ -4,7 +4,7 @@
 param([string]$Zip)
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-if (-not $Zip) { $Zip = (Get-ChildItem (Join-Path $PSScriptRoot "..\dist") -Filter *.zip | Sort-Object LastWriteTime | Select-Object -Last 1).FullName }
+if (-not $Zip) { $Zip = (Get-ChildItem (Join-Path (Split-Path $PSScriptRoot -Parent) "dist") -Filter *.zip | Sort-Object LastWriteTime | Select-Object -Last 1).FullName }
 if (-not $Zip) { throw "No zip in dist\" }
 
 $z = [IO.Compression.ZipFile]::OpenRead($Zip)

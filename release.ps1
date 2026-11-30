@@ -27,7 +27,7 @@ if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 
 # Tests\ holds the offline specs (Mechanic's sandbox.test): players don't need them. LICENSE.txt is
 # already in the addon folder.
-$files = @(Get-ChildItem $src -Recurse -File | Where-Object { $_.FullName -notmatch '\\Tests\\' } | ForEach-Object {
+$files = @(Get-ChildItem $src -Recurse -File | Where-Object { $_.FullName -notmatch '[\\/]Tests[\\/]' } | ForEach-Object {
     @{ Path = $_.FullName; Entry = "StandingOrders_Mail/" + $_.FullName.Substring($src.Length + 1).Replace('\', '/') }
 })
 
