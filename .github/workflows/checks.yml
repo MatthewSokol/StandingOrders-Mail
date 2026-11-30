@@ -1,0 +1,20 @@
+# Offline checks on every push: Lua balance, the offline specs and the smoke scenarios with stubbed WoW API
+# (node tools/run.js), the same as the pipeline's check and test stages. In-game testing still happens in your game
+# (docs/RELEASE.md).
+name: Checks
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm --prefix tools ci --no-audit --no-fund
+      - run: node tools/run.js
