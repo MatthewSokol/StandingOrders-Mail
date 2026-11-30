@@ -524,3 +524,70 @@ if SCENARIO == "mechanic" then
   CHECK("mechanic: debug buffer", #caps.getDebugBuffer() > 0)
   CALL("mechanic: clear buffer", caps.clearDebugBuffer)
 end
+
+-- Send PO (2.2.22): Standing Orders: Professional's crafting materials. Exact counts with a split stack, the
+-- [SOP:] tag and a body that says what it's for, this character's own list kept, Custodian's marks first, the
+-- bulk send not stopped for other players, one other player's crafter filled for review, a tier left out.
+if StandingOrdersProfessional then
+  FIRE("MAIL_CLOSED"); RUNTIMERS()
+  local LINEN, THREAD, WOOL = 2589, 2320, 2592
+  StandingOrdersMailDB.autopilot = "off"
+  StandingOrdersMailDB.routes["Forever|Horde"] = { items = {}, cats = {} }
+  StandingOrdersMailDB.levelling["Forever|Horde"] = false
+  StandingOrdersMailDB.chars.Forever["Tailor Alt"] = { faction = "Horde", class = "MAGE", full = true }
+  CUS_LEVELS[WOOL] = StandingOrdersCustodian.LEVELS.MAIL
+  BAGS[0] = {}
+  bag(1, LINEN, { stackCount = 20 }); bag(2, LINEN, { stackCount = 6 }); bag(3, THREAD, { stackCount = 10 }); bag(4, WOOL, { stackCount = 10 })
+  PROF_NEEDS = { { to = "Tailor Alt", id = LINEN, count = 22 }, { to = "Tailor Alt", id = THREAD, count = 3 }, { to = "Tailor Alt", id = WOOL, count = 5 } }
+  PROF_SHARED = { { to = "Guild Friend", id = THREAD, count = 4, shared = true } }
+  FRIENDS = { "Guild Friend" }
+  PROF_ENTRIES = { { crafter = "Aldren Brightwater", count = 2, reagents = { { id = THREAD, n = 1 } } } } -- keeps 2 Thread
+  SENT = {}
+  FIRE("MAIL_SHOW"); RUNTIMERS()
+  SLASH("po own"); RUNTIMERS()
+  local l = SENT[1]
+  CHECK("send po: one letter to your crafter", #SENT == 1 and l.to == "Tailor Alt", #SENT)
+  CHECK("send po: exact counts, a stack split", l and l.counts[LINEN] == 22 and l.counts[THREAD] == 3, l and l.counts[LINEN])
+  CHECK("send po: the split stack keeps the rest", BAGS[0][2] and BAGS[0][2].stackCount == 4 and not BAGS[0][2].isLocked)
+  CHECK("send po: marked Wool waits for Mail marked (Custodian's marks first)", l and l.counts[WOOL] == nil)
+  CHECK("send po: Professional's tag in the subject", l and l.subject:find("[SOP:t1]", 1, true) ~= nil, l and l.subject)
+  CHECK("send po: the body says what it's for", l and (l.body or ""):find("Standing Orders: Professional", 1, true) ~= nil)
+  CHECK("journal: acc-po-send", journaled("acc-po-send"))
+
+  PROF_NEEDS, SENT = {}, {} -- Professional counted the letter
+  SLASH("po"); RUNTIMERS()
+  CHECK("send po everyone: another player's crafter is mailed, not held for review", #SENT == 1 and SENT[1].to == "Guild Friend"
+    and SENT[1].counts[THREAD] == 4, #SENT)
+  CHECK("send po: this character's own list kept 2 Thread", BAGS[0][3] and BAGS[0][3].stackCount == 3)
+
+  PROF_SHARED, SENT = { { to = "Guild Friend", id = THREAD, count = 1, shared = true } }, {}
+  SLASH("po Guild Friend"); RUNTIMERS()
+  CHECK("send po one crafter: another player's letter is filled for you to send", #SENT == 0 and SendMailNameEditBox:GetText() == "Guild Friend", #SENT)
+  CHECK("send po: the filled letter has the tag", SendMailSubjectEditBox:GetText():find("[SOP:t1]", 1, true) ~= nil)
+  CHECK("journal: acc-po-fill", journaled("acc-po-fill"))
+  ClearSendMail()
+  SLASH("po skip friend on"); SENT = {}
+  SLASH("po"); RUNTIMERS()
+  CHECK("send po: a tier left out of the bulk send stays out", #SENT == 0, #SENT)
+  SLASH("po skip friend off")
+
+  PROF_SHARED, PROF_NEEDS = {}, { { to = "Tailor Alt", id = WOOL, count = 5 } }
+  SLASH("po order 2"); SENT = {}
+  SLASH("po own"); RUNTIMERS()
+  CHECK("send po: with the marks after your characters, they get marked copies", #SENT == 1 and SENT[1].counts[WOOL] == 5, #SENT)
+  SLASH("po order first")
+
+  PROF_NEEDS, PROF_ENTRIES = {}, { { crafter = "Aldren Brightwater", count = 5, reagents = { { id = WOOL, n = 1 } } } }
+  SENT = {}
+  SLASH("marked"); RUNTIMERS()
+  local wool = false
+  for _, s in ipairs(SENT) do for _, id in ipairs(s.items) do if id == WOOL then wool = true end end end
+  CHECK("mail marked: keeps the marked Wool this character's own list needs", not wool and BAGS[0][4] ~= nil)
+  CALL("/som po list", SLASH, "po list")
+  CHECK("/som help: lists /som po", (SLASH("help") or true) and CHAT_HAS("/som po %- Send PO"))
+  CHECK("snapshot: Send PO on, Custodian's marks first", NS.Snapshot().po.on and NS.Snapshot().po.slot == 0)
+  FIRE("MAIL_CLOSED"); RUNTIMERS()
+else
+  SLASH("po")
+  CHECK("send po without Professional: says it isn't installed", CHAT_HAS("Professional isn't installed"))
+end
