@@ -18,5 +18,6 @@ Core\Compat.lua
 Core\ChatLog.lua
 Core\Orders.lua
 StandingOrders_Mail.lua
+SendPO.lua
 SelfTest.lua
 Mechanic.lua
