@@ -39,12 +39,13 @@ local function ItemName(id)
   local Info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
   return (Info and Info(id)) or ("item " .. id)
 end
-local function Summary(items)
+local function Summary(items) -- "6 Bolt of Linen Cloth, 2 Coarse Thread"
   local parts = {}
   for id, n in pairs(items) do parts[#parts + 1] = n .. " " .. ItemName(id) end
   table.sort(parts)
   return table.concat(parts, ", ")
 end
+PO.Summary = Summary
 
 -- Names from Professional, the roster and the friends list: "Bob Smith", "Bob-Smith" or "Bob" alike.
 local function Norm(name)

@@ -1873,6 +1873,7 @@ function RefreshUI()
   local dest = MA:GetDestination()
   local counts = { marked = CountMailItems("marked"), all = CountMailItems("all") }
   LayoutMailButtons(counts)
+  if ns.PO and ns.PO.RefreshPanel then ns.PO.RefreshPanel() end -- Send PO, beside the mail window (SendPOPanel.lua)
   if settings and settings:IsShown() then
     settings.destLabel:SetText(("Send to (%s, %s):"):format(Place(), faction or "?"))
     for mode, cb in pairs(settings.modes) do cb:SetChecked(ButtonOn(mode)) end

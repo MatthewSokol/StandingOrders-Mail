@@ -544,7 +544,17 @@ if StandingOrdersProfessional then
   PROF_ENTRIES = { { crafter = "Aldren Brightwater", count = 2, reagents = { { id = THREAD, n = 1 } } } } -- keeps 2 Thread
   SENT = {}
   FIRE("MAIL_SHOW"); RUNTIMERS()
-  SLASH("po own"); RUNTIMERS()
+  local pb = StandingOrdersMailPOButton
+  CHECK("send po panel: Professional handed its mail buttons over", PROF_HANDOFF == "Standing Orders: Mail", PROF_HANDOFF)
+  CHECK("send po panel: beside the mail window, two crafters to mail", StandingOrdersMailPOPanel and StandingOrdersMailPOPanel:IsShown()
+    and pb:GetText() == "Send PO (2)", pb and pb:GetText())
+  StandingOrdersMailDB.po = StandingOrdersMailDB.po or {}
+  StandingOrdersMailDB.po.rows = true
+  NS.PO.RefreshPanel()
+  local r1, r2 = StandingOrdersMailPORow1, StandingOrdersMailPORow2
+  CHECK("send po panel: a row per crafter, yours first", r1:IsShown() and r1:GetText():find("Tailor") and r2:GetText():find("Guild"), r1:GetText())
+  CALL("send po panel: click your crafter's row", rawget(r1, "__s_OnClick"), r1)
+  RUNTIMERS()
   local l = SENT[1]
   CHECK("send po: one letter to your crafter", #SENT == 1 and l.to == "Tailor Alt", #SENT)
   CHECK("send po: exact counts, a stack split", l and l.counts[LINEN] == 22 and l.counts[THREAD] == 3, l and l.counts[LINEN])
@@ -587,6 +597,7 @@ if StandingOrdersProfessional then
   CHECK("/som help: lists /som po", (SLASH("help") or true) and CHAT_HAS("/som po %- Send PO"))
   CHECK("snapshot: Send PO on, Custodian's marks first", NS.Snapshot().po.on and NS.Snapshot().po.slot == 0)
   FIRE("MAIL_CLOSED"); RUNTIMERS()
+  CHECK("send po panel: hidden once the mailbox closes", not StandingOrdersMailPOPanel:IsShown())
 else
   SLASH("po")
   CHECK("send po without Professional: says it isn't installed", CHAT_HAS("Professional isn't installed"))
