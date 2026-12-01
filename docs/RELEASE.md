@@ -32,7 +32,7 @@ tools, which need Python 3.10+ (see Mechanic's README to install them).
 
 ## Release checklist (step 3)
 
-**Waiting since the last release (none yet): 23 changes, 90 rows.**
+**Waiting since the last release (none yet): 25 changes, 103 rows.**
 
 To tick rows off, use the **Mail Release Checklist** page (https://claude.ai/artifact/G4Dn21v1NmNKQauTzvG5gn, private to you): ticks, Problem and Override buttons, saved into the page. `node tools/checklist-page.js <out.html> --state <state.json>` builds it from this checklist, keeping the page's ticks; Claude republishes it whenever the checklist changes.
 
@@ -258,7 +258,7 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 <summary><b>2.2.17 Radio buttons, When to send, minimum stack</b> (#23) · open · 0 / 6</summary>
 
 - [ ] 2.2.17.1 Superseded by 2.2.19: the "What to send" radio buttons became two mailbox buttons, each turned on or off; tick this when 2.2.19.1 passes
-- [ ] 2.2.17.2 Superseded by 2.2.19: the autopilot is now three radio buttons under its own heading; tick this when 2.2.19.3 passes
+- [ ] 2.2.17.2 Superseded by 2.2.19: the autopilot has its own heading (a dropdown since 2.2.38); tick this when 2.2.19.3 passes
 - [ ] 2.2.17.3 `/som routes`: Through the bank and Direct are radio buttons too
 - [ ] 2.2.17.4 The minimum stack slider starts at 50% ("Only mail an item once I hold 50% of a stack"); drag it to Any and to Full: the line above it follows, and the Mail all count changes with it
 - [ ] 2.2.17.5 With 5 of a 20 stack (for example Linen Cloth) and the slider at 50%, Mail all leaves it in your bags; with 12 it goes; `/som minstack 0` sends the 5 too
@@ -281,7 +281,7 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 
 - [ ] 2.2.19.1 At a mailbox: **Mail marked (n)** and **Mail all (n)** sit left of the gear (stacked under the standard mail window since 2.2.23), each with its own count; Mail marked sends only your Mail items, Mail all everything unbound except Junk and protected items
 - [ ] 2.2.19.2 `/som config` → Mailbox buttons: untick Mail all and it disappears from the mailbox; tick it and it's back; the same for Mail marked (`/som button marked off` too)
-- [ ] 2.2.19.3 Autopilot is three radio buttons, Off, Mail marked and Mail all, under "Autopilot, when I open a mailbox"; with Mail marked it sends only Mail items a second after the mailbox opens, with Mail all everything unbound except Junk and protected items
+- [ ] 2.2.19.3 Autopilot is a choice of Off, Mail marked and Mail all (a dropdown since 2.2.38) under "Autopilot, when I open a mailbox"; with Mail marked it sends only Mail items a second after the mailbox opens, with Mail all everything unbound except Junk and protected items
 - [ ] 2.2.19.4 Turn both buttons off with the autopilot off: the settings window and chat say Mail does nothing
 - [ ] 2.2.19.5 Upgrade (2.1.8): with the autopilot on before, it's now set to the old mode (Mail marked or Mail all), and both buttons are on
 - [ ] 2.2.19.6 Without Custodian: Mail marked (the button and the autopilot choice) is greyed out and can't be picked, and only Mail all shows at the mailbox
@@ -333,6 +333,14 @@ Needs Standing Orders: Professional's mail hand-off build (its PR #17) and a cra
 - [ ] 2.2.24.8 [backlog] **Show advanced options**: the marks' dropdown offers each tier; review, crafter rows and the six tiers show; untick **Others in your guild**: Send PO to everyone skips them, **Send to...** them still sends
 - [ ] 2.2.24.9 [backlog] Key binding **Send PO** (Options → Key Bindings → AddOns → Standing Orders: Mail) sends like the button; `/som po list` shows what would go; `/som help` lists the `/som po` commands
 - [ ] 2.2.24.10 [backlog] `/som routes`: the levelling checkbox and the categories heading say their materials go "marked Mail or not"
+</details>
+
+<details open>
+<summary><b>2.2.38 The autopilot is a dropdown</b> (#38) · open · 0 / 3</summary>
+
+- [ ] 2.2.38.1 [release] `/som config` → Autopilot: a dropdown showing Off, Mail marked or Mail all; pick each in turn: the button shows it, `/som status` agrees, and hovering an option (or the button) says what it does
+- [ ] 2.2.38.2 [backlog] Without Custodian (or with one that has no Mail level): Mail marked is greyed out in the dropdown and can't be picked; Off and Mail all still work
+- [ ] 2.2.38.3 [backlog] `/som integrations`: untick Custodian's marks; the autopilot dropdown greys out Mail marked, and its tooltip says the marks are turned off; tick them again and it's back
 </details>
 
 <details open>
