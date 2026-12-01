@@ -15,6 +15,10 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 - **Demo warning step:** `/som demo warning` shows the orange warning for a name that isn't one of your characters.
 
+### Changed
+
+- **Autopilot dropdown:** the autopilot (Off, Mail marked or Mail all) is a dropdown in the settings window, like the destination and chat logging, with a tooltip on each choice; Mail marked is greyed out without Custodian's marks.
+
 ## [0.3.0] - 2026-12-12
 
 ### Added
