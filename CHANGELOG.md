@@ -6,6 +6,8 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-01
+
 ### Added
 
 - **Send PO, for Standing Orders: Professional:** beside the mail window, **Send PO (n)** mails every crafter exactly what their crafting list still needs from your bags, in Professional's order, stacks split to the count, each letter saying what it's for. **Send to...** picks your characters, guild members, friends, one tier or one crafter; another player's crafter gets a filled letter you check and send. Mail takes over Professional's own mail buttons. Also `/som po`, `/som po list` and a key binding.
