@@ -6,6 +6,10 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 ## [Unreleased]
 
+### Changed
+
+- **Autopilot dropdown:** the autopilot (Off, Mail marked or Mail all) is a dropdown in the settings window, like the destination and chat logging, with a tooltip on each choice; Mail marked is greyed out without Custodian's marks.
+
 ## [0.2.0] - 2026-12-01
 
 ### Added
