@@ -63,7 +63,10 @@ const overridden = (step) => marks.Override.find((o) => o.row === step.toLowerCa
 if (!fs.existsSync(installed)) { console.log("Standing Orders: Mail isn't installed in " + installed); process.exit(1); }
 const version = (fs.readFileSync(path.join(installed, "StandingOrders_Mail.toc"), "utf8").match(/^## Version:\s*(.+)$/m) || [])[1]?.trim();
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
-const installTime = Math.max(...walk(installed).map((f) => fs.statSync(f).mtimeMs)) / 1000;
+// When the build was installed: each file's creation time (the copy's own), not its modified time, which a zip
+// install (wow-env profile zip) takes from the zip; zips store local time with no zone, so 00:00 UTC dates can
+// unpack hours in the future and the gate would miss everything saved. Clamped to now.
+const installTime = Math.min(Date.now(), Math.max(...walk(installed).map((f) => { const s = fs.statSync(f); return s.birthtimeMs || s.mtimeMs; }))) / 1000;
 console.log(`Build under test: ${version}, installed ${new Date(installTime * 1000).toISOString().slice(0, 16)}Z`);
 if (!process.argv.includes("--zip")) {
   const r = spawnSync("node", [path.join(__dirname, "verify-install.js"), "--wow-root", wowRoot], { encoding: "utf8" });
