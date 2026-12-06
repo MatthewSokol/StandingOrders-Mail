@@ -106,6 +106,16 @@ local function Mode() return curMode end
 -- Custodian's marks: its Mail level, unless they're turned off in Mail's Standing Orders window (db.use.custodian).
 -- Off, Mail marked and its autopilot are gone; what Custodian guards stays guarded either way.
 local function MarksOn() return MAIL_LEVEL ~= nil and not (db and db.use and db.use.custodian == false) end
+-- The autopilot dropdown's choices, their labels and what each does. Mail marked needs Custodian's marks (MarksOn).
+local AUTO_CHOICES = { "off", "marked", "all" }
+local AUTO_TEXT = { off = "Off", marked = "Mail marked", all = "Mail all" }
+local function AutoTip(v)
+  if v == "off" then return "nothing happens by itself; send with the mailbox buttons." end
+  local why = ""
+  if v == "marked" and not MAIL_LEVEL then why = " Needs " .. CUS_NAME .. " with a Mail level."
+  elseif v == "marked" and not MarksOn() then why = " " .. CUS_NAME .. "'s marks are turned off in the Standing Orders window (/som integrations)." end
+  return "a second after you open a mailbox, mails " .. MODE_LONG[v] .. "." .. why
+end
 -- Is this mailbox button on? "Mail marked" needs Custodian's Mail level.
 local function ButtonOn(mode)
   if mode == "marked" and not MarksOn() then return false end
@@ -1211,25 +1221,49 @@ local function CreateSettings()
   slider:SetScript("OnLeave", GameTooltip_Hide)
   f.minStack = slider
 
-  -- The autopilot: off, Mail marked or Mail all, one of three, so radio buttons.
+  -- The autopilot: off, Mail marked or Mail all, a dropdown like the destination and chat logging (wow-mod-dev ui.md §1).
   local whenLabel = Label(f, "Autopilot, when I open a mailbox:", "GameFontHighlight")
   whenLabel:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", -4, -18)
-  f.autos = {}
-  prev = whenLabel
-  for i, v in ipairs({ "off", "marked", "all" }) do
-    local rb = CreateFrame("CheckButton", "StandingOrdersMailAuto_" .. v, f, "UIRadioButtonTemplate")
-    if i == 1 then rb:SetPoint("TOPLEFT", whenLabel, "BOTTOMLEFT", 2, -6) else rb:SetPoint("LEFT", prev, "RIGHT", 100, 0) end
-    rb.Text = rawget(rb, "Text") or rawget(rb, "text") or _G["StandingOrdersMailAuto_" .. v .. "Text"]
-    rb.Text:SetFontObject("GameFontNormalSmall")
-    rb.Text:SetText(v == "off" and "Off" or MODE_TEXT[v])
-    rb:SetHitRectInsets(0, -90, 0, 0)
-    rb:SetScript("OnClick", function(self) self:SetChecked(true); MA:SetAutopilot(v) end)
-    f.autos[v] = rb
-    prev = rb
-  end
+  local autoPick = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  autoPick:SetSize(140, 22)
+  autoPick:SetPoint("TOPLEFT", whenLabel, "BOTTOMLEFT", 0, -6)
+  local autoArrow = autoPick:CreateTexture(nil, "OVERLAY")
+  autoArrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
+  autoArrow:SetRotation(-math.pi / 2)
+  autoArrow:SetSize(10, 10)
+  autoArrow:SetPoint("RIGHT", -8, 0)
+  autoPick:SetScript("OnClick", function(self)
+    -- Mail marked needs Custodian's marks (MarksOn): without them, only Off and Mail all.
+    local choices = {}
+    for _, v in ipairs(AUTO_CHOICES) do if v ~= "marked" or MarksOn() then choices[#choices + 1] = v end end
+    if not (MenuUtil and MenuUtil.CreateContextMenu) then
+      -- No menu API on this client: clicking steps through the choices.
+      local cur, nextChoice = Autopilot(), choices[1]
+      for i, v in ipairs(choices) do if v == cur then nextChoice = choices[i + 1] or choices[1] end end
+      return MA:SetAutopilot(nextChoice)
+    end
+    MenuUtil.CreateContextMenu(self, function(_, root)
+      for _, v in ipairs(AUTO_CHOICES) do
+        local radio = root:CreateRadio(AUTO_TEXT[v], function() return Autopilot() == v end, function() MA:SetAutopilot(v) end)
+        if radio.SetTooltip then
+          radio:SetTooltip(function(tip) GameTooltip_SetTitle(tip, AUTO_TEXT[v]); GameTooltip_AddNormalLine(tip, AutoTip(v)) end)
+        end
+        if v == "marked" and not MarksOn() and radio.SetEnabled then radio:SetEnabled(false) end
+      end
+    end)
+  end)
+  autoPick:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine("Autopilot")
+    for _, v in ipairs(AUTO_CHOICES) do GameTooltip:AddLine(AUTO_TEXT[v] .. ": " .. AutoTip(v), 1, 1, 1, true) end
+    GameTooltip:AddLine("Also /som auto off|marked|all.", 0.6, 0.6, 0.6)
+    GameTooltip:Show()
+  end)
+  autoPick:SetScript("OnLeave", GameTooltip_Hide)
+  f.autoPick = autoPick
   -- Everything off: Mail does nothing, so say so.
   f.idle = Label(f, "", "GameFontHighlightSmall")
-  f.idle:SetPoint("TOPLEFT", f.autos.off, "BOTTOMLEFT", -2, -6)
+  f.idle:SetPoint("TOPLEFT", autoPick, "BOTTOMLEFT", 0, -6)
   f.idle:SetWidth(348)
   f.idle:SetTextColor(1, 0.5, 0.25)
   local auto = f.idle
@@ -1914,14 +1948,14 @@ function RefreshUI()
   if settings and settings:IsShown() then
     settings.destLabel:SetText(("Send to (%s, %s):"):format(Place(), faction or "?"))
     for mode, cb in pairs(settings.modes) do cb:SetChecked(ButtonOn(mode)) end
-    for v, rb in pairs(settings.autos) do rb:SetChecked(Autopilot() == v) end
+    settings.autoPick:SetText(AUTO_TEXT[Autopilot()])
     settings.logPick:SetText(LOG_TEXT[ChatLevel()])
     local pct = Select.MinStack(db.minStack)
     settings.minLabel:SetText(pct == 0 and "Mail any amount of an item" or ("Only mail an item once I hold %d%% of a stack"):format(pct))
     if settings.minStack:GetValue() ~= pct then settings.minStack:SetValue(pct) end
     -- Without Custodian's Mail level, Mail marked can't be picked: grey it out (a disabled button keeps its
     -- label's color otherwise).
-    for _, w in ipairs({ settings.modes.marked, settings.autos.marked }) do
+    for _, w in ipairs({ settings.modes.marked }) do
       w:SetEnabled(MAIL_LEVEL ~= nil)
       if MAIL_LEVEL then w.Text:SetTextColor(1, 0.82, 0) else w.Text:SetTextColor(0.5, 0.5, 0.5) end
     end

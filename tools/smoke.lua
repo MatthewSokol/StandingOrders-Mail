@@ -111,7 +111,22 @@ if s then
   CALL("settings: destination picker (no menu API)", s.pick and rawget(s.pick, "__s_OnClick"), s.pick)
   CHECK("settings: picker chose the bank alt", StandingOrdersMail:GetDestination() == "Bank Keeper", StandingOrdersMail:GetDestination())
   CALL("settings: Mail all box", rawget(s.modes.all, "__s_OnClick"), s.modes.all)
-  CALL("settings: autopilot radio", rawget(s.autos.off, "__s_OnClick"), s.autos.off)
+  -- The autopilot dropdown (no menu API here: a click steps to the next choice, skipping Mail marked without Custodian).
+  SLASH("auto off")
+  CHECK("settings: autopilot dropdown shows Off", s.autoPick:GetText() == "Off", s.autoPick:GetText())
+  CALL("settings: autopilot dropdown", rawget(s.autoPick, "__s_OnClick"), s.autoPick)
+  local want = StandingOrdersCustodian and "marked" or "all"
+  CHECK("settings: autopilot dropdown picked " .. want, StandingOrdersMailDB.autopilot == want and s.autoPick:GetText() == (want == "marked" and "Mail marked" or "Mail all"), StandingOrdersMailDB.autopilot)
+  CALL("settings: autopilot dropdown tooltip", rawget(s.autoPick, "__s_OnEnter"), s.autoPick)
+  -- Custodian's marks turned off in the Standing Orders window: the dropdown skips Mail marked.
+  SLASH("auto off")
+  StandingOrdersMailDB.use = StandingOrdersMailDB.use or {}
+  local was = StandingOrdersMailDB.use.custodian
+  StandingOrdersMailDB.use.custodian = false
+  CALL("settings: autopilot dropdown, marks off", rawget(s.autoPick, "__s_OnClick"), s.autoPick)
+  CHECK("settings: with marks off, the dropdown skips Mail marked", StandingOrdersMailDB.autopilot == "all", StandingOrdersMailDB.autopilot)
+  StandingOrdersMailDB.use.custodian = was
+  SLASH("auto off")
   CALL("settings: send button", rawget(s.send, "__s_OnClick"))
   SLASH("button all off")
   CHECK("buttons: Mail all hides when it's off", not StandingOrdersMailAllButton:IsShown())
