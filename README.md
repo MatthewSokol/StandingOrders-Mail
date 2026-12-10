@@ -132,6 +132,39 @@ What was mailed, warnings and replies to your commands always show in chat. How 
 
 `/som` (send), `/som marked`, `/som all`, `/som settings`, `/som button marked|all on|off`, `/som to <name>|clear`, `/som auto off|marked|all`, `/som minstack <0-100>`, `/som model hub|direct`, `/som route <category|item> <character>|clear`, `/som routes`, `/som alts`, `/som forget <name>`, `/som log off|basic|verbose`, `/som status`, `/som debug`, `/som help` (or `/som ?`).
 
+<!-- feature-status:start -->
+## Feature status
+
+### In Beta
+
+In the Beta version. To get Betas in the CurseForge app, right-click the addon and set its release type to Beta.
+
+- **Send PO, for Standing Orders: Professional:** beside the mail window, **Send PO (n)** mails every crafter exactly what their crafting list still needs from your bags, in Professional's order, stacks split to the count, each letter saying what it's for. **Send to...** picks your characters, guild members, friends, one tier or one crafter; another player's crafter gets a filled letter you check and send. Mail takes over Professional's own mail buttons. Also `/som po`, `/som po list` and a key binding.
+- **The Standing Orders window** (`/som integrations`, or **Standing Orders...** in the settings): turn Custodian's marks and Professional's Send PO on or off for Mail, give Send PO its own autopilot (your characters only, never other players), and put Custodian's marks first (the default), last, or between Professional's tiers. Advanced options: review, a row per crafter, and which tiers Send PO to everyone includes.
+- **Crafters keep their own materials:** Mail marked, Mail all, routes and Send PO leave what a character's own Professional list needs, so the bank no longer mails it straight back.
+- **Stacked mailbox buttons:** under the standard mail window, Mail marked sits above Mail all, so the buttons no longer cover the Inbox and Send Mail tabs. On TradeSkillMaster's window and the floating bar they stay side by side.
+- **Chat logging levels:** Off, Basic or Verbose, from the settings window or `/som log off|basic|verbose`. What was mailed, warnings and replies to commands always show; Basic adds a line per letter and other routine steps, Verbose debugging detail. Off by default on every build, and your choice is kept through updates (an install from the repo that was logging at Basic keeps Basic). `/som debug` now switches Verbose on, then back to your level.
+- **Key bindings:** Mail marked and Mail all can each have a key (Options → Key Bindings → AddOns → Standing Orders: Mail), which works even with that button turned off.
+- **Characters window:** **Characters...** in the settings window (or `/som alts`) lists the characters Mail knows here, with an x to forget one you deleted; the destination dropdown has **Forget a character** too.
+- **Two mailbox buttons:** **Mail marked** (items marked Mail) and **Mail all** (everything unbound except Junk and protected items) sit side by side, each turned on or off in the settings window or with `/som button marked|all on|off`; `/som marked` and `/som all` send. The "What to send" choice is gone.
+- **Autopilot off, marked or all:** the autopilot picks its own way to send (`/som auto off|marked|all`); an autopilot that was on keeps the old mode. With both buttons and the autopilot off, Mail says it does nothing.
+- **Mail all skips Junk:** "Everything that isn't soulbound" no longer sends items marked Junk in Standing Orders (they're for selling here), and no route sends them either.
+- **Custodian 1.2.0 marks:** Mail reads each bag slot's own mark (a copy marked by its enchant counts over the item's mark), and treats the new Disenchant mark as no mark: "Only items marked Mail" leaves those items, "Everything that isn't soulbound" sends them like any unbound item.
+- **Minimum stack:** an item is mailed only once you hold at least 50% of a full stack of it (counting all of it in your bags); a slider in the settings window and `/som minstack <0-100>` change it, and 0 mails any amount.
+- **Custodian is optional:** without it only Mail all works, with a warning that nothing is protected.
+- **Destination per realm and faction:** pick one of your alts from a dropdown, a guild member, or type any name. A clear warning and a confirmation when it isn't one of your characters.
+- **Forever full names:** characters are saved and mailed by first name and surname.
+- **Settings pop up** when you try to send with no destination.
+- **Its own icon** in the AddOn List, the settings window, the options page and the mailbox tooltips.
+- **Routes:** send items to the character that uses them (lockboxes to your rogue, cloth to your tailor), by category or by item, with suggestions from your characters' classes and professions. The Routes... window sets them; `/som route` and `/som routes` too.
+- **Shared materials:** when two levelling characters need the same material, a primary profession beats a secondary one, then the more active character wins, by profession rank, level and idle time from `/played` (asked once a session, without the chat lines).
+- **Works with these mail addons:** the settings window lists the seven, green with a check when one is on.
+- **Works with other mail addons:** Mail waits its turn while another addon opens or sends mail, never sends another addon's items in its letters, moves its buttons onto TradeSkillMaster's mail window, or to a small bar you can drag when another addon replaces the mail window (ForeverMail, Kerzo Postal Suite), and with the autopilot on sends what an Open All brings in.
+- **Levelling and masters:** a character below 300 in a profession gets the materials of its orange and yellow recipes, read from its profession window; category suggestions only pick masters (300).
+- **Through the bank or direct:** routed items either go to the bank, which forwards them when it opens a mailbox, or straight to their character. Per realm and faction; `/som model hub|direct`.
+
+<!-- feature-status:end -->
+
 ## Support
 
 Report bugs and ideas in the CurseForge comments. Standing Orders: Mail is MIT licensed.
