@@ -38,15 +38,11 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 - **Mail all skips Junk:** "Everything that isn't soulbound" no longer sends items marked Junk in Standing Orders (they're for selling here), and no route sends them either.
 - **Custodian 1.2.0 marks:** Mail reads each bag slot's own mark (a copy marked by its enchant counts over the item's mark), and treats the new Disenchant mark as no mark: "Only items marked Mail" leaves those items, "Everything that isn't soulbound" sends them like any unbound item.
 - **Minimum stack:** an item is mailed only once you hold at least 50% of a full stack of it (counting all of it in your bags); a slider in the settings window and `/som minstack <0-100>` change it, and 0 mails any amount.
-- **Mail All button** under the mailbox: mails items 12 to a letter, skipping soulbound items.
-- **Two modes:** only items marked Mail in Standing Orders: Custodian, or everything that isn't soulbound (still skipping Custodian's Confirm, Locked and Always on me items, and VendorFlip's held items).
-- **Custodian is optional:** without it only "everything" mode works, with a warning that nothing is protected.
+- **Custodian is optional:** without it only Mail all works, with a warning that nothing is protected.
 - **Destination per realm and faction:** pick one of your alts from a dropdown, a guild member, or type any name. A clear warning and a confirmation when it isn't one of your characters.
 - **Forever full names:** characters are saved and mailed by first name and surname.
 - **Settings pop up** when you try to send with no destination.
-- **Autopilot** (off by default): sends when a mailbox opens.
 - **Its own icon** in the AddOn List, the settings window, the options page and the mailbox tooltips.
-- **Mechanic support** for developers: debug lines and in-game tests show in Mechanic when it's installed. Players don't need it.
 
 - **Routes:** send items to the character that uses them (lockboxes to your rogue, cloth to your tailor), by category or by item, with suggestions from your characters' classes and professions. The Routes... window sets them; `/som route` and `/som routes` too.
 - **Shared materials:** when two levelling characters need the same material, a primary profession beats a secondary one, then the more active character wins, by profession rank, level and idle time from `/played` (asked once a session, without the chat lines).
@@ -69,3 +65,6 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 - **Settings window:** "What to send" is a pair of radio buttons, the autopilot sits under its own "When to send" heading, and the routes window's Through the bank and Direct are radio buttons too.
 - **Routes window:** each category is a dropdown, lockboxes and junkboxes are called Locked items, two new categories hold consumables (level 60 ones and levelling ones), and routed items show their icon and link instead of an item number.
 
+### Developers
+
+- **Mechanic support** for developers: debug lines and in-game tests show in Mechanic when it's installed. Players don't need it.
