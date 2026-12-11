@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Standing Orders: Mail
 ## Notes: Send to alts: mails the items you pick to your bank alt from any mailbox in one click, 12 per letter. Part of Standing Orders.
-## Author: MatthewSokol
+## Author: ViperXpyro
 ## Version: @project-version@
 ## OptionalDeps: StandingOrders_Custodian, !Mechanic
 ## SavedVariables: StandingOrdersMailDB, MailAllDB
