@@ -1765,7 +1765,7 @@ ns.TSMWindow = TSMWindow
 
 local function PlaceHolder()
   if not holder then return end
-  if not mailOpen then holder:Hide(); return end
+  if not mailOpen and not ns.demoBar then holder:Hide(); return end -- the demo tour shows it floating
   local docked = MailWindowUsable()
   local tsm = (not docked and TSMWindow()) or nil
   if holder:IsShown() and holder.docked == docked and holder.tsm == tsm then return end
@@ -2028,6 +2028,7 @@ local function Help()
   print("  /som routes - list routes and suggestions")
   print("  /som alts - list the characters it knows, and open the characters window")
   print("  /som forget <name> - remove a deleted character from the list")
+  print("  /som demo - a two-minute tour of every feature with made-up alts and bags (next, back, off, list, or a step's name)")
   print("  /som status - show settings")
   print("  /som log off|basic|verbose - how much it logs to chat (now: " .. LOG_TEXT[ChatLevel()] .. ")")
   print("  /som debug - verbose logging on or off")
@@ -2174,6 +2175,8 @@ SlashCmdList.SOM = function(msg)
     -- The old debug toggle: verbose on, then back to the level you had before (never resets your choice).
     if ChatLevel() ~= "verbose" then db.chatLogBeforeDebug = ChatLevel(); MA:SetChatLog("verbose")
     else MA:SetChatLog(db.chatLogBeforeDebug or "basic"); db.chatLogBeforeDebug = nil end
+  elseif cmd == "demo" or cmd == "tour" then
+    if ns.Demo then ns.Demo.Command(rest) end
   elseif cmd == "help" or cmd == "?" then
     Help()
   else

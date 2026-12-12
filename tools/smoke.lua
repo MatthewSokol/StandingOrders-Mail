@@ -696,3 +696,37 @@ do
   FIRE("MAIL_CLOSED"); RUNTIMERS()
 end
 CHECK("journal: sm-demo-guard", journaled("sm-demo-guard"))
+
+-- The demo tour (/som demo): every step opens its window, the panel and the DEMO marker show, nothing is sent,
+-- the bar floats with made-up counts, and End tour puts everything back.
+do
+  local realDB = StandingOrdersMailDB
+  SENT = {}
+  SLASH("demo")
+  CHECK("tour: starts at step 1 with the panel", NS.demo and NS.Demo.Step() == 1 and StandingOrdersMailTour and StandingOrdersMailTour:IsShown())
+  CHECK("tour: the mailbox bar floats with made-up counts", StandingOrdersMailBar:IsShown() and StandingOrdersMailAllButton:GetText() == "Mail all (9)",
+    StandingOrdersMailAllButton:GetText())
+  CHECK("tour: step text in chat", CHAT_HAS("Tour 1/7"))
+  CALL("tour: click Mail all on the bar", rawget(StandingOrdersMailAllButton, "__s_OnClick"), StandingOrdersMailAllButton, "LeftButton")
+  RUNTIMERS()
+  CHECK("tour: the bar's button sends nothing", #SENT == 0 and CHAT_HAS("Not in the demo"))
+  for i = 2, #NS.Demo.STEPS do
+    SLASH("demo next")
+    local s = NS.Demo.STEPS[i]
+    local f = s.frame and _G[s.frame]
+    CHECK("tour: step " .. i .. " (" .. s.key .. ") opens its window", NS.Demo.Step() == i and (not s.frame or (f and f:IsShown())), s.key)
+  end
+  CHECK("tour: the bar hides after its step", not StandingOrdersMailBar:IsShown())
+  SLASH("demo back")
+  CHECK("tour: back", NS.Demo.Step() == #NS.Demo.STEPS - 1)
+  SLASH("demo routes")
+  CHECK("tour: jump to a step", NS.Demo.Step() == 4 and StandingOrdersMailRoutesFrame:IsShown())
+  SLASH("demo bogus")
+  CHECK("tour: unknown step", CHAT_HAS("No demo step 'bogus'"))
+  SLASH("demo off")
+  CHECK("tour: off puts your data back and closes its windows", not NS.demo and NS.DB() == realDB and not StandingOrdersMailTour:IsShown()
+    and not StandingOrdersMailRoutesFrame:IsShown() and CHAT_HAS("Demo ended"))
+  CHECK("tour: nothing mailed", #SENT == 0)
+  SLASH("help")
+  CHECK("tour: /som help lists demo", CHAT_HAS("/som demo"))
+end
