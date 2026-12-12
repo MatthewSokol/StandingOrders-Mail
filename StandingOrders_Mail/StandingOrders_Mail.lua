@@ -62,6 +62,18 @@ function ns.Journal(step, ok, info)
 end
 local Journal = ns.Journal
 
+-- Demo mode (Demo.lua): made-up data in the real frames. ns.UseDB swaps the saved data for an in-memory copy,
+-- so nothing done in the demo is saved. ns.DemoBlocked is the one guard where every send starts (the buttons,
+-- keys, /som, Send PO and both autopilots), so nothing is ever mailed while the demo is on.
+function ns.DemoBlocked(quiet)
+  if not ns.demo then return false end
+  ns.demoRefused = (ns.demoRefused or 0) + 1
+  if not (quiet or ns.demoQuiet) then Print("Not in the demo: nothing is mailed. /som demo off ends it.") end
+  return true
+end
+function ns.UseDB(t) db = t end
+function ns.DB() return db end
+
 -- Chat logging (wow-mod-dev ui.md §5): off, basic or verbose (Core/ChatLog.lua). Off is the default on every build;
 -- the player's choice is saved (db.chatLog) and never reset (ChatLog.Upgrade saves basic once for older dev installs). Log("basic", ...) is for routine progress
 -- lines, Debug(...) (verbose) for debugging detail. Features, warnings and replies to commands use Print, never Log.
@@ -574,6 +586,7 @@ local function Collect(skip, mode)
     if not ok then error(list, 0) end
     return list
   end
+  if ns.DemoItems then return ns.DemoItems(curMode) end -- the demo's made-up bags (Demo.lua)
   local list, bank, rules, model, needs = {}, MA:GetDestination(), Routes(), Model(), NeedsHere()
   -- The minimum stack (Select.FullEnough) counts all of an item in your bags, so add them up first.
   local pct, totals = Select.MinStack(db and db.minStack), {}
@@ -796,6 +809,7 @@ local function AutoNext()
 end
 ns.AutoNext = AutoNext
 local function TryAutopilot(token)
+  if ns.DemoBlocked(true) then return end -- automatic sending pauses for the demo
   if token ~= autoToken or not mailOpen or not AnyAutopilot() or run.active or (ns.PO and ns.PO.Sending()) then return end
   if MailBusy() or SendSlotsUsed() > 0 then
     if GetTime() < autoUntil then return C_Timer.After(1, function() TryAutopilot(token) end) end
@@ -814,6 +828,7 @@ end
 -- auto: called by the autopilot (quiet when there's nothing to do or this is the bank character).
 -- mode: "marked" or "all" (default: DefaultMode()).
 function MA:Send(auto, mode)
+  if ns.DemoBlocked(auto) then return end
   if not run.active then curMode = (mode == "marked" or mode == "all") and mode or DefaultMode() end
   local isBank = db and MA:GetDestination() and IsMe(MA:GetDestination())
   if Mode() == "marked" and not MAIL_LEVEL and not isBank then
@@ -1910,6 +1925,7 @@ function RefreshUI()
   local counts = { marked = CountMailItems("marked"), all = CountMailItems("all") }
   LayoutMailButtons(counts)
   if ns.PO and ns.PO.RefreshPanel then ns.PO.RefreshPanel() end -- Send PO, beside the mail window (SendPOPanel.lua)
+  if ns.DemoMarks then ns.DemoMarks() end -- the DEMO marker on every window (Demo.lua)
   if ns.RefreshIntegrations then ns.RefreshIntegrations() end -- the Standing Orders window (Integrations.lua)
   if settings and settings:IsShown() then
     settings.destLabel:SetText(("Send to (%s, %s):"):format(Place(), faction or "?"))
@@ -2235,6 +2251,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
       for id, r in pairs(results) do Journal("selftest-" .. id, r.passed, r.message) end
       Journal("smoke-selftest", all, passed .. "/" .. total)
       if results.chatlog then Journal("sm-chatlog", results.chatlog.passed, results.chatlog.message) end
+      if results.demoguard then Journal("sm-demo-guard", results.demoguard.passed, results.demoguard.message) end
     end)
     if CUS and not MAIL_LEVEL and db.autopilot == "marked" then
       C_Timer.After(5, function() Warn("This %s version has no Mail level, so the Mail marked autopilot has nothing to send. Update it, or /som auto all.", CUS_NAME) end)
@@ -2242,6 +2259,8 @@ f:SetScript("OnEvent", function(_, event, arg1)
   elseif event == "PLAYER_LEVEL_UP" then
     if realm and db.chars[realm] and db.chars[realm][me] then db.chars[realm][me].level = arg1 end
   elseif event == "MAIL_SHOW" then
+    -- A mailbox is where you could send: the demo ends first, so what you see and send there is always real.
+    if ns.demo and ns.Demo then ns.Demo.Stop(true, "mailbox") end
     mailOpen = true
     RememberProfessions()
     PlaceHolder()

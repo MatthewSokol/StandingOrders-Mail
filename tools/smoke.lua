@@ -671,3 +671,28 @@ else
   SLASH("po")
   CHECK("send po without Professional: says it isn't installed", CHAT_HAS("Professional isn't installed"))
 end
+
+-- Demo groundwork: one guard refuses every send, the saved data is swapped for made-up data and put back,
+-- the mailbox buttons count made-up bags, windows show DEMO, and opening a mailbox ends the demo first.
+FIRE("MAIL_CLOSED"); RUNTIMERS()
+do
+  local r = NS.SelfTest.Run("demoguard")
+  CHECK("demo: self-test, every send refused", r.passed, r.message)
+  local realDB = StandingOrdersMailDB
+  local realDest = realDB.dest["Forever|Horde"] and realDB.dest["Forever|Horde"].name
+  CHECK("demo: starts", NS.Demo.Start() and NS.demo)
+  CHECK("demo: made-up bank, saved data untouched", StandingOrdersMailDB == realDB and NS.DB() ~= realDB
+    and NS.DB().dest["Forever|Horde"].name == "Demo Bank" and (realDB.dest["Forever|Horde"] and realDB.dest["Forever|Horde"].name) == realDest)
+  SENT = {}
+  SLASH("all")
+  CHECK("demo: /som all refused, nothing sent", #SENT == 0 and CHAT_HAS("Not in the demo"))
+  NS.DB().chatLog = "verbose"
+  StandingOrdersMail:ShowSettings()
+  CHECK("demo: settings window counts made-up bags", StandingOrdersMailSettingsFrame:IsShown()
+    and StandingOrdersMailSettingsFrame.count:GetText():find("5 stacks with Mail marked, 9 with Mail all"), StandingOrdersMailSettingsFrame.count:GetText())
+  FIRE("MAIL_SHOW"); RUNTIMERS()
+  CHECK("demo: a mailbox ends it, real data back", not NS.demo and NS.DB() == realDB and realDB.chatLog ~= "verbose"
+    and CHAT_HAS("you opened a mailbox"))
+  FIRE("MAIL_CLOSED"); RUNTIMERS()
+end
+CHECK("journal: sm-demo-guard", journaled("sm-demo-guard"))

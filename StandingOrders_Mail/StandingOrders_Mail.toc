@@ -21,5 +21,6 @@ StandingOrders_Mail.lua
 SendPO.lua
 SendPOPanel.lua
 Integrations.lua
+Demo.lua
 SelfTest.lua
 Mechanic.lua

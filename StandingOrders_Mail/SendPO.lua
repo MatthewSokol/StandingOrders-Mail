@@ -315,6 +315,7 @@ end
 
 -- target: see Target. auto: the autopilot (your own characters only, quiet when there's nothing).
 function PO.Send(target, auto)
+  if ns.DemoBlocked(auto) then return end
   local function Say(msg, ...) if not auto then M.Err(msg, ...) end end
   if not PO.On() then return Say(SOP() and "Send PO is off in Mail's settings." or (PROF_NAME .. " isn't installed, so Send PO has nothing to send.")) end
   if run.active or M.Sending() then return Say("Mail is already sending: try again when it's done.") end

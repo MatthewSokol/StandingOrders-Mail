@@ -21,10 +21,38 @@ local TESTS = {
     description = "A destination is set for this realm and faction, and it isn't this character." },
   { id = "chatlog", name = "Chat logging", category = "Setup", type = "auto",
     description = "The chat-logging level is off, basic or verbose; without a saved choice it's off on every build, and a saved choice is kept." },
+  { id = "demoguard", name = "Demo sends nothing", category = "Demo", type = "auto",
+    description = "With the demo on, Mail marked, Mail all, Send PO and the autopilot are each refused by the one demo guard." },
 }
+
+-- The demo guard (ns.DemoBlocked): turns the demo flag on quietly and calls every way to send. Each must be
+-- refused before it does anything. Never run at an open mailbox, where a missing guard would really send.
+local function DemoGuard()
+  if ns.M and ns.M.MailOpen() then return { passed = true, message = "Skipped: close the mailbox to run it" } end
+  local was, wasQuiet, before = ns.demo, ns.demoQuiet, ns.demoRefused or 0
+  ns.demo, ns.demoQuiet = true, true
+  local details, ok = {}, true
+  local calls = {
+    { "Mail marked", function() ns.MA:Send(false, "marked") end },
+    { "Mail all", function() ns.MA:Send(false, "all") end },
+    { "autopilot", function() ns.MA:Send(true, "all") end },
+    { "Send PO", function() if ns.PO then ns.PO.Send(nil, false) else ns.DemoBlocked(true) end end },
+    { "Send PO autopilot", function() if ns.PO then ns.PO.Send(nil, true) else ns.DemoBlocked(true) end end },
+  }
+  for _, c in ipairs(calls) do
+    local n = ns.demoRefused or 0
+    local fine = pcall(c[2])
+    local refused = fine and (ns.demoRefused or 0) == n + 1
+    ok = ok and refused
+    details[#details + 1] = Detail(c[1], refused and "refused" or "NOT refused", refused)
+  end
+  ns.demo, ns.demoQuiet, ns.demoRefused = was, wasQuiet, before
+  return { passed = ok, message = ok and "Every send refused in the demo" or "A send got past the demo guard", details = details }
+end
 
 local function Result(id)
   local s = ns.Snapshot and ns.Snapshot() or {}
+  if id == "demoguard" then return DemoGuard() end
   if id == "loaded" then
     local ok = s.loaded and s.me ~= nil and s.button
     return { passed = ok and true or false, message = ok and "Ready" or "Not set up",
