@@ -79,6 +79,7 @@ function ns.DB() return db end
 -- lines, Debug(...) (verbose) for debugging detail. Features, warnings and replies to commands use Print, never Log.
 -- Every line also goes to Mechanic's console when it's installed (ns.Log, see Mechanic.lua), whatever the level.
 local DEV_FLAG = ((C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata)(ADDON, "X-Dev-Build") -- see Core/ChatLog
+function ns.IsDevBuild(v) return ChatLog.IsDevBuild(v or VERSION, DEV_FLAG) end -- WhatsNew.lua
 local function ChatLevel() return ChatLog.Level(db and db.chatLog) end
 ns.ChatLevel = ChatLevel
 local function Log(level, msg, ...)
@@ -2029,6 +2030,7 @@ local function Help()
   print("  /som alts - list the characters it knows, and open the characters window")
   print("  /som forget <name> - remove a deleted character from the list")
   print("  /som demo - a two-minute tour of every feature with made-up alts and bags (next, back, off, list, or a step's name)")
+  print("  /som whatsnew - what's new in this version (with a button for the tour)")
   print("  /som status - show settings")
   print("  /som log off|basic|verbose - how much it logs to chat (now: " .. LOG_TEXT[ChatLevel()] .. ")")
   print("  /som debug - verbose logging on or off")
@@ -2175,6 +2177,8 @@ SlashCmdList.SOM = function(msg)
     -- The old debug toggle: verbose on, then back to the level you had before (never resets your choice).
     if ChatLevel() ~= "verbose" then db.chatLogBeforeDebug = ChatLevel(); MA:SetChatLog("verbose")
     else MA:SetChatLog(db.chatLogBeforeDebug or "basic"); db.chatLogBeforeDebug = nil end
+  elseif cmd == "whatsnew" or cmd == "news" then
+    if ns.WhatsNewCommand then ns.WhatsNewCommand() end
   elseif cmd == "demo" or cmd == "tour" then
     if ns.Demo then ns.Demo.Command(rest) end
   elseif cmd == "help" or cmd == "?" then
@@ -2214,6 +2218,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
     local fresh = StandingOrdersMailDB == nil
     StandingOrdersMailDB = StandingOrdersMailDB or {}
     db = StandingOrdersMailDB
+    ns.freshInstall = fresh -- the Welcome popup (WhatsNew.lua)
     db.chars = db.chars or {}  -- [realm][name] = { faction, class, level, seen }
     db.dest = db.dest or {}    -- ["realm|faction"] = { name = "Bank" }
     db.routes = db.routes or {} -- ["realm|faction"] = { items = { [id] = name }, cats = { [category] = name } }
@@ -2255,6 +2260,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
       Journal("smoke-selftest", all, passed .. "/" .. total)
       if results.chatlog then Journal("sm-chatlog", results.chatlog.passed, results.chatlog.message) end
       if results.demoguard then Journal("sm-demo-guard", results.demoguard.passed, results.demoguard.message) end
+      if results.whatsnew then Journal("sm-whatsnew", results.whatsnew.passed, results.whatsnew.message) end
     end)
     if CUS and not MAIL_LEVEL and db.autopilot == "marked" then
       C_Timer.After(5, function() Warn("This %s version has no Mail level, so the Mail marked autopilot has nothing to send. Update it, or /som auto all.", CUS_NAME) end)

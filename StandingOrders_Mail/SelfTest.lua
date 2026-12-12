@@ -23,7 +23,26 @@ local TESTS = {
     description = "The chat-logging level is off, basic or verbose; without a saved choice it's off on every build, and a saved choice is kept." },
   { id = "demoguard", name = "Demo sends nothing", category = "Demo", type = "auto",
     description = "With the demo on, Mail marked, Mail all, Send PO and the autopilot are each refused by the one demo guard." },
+  { id = "whatsnew", name = "What's new highlights", category = "Setup", type = "auto",
+    description = "The What's new table: versions newest first, each X.Y.Z, no line over 90 characters, none newer than this build." },
 }
+
+local function WhatsNewTable()
+  local details, ok, prev = {}, true, nil
+  local running = ns.RunningVersion()
+  for i, e in ipairs(ns.WhatsNew or {}) do
+    local valid = type(e.v) == "string" and e.v:match("^%d+%.%d+%.%d+$") ~= nil
+    local order = i == 1 or ns.VersionNewer(prev, e.v)
+    local short = true
+    for _, line in ipairs(e) do if #line > 90 then short = false end end
+    local fine = valid and order and short and #e > 0 and (i > 1 or not ns.VersionNewer(e.v, running))
+    ok = ok and fine
+    details[#details + 1] = Detail(tostring(e.v), fine and (#e .. " lines") or "bad entry", fine)
+    prev = e.v
+  end
+  ok = ok and #(ns.WhatsNew or {}) > 0
+  return { passed = ok, message = ok and ("Highlights up to " .. tostring(ns.WhatsNew[1].v)) or "The What's new table has a bad entry", details = details }
+end
 
 -- The demo guard (ns.DemoBlocked): turns the demo flag on quietly and calls every way to send. Each must be
 -- refused before it does anything. Never run at an open mailbox, where a missing guard would really send.
@@ -53,6 +72,7 @@ end
 local function Result(id)
   local s = ns.Snapshot and ns.Snapshot() or {}
   if id == "demoguard" then return DemoGuard() end
+  if id == "whatsnew" then return WhatsNewTable() end
   if id == "loaded" then
     local ok = s.loaded and s.me ~= nil and s.button
     return { passed = ok and true or false, message = ok and "Ready" or "Not set up",

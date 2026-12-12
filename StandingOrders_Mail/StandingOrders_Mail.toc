@@ -21,6 +21,7 @@ StandingOrders_Mail.lua
 SendPO.lua
 SendPOPanel.lua
 Integrations.lua
+WhatsNew.lua
 Demo.lua
 #@do-not-package@
 DemoShots.lua

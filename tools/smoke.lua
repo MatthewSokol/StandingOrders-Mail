@@ -744,3 +744,34 @@ do
   CHECK("shots: off brings the panel back", not NS.demoShots and StandingOrdersMailTour:IsShown())
   SLASH("demo off")
 end
+
+-- Welcome and What's new (WhatsNew.lua): once per version after an upgrade, Welcome on a fresh install,
+-- Take the tour starts the full tour, /som whatsnew shows it again; lastSeenVersion is saved on close.
+do
+  local db = StandingOrdersMailDB
+  db.lastSeenVersion = nil
+  NS.freshInstall = false
+  NS.MaybeWhatsNew()
+  local p = StandingOrdersMailWhatsNew
+  CHECK("whats new: shows after an upgrade", p and p:IsShown() and p.heading:GetText() == "What's new" and p.body:GetText():find("/som demo"), p and p.body:GetText())
+  CALL("whats new: Close", rawget(p.close, "__s_OnClick"), p.close)
+  CHECK("whats new: lastSeenVersion saved on close", db.lastSeenVersion == "1.0.0" and not p:IsShown(), db.lastSeenVersion)
+  NS.MaybeWhatsNew()
+  CHECK("whats new: once per version", not p:IsShown())
+  db.lastSeenVersion, NS.freshInstall = nil, true
+  NS.MaybeWhatsNew()
+  CHECK("welcome: on a fresh install", p:IsShown() and p.heading:GetText():find("Welcome"))
+  CALL("welcome: Take the tour", rawget(p.tour, "__s_OnClick"), p.tour)
+  CHECK("welcome: the tour starts at step 1, the saved version kept", NS.demo and NS.Demo.Step() == 1 and db.lastSeenVersion == "1.0.0"
+    and NS.DB() ~= db)
+  SLASH("demo off")
+  NS.freshInstall = false
+  SLASH("whatsnew")
+  CHECK("whats new: /som whatsnew shows it again", p:IsShown() and p.body:GetText():find("0.3.0"))
+  p:Hide()
+  SLASH("help")
+  CHECK("whats new: /som help lists it", CHAT_HAS("/som whatsnew"))
+  local r = NS.SelfTest.Run("whatsnew")
+  CHECK("whats new: self-test", r.passed, r.message)
+end
+CHECK("journal: sm-whatsnew", journaled("sm-whatsnew"))
