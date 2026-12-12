@@ -21,6 +21,20 @@ Pipeline: `.devroutine/pipeline.json`, run with the dev-routine skill (`pipeline
 - `StandingOrders_Mail/Bindings.xml`: key bindings (loaded by the game without a .toc line), named by `BINDING_NAME_*` globals at the top of the main Lua; `node tools/run.js check` checks each is named and calls an `MA` method. Every action gets two or three ways to trigger it (wow-mod-dev ui.md §4).
 - Chat logging (wow-mod-dev ui.md §5, `Core/ChatLog.lua`): `Log("basic", ...)` for routine progress lines, `Debug(...)` (verbose) for debugging detail; both always reach `ns.Log` (Mechanic's console). Features, warnings and command replies use `Print`. Level: `db.chatLog`, else off on every build (wow-mod-dev 1.13.0); never reset a saved level. `ChatLog.Upgrade` saves basic once (`db.chatLogUpgraded`) for a dev install (any .toc version that isn't `X.Y.Z`/`vX.Y.Z`, or a `## X-Dev-Build` line) that had data and no level. `/som log`, the settings dropdown (Verbose on dev builds or once chosen), `/som debug` toggles verbose and back to the level before. Self-test `chatlog` journals `sm-chatlog`.
 
+## Demo
+
+`/som demo` (`Demo.lua`): `ns.UseDB` swaps the saved data for an in-memory copy with made-up characters and routes, `ns.DemoItems` replaces `Collect` with made-up bags, `ns.DemoBlocked` is the first line of `MA:Send`, `PO.Send` and the autopilot (self-test `demoguard`), and MAIL_SHOW ends the demo before anything else. `DemoShots.lua` (`/som demo shots`) is dev-only: a `#@do-not-package@` TOC block, `.pkgmeta` ignore, `release.ps1` strips it, `verify-zip.ps1` fails on it. Popups: `WhatsNew.lua` (`db.lastSeenVersion`; add a version's lines when its candidate is made).
+
+| Step | Shows | Screenshot |
+|---|---|---|
+| buttons | The mailbox bar, floating, with made-up counts | `mailbox` (bar only) |
+| protect | Settings: what never leaves, minimum stack | `settings` |
+| alts | Settings and the characters window (Demo Bank, Sample Tailor, Demo Rogue, Sample Smith) | |
+| routes | Routes: lockboxes and potions to Demo Rogue, metal to Sample Smith, a levelling tailor | `routes` |
+| autopilot | Settings: the autopilot | |
+| po | The Standing Orders window (Send PO's settings) | |
+| start | How to start for real | |
+
 ## Release
 
 Follow `docs/RELEASE.md` (the pipeline, the green run, the task list and publishing steps). The checklist is ticked on the **Mail Release Checklist** page (https://claude.ai/artifact/G4Dn21v1NmNKQauTzvG5gn): `node tools/checklist-page.js <out.html> --state <state.json>` rebuilds it from `docs/RELEASE.md`, keeping the page's ticks (read the live page first and pass its `<script id="state">` JSON); republish it to the same URL whenever the checklist changes. The gate reads that state with `tools/release-check.js --state` and `~/.claude/addon-release-lessons.md`. The gate is `tools/release-check.js` (run by `wow-env.js watch` after each in-game pass); `tools/verify-zip.ps1` checks the zip. `release.ps1` builds `dist/StandingOrders_Mail-<version>.zip` from the release tag (`vX.Y.Z` on HEAD; the .toc says `@project-version@`). Versions follow the dev-routine skill: each merged change becomes its own candidate version (`candidate/vX.Y.Z`, kept local), and a release pushes one `vX.Y.Z` tag. wow-mod-dev covers the TOC token and deploying. `CHANGELOG.md` uses Mechanic's `## [version] - date` / `### Added` format.

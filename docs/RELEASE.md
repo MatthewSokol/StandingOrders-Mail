@@ -336,6 +336,15 @@ Needs Standing Orders: Professional's mail hand-off build (its PR #17) and a cra
 </details>
 
 <details open>
+<summary><b>2.2.48 Demo tour, and the welcome and What's new popups</b> (#48, #49, #50, #51, #52) · open · 0 / 4</summary>
+
+- [ ] 2.2.48.1 [beta] Away from a mailbox, `/som demo` and click **Next** through **Finish**: each step opens its window (the floating mailbox bar, settings, characters, routes, the Standing Orders window) with the tour panel beside it and **DEMO** above it, and repeats its lines in chat; click **Mail all** on the bar: chat says "Not in the demo" and nothing is mailed (`sm-demo-guard`)
+- [ ] 2.2.48.2 [beta] First login on this build: a **What's new** popup lists 0.3.0's lines; **Take the tour** starts the tour at step 1; after a `/reload` it doesn't show again; `/som whatsnew` shows it any time (`acc-whatsnew`)
+- [ ] 2.2.48.3 [release] During the tour, open a mailbox: chat says the demo ended, the buttons count your own bags and your own bank alt is back; `/som demo off` (or End tour) also brings your settings back unchanged
+- [ ] 2.2.48.4 [backlog] `/som demo shots` (dev builds only) hides the DEMO marker and the panel, and again brings them back; `/som demo list` names the steps, `/som demo routes` jumps to one
+</details>
+
+<details open>
 <summary><b>3 Deploy</b> · 0 / 20</summary>
 
 - [ ] 3.1 The CurseForge project ID is in the `.toc` (`## X-Curse-Project-ID`) `auto executed · when you send the ID`

@@ -6,6 +6,11 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 ## [Unreleased]
 
+### Added
+
+- **Demo tour:** `/som demo` walks you through every feature in the real windows with made-up alts, routes and bags, with a tour panel (Back, Next, End tour). It never mails anything, and opening a mailbox ends it.
+- **Welcome and What's new:** a small popup after you install or update, with what's new and a button for the tour; `/som whatsnew` shows it again.
+
 ## [0.2.0] - 2026-12-01
 
 ### Added

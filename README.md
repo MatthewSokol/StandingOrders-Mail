@@ -28,6 +28,8 @@ Send to alts from any mailbox in one click: it mails everything you picked to yo
 2. Open a mailbox and click **Mail marked** or **Mail all**. The first time, pick your bank alt in the window that opens.
 3. Click it again. `/som config` opens the settings any time; `/som help` lists the commands.
 
+New here? Type `/som demo` for a two-minute tour of every feature, with made-up alts and bags (it never sends anything).
+
 ## Game versions and the rules
 
 WoW Forever (interface 16001). Standing Orders: Mail only sends mail from a mailbox you opened yourself, and stops when you close it: it never plays for you.
