@@ -6,6 +6,8 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-12
+
 ### Added
 
 - **Demo tour:** `/som demo` walks you through every feature in the real windows with made-up alts, routes and bags, with a tour panel (Back, Next, End tour). It never mails anything, and opening a mailbox ends it.
