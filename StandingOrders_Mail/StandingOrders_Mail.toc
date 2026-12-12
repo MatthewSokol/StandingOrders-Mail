@@ -22,5 +22,8 @@ SendPO.lua
 SendPOPanel.lua
 Integrations.lua
 Demo.lua
+#@do-not-package@
+DemoShots.lua
+#@end-do-not-package@
 SelfTest.lua
 Mechanic.lua

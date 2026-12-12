@@ -730,3 +730,17 @@ do
   SLASH("help")
   CHECK("tour: /som help lists demo", CHAT_HAS("/som demo"))
 end
+
+-- Screenshot mode (dev builds: DemoShots.lua): hides the DEMO marker and the tour panel, and back.
+do
+  SLASH("demo shots")
+  CHECK("shots: needs the demo first", CHAT_HAS("Start the demo first"))
+  SLASH("demo")
+  SLASH("demo shots")
+  CHECK("shots: panel hidden", NS.demoShots and not StandingOrdersMailTour:IsShown())
+  SLASH("demo next")
+  CHECK("shots: next keeps the panel hidden", NS.Demo.Step() == 2 and not StandingOrdersMailTour:IsShown())
+  SLASH("demo shots")
+  CHECK("shots: off brings the panel back", not NS.demoShots and StandingOrdersMailTour:IsShown())
+  SLASH("demo off")
+end

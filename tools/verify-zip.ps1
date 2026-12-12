@@ -15,12 +15,14 @@ try {
     if ($tops.Count -ne 1 -or $tops[0] -ne "StandingOrders_Mail") { $problems += "top-level folders: $($tops -join ', ') (want only StandingOrders_Mail)" }
     if ($names | Where-Object { $_ -match '\\' }) { $problems += "backslashes in entry names" }
     if ($names | Where-Object { $_ -match '^StandingOrders_Mail/(Tests|tools|docs)/' }) { $problems += "dev files in the zip" }
+    if ($names | Where-Object { $_ -match '/DemoShots\.lua$' }) { $problems += "DemoShots.lua in the zip (the demo's dev-only screenshot mode)" }
 
     $tocEntry = $z.GetEntry("StandingOrders_Mail/StandingOrders_Mail.toc")
     if (-not $tocEntry) { $problems += "no StandingOrders_Mail/StandingOrders_Mail.toc" } else {
         $reader = New-Object IO.StreamReader($tocEntry.Open())
         $toc = $reader.ReadToEnd(); $reader.Dispose()
         if ($toc -match '@project-version@') { $problems += ".toc version not filled in" }
+        if ($toc -match 'do-not-package|DemoShots') { $problems += ".toc still loads the dev-only DemoShots.lua" }
         $version = [regex]::Match($toc, '(?m)^## Version:\s*(.+)$').Groups[1].Value.Trim()
         foreach ($line in ($toc -split "`r?`n")) {
             $f = $line.Trim()
