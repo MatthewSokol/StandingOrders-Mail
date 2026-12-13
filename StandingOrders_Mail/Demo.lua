@@ -12,6 +12,7 @@ ns.Demo = Demo
 
 -- Made-up characters: obviously not real players. Real items are game data.
 local BANK, TAILOR, ROGUE, SMITH = "Demo Bank", "Sample Tailor", "Demo Rogue", "Sample Smith"
+local STRANGER = "Sample Stranger" -- not one of the demo's characters: the warning step sends to them
 local LINEN, WOOL, SILK, COPPER, TIN, JUNKBOX, POTION, RUNECLOTH = 2589, 2592, 4306, 2770, 2771, 16885, 3928, 14047
 
 local real, swappedOut = nil, false
@@ -142,8 +143,14 @@ local function Bar(on)
   ns.demoBar = on or nil
   if ns.PlaceHolder then ns.PlaceHolder() end
 end
-local function Settings(also)
+-- Where the demo sends: the bank, or for the warning step someone who isn't one of your characters.
+local function SendTo(name)
+  local db, _, realm, faction = ns.DB(), ns.M.Me()
+  if db and db.dest and realm then db.dest[realm .. "|" .. (faction or "?")] = { name = name } end
+end
+local function Settings(also, to)
   Bar(false)
+  if to then SendTo(to) end
   Only({ StandingOrdersMailSettingsFrame = true, [also or ""] = true })
   MA:ShowSettings()
 end
@@ -162,6 +169,10 @@ local STEPS = {
     run = function() Settings("StandingOrdersMailCharsFrame"); MA:ShowChars() end, lines = {
     "Send to: pick your bank alt from a dropdown of your characters on this ruleset and faction (here Demo Bank). Guild members and typed names work too, with a warning.",
     "Characters... lists every character Mail knows. Each one is added when it logs in with Mail enabled." } },
+  { key = "warning", title = "A warning for other names", frame = "StandingOrdersMailSettingsFrame",
+    run = function() Settings(nil, STRANGER) end, lines = {
+    "Type a name that isn't one of your characters (here Sample Stranger) and Mail asks first, then keeps this orange warning in view.",
+    "What you mail to someone else is theirs: you can't take it back." } },
   { key = "routes", title = "Routes to the point of use", frame = "StandingOrdersMailRoutesFrame",
     run = function() Settings("StandingOrdersMailRoutesFrame"); MA:ShowRoutes() end, lines = {
     "Routes send items where they're used: lockboxes and Superior Healing Potions to Demo Rogue, metal and Runecloth to Sample Smith.",
@@ -191,6 +202,7 @@ end
 local function Show(i)
   step = i
   local s = STEPS[i]
+  SendTo(BANK) -- every step but the warning sends to the demo's bank
   s.run()
   if panel then
     panel.count:SetText(("%d/%d"):format(i, #STEPS))

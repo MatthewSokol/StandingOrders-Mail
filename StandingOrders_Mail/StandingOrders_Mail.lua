@@ -62,6 +62,23 @@ function ns.Journal(step, ok, info)
 end
 local Journal = ns.Journal
 
+-- An item's tooltip. In the demo it's built by hand (name, quality color, a demo line): SetItemByID and
+-- SetHyperlink let other addons add your real data (counts, characters), and demo items are never yours.
+function ns.ItemTip(owner, id)
+  GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+  if ns.demo then
+    GameTooltip:ClearLines()
+    local Info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    local name, quality -- nil until the client has the item cached: then it says "Item <id>"
+    if Info then local n, _, q = Info(id); name, quality = n, q end
+    local c = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
+    GameTooltip:SetText(name or ("Item " .. id), c and c.r or 1, c and c.g or 1, c and c.b or 1)
+    GameTooltip:AddLine("Demo: a made-up route. Your own routed items show their full tooltip here.", 1, 0.5, 0.25, true)
+  elseif GameTooltip.SetItemByID then GameTooltip:SetItemByID(id) else GameTooltip:SetHyperlink("item:" .. id) end
+  GameTooltip:Show()
+end
+
+
 -- Demo mode (Demo.lua): made-up data in the real frames. ns.UseDB swaps the saved data for an in-memory copy,
 -- so nothing done in the demo is saved. ns.DemoBlocked is the one guard where every send starts (the buttons,
 -- keys, /som, Send PO and both autopilots), so nothing is ever mailed while the demo is on.
@@ -1543,9 +1560,7 @@ local function CreateRoutes()
     row:SetWidth(298)
     line:SetScript("OnEnter", function(self)
       if not self.id then return end
-      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-      if GameTooltip.SetItemByID then GameTooltip:SetItemByID(self.id) else GameTooltip:SetHyperlink("item:" .. self.id) end
-      GameTooltip:Show()
+      ns.ItemTip(self, self.id)
     end)
     line:SetScript("OnLeave", GameTooltip_Hide)
     local x = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
@@ -2260,6 +2275,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
       Journal("smoke-selftest", all, passed .. "/" .. total)
       if results.chatlog then Journal("sm-chatlog", results.chatlog.passed, results.chatlog.message) end
       if results.demoguard then Journal("sm-demo-guard", results.demoguard.passed, results.demoguard.message) end
+      if results.demotips then Journal("sm-demo-tips", results.demotips.passed, results.demotips.message) end
       if results.whatsnew then Journal("sm-whatsnew", results.whatsnew.passed, results.whatsnew.message) end
     end)
     if CUS and not MAIL_LEVEL and db.autopilot == "marked" then

@@ -23,6 +23,8 @@ local TESTS = {
     description = "The chat-logging level is off, basic or verbose; without a saved choice it's off on every build, and a saved choice is kept." },
   { id = "demoguard", name = "Demo sends nothing", category = "Demo", type = "auto",
     description = "With the demo on, Mail marked, Mail all, Send PO and the autopilot are each refused by the one demo guard." },
+  { id = "demotips", name = "Demo tooltips hold no real item", category = "Demo", type = "auto",
+    description = "With the demo on, an item's tooltip is built by hand, so no other addon adds your real data to it." },
   { id = "whatsnew", name = "What's new highlights", category = "Setup", type = "auto",
     description = "The What's new table: versions newest first, each X.Y.Z, no line over 90 characters, none newer than this build." },
 }
@@ -69,10 +71,27 @@ local function DemoGuard()
   return { passed = ok, message = ok and "Every send refused in the demo" or "A send got past the demo guard", details = details }
 end
 
+-- Demo tooltips (ns.ItemTip): in the demo the tooltip is built by hand, so GameTooltip holds no item that
+-- other addons could add your counts or characters to. Shown and hidden at once, off the mouse.
+local function DemoTips()
+  if not ns.ItemTip then return { passed = false, message = "No item tooltip helper" } end
+  local was = ns.demo
+  ns.demo = true
+  local fine = pcall(ns.ItemTip, UIParent, 3928)
+  local _, link = GameTooltip:GetItem()
+  local first = _G.GameTooltipTextLeft1 and GameTooltipTextLeft1:GetText()
+  GameTooltip:Hide()
+  ns.demo = was
+  local ok = fine and link == nil
+  return { passed = ok, message = ok and "No real item in demo tooltips" or "A demo tooltip holds a real item",
+    details = { Detail("built", fine, fine), Detail("item in tooltip", link or "none", link == nil), Detail("first line", first or "?", true) } }
+end
+
 local function Result(id)
   local s = ns.Snapshot and ns.Snapshot() or {}
   if id == "demoguard" then return DemoGuard() end
   if id == "whatsnew" then return WhatsNewTable() end
+  if id == "demotips" then return DemoTips() end
   if id == "loaded" then
     local ok = s.loaded and s.me ~= nil and s.button
     return { passed = ok and true or false, message = ok and "Ready" or "Not set up",

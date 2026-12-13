@@ -224,6 +224,12 @@ POPUPS = {}
 function StaticPopup_Show(which, a, b, data) POPUPS[#POPUPS + 1] = { which = which, data = data } end
 GameTooltip = stub("GameTooltip")
 function GameTooltip_Hide() end
+-- The tooltip remembers an item set by ID or link, as the game's GetItem reports it.
+function GameTooltip:SetOwner() rawset(self, "__item", nil) end
+function GameTooltip:ClearLines() rawset(self, "__item", nil) end
+function GameTooltip:SetItemByID(id) rawset(self, "__item", "item:" .. tostring(id)) end
+function GameTooltip:SetHyperlink(l) rawset(self, "__item", l) end
+function GameTooltip:GetItem() local l = rawget(self, "__item"); if l then return "Item", l end end
 UIParent = stub("UIParent")
 MailFrame = stub("MailFrame")
 SlashCmdList = {}

@@ -706,7 +706,7 @@ do
   CHECK("tour: starts at step 1 with the panel", NS.demo and NS.Demo.Step() == 1 and StandingOrdersMailTour and StandingOrdersMailTour:IsShown())
   CHECK("tour: the mailbox bar floats with made-up counts", StandingOrdersMailBar:IsShown() and StandingOrdersMailAllButton:GetText() == "Mail all (9)",
     StandingOrdersMailAllButton:GetText())
-  CHECK("tour: step text in chat", CHAT_HAS("Tour 1/7"))
+  CHECK("tour: step text in chat", CHAT_HAS("Tour 1/" .. #NS.Demo.STEPS))
   CALL("tour: click Mail all on the bar", rawget(StandingOrdersMailAllButton, "__s_OnClick"), StandingOrdersMailAllButton, "LeftButton")
   RUNTIMERS()
   CHECK("tour: the bar's button sends nothing", #SENT == 0 and CHAT_HAS("Not in the demo"))
@@ -720,7 +720,15 @@ do
   SLASH("demo back")
   CHECK("tour: back", NS.Demo.Step() == #NS.Demo.STEPS - 1)
   SLASH("demo routes")
-  CHECK("tour: jump to a step", NS.Demo.Step() == 4 and StandingOrdersMailRoutesFrame:IsShown())
+  CHECK("tour: jump to a step", NS.Demo.STEPS[NS.Demo.Step()].key == "routes" and StandingOrdersMailRoutesFrame:IsShown())
+  local row = StandingOrdersMailRoutesFrame.items and StandingOrdersMailRoutesFrame.items[1]
+  if row and row.line.id then rawget(row.line, "__s_OnEnter")(row.line) end
+  CHECK("tour: a routed item's tooltip holds no real item", row and row.line.id and select(2, GameTooltip:GetItem()) == nil)
+  SLASH("demo warning")
+  CHECK("tour: the warning step names someone who isn't yours", StandingOrdersMailSettingsFrame:IsShown()
+    and StandingOrdersMailSettingsFrame.warning:GetText():find("Sample Stranger", 1, true) ~= nil)
+  SLASH("demo routes")
+  CHECK("tour: other steps send to the demo's bank again", StandingOrdersMailSettingsFrame.warning:GetText() == "")
   SLASH("demo bogus")
   CHECK("tour: unknown step", CHAT_HAS("No demo step 'bogus'"))
   SLASH("demo off")
