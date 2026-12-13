@@ -345,10 +345,10 @@ Needs Standing Orders: Professional's mail hand-off build (its PR #17) and a cra
 </details>
 
 <details open>
-<summary><b>2.2.53 Demo tooltips hold no real item; a warning step</b> (#53) · open · 0 / 2</summary>
+<summary><b>2.2.55 Demo tooltips hold no real item; a warning step</b> (#55) · open · 0 / 2</summary>
 
-- [ ] 2.2.53.1 [beta] `/som demo routes`, hover the Superior Healing Potion row: its name in its quality color and an orange "Demo: a made-up route" line, with no counts, characters or other lines from other addons (`sm-demo-tips`)
-- [ ] 2.2.53.2 [beta] `/som demo warning`: the settings window sends to Sample Stranger and shows the orange warning; **Next**: the warning is gone and Demo Bank is back
+- [ ] 2.2.55.1 [beta] `/som demo routes`, hover the Superior Healing Potion row: its name in its quality color and an orange "Demo: a made-up route" line, with no counts, characters or other lines from other addons (`sm-demo-tips`)
+- [ ] 2.2.55.2 [beta] `/som demo warning`: the settings window sends to Sample Stranger and shows the orange warning; **Next**: the warning is gone and Demo Bank is back
 </details>
 
 <details open>
