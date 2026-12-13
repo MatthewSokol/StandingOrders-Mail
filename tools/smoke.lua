@@ -633,6 +633,16 @@ if StandingOrdersProfessional then
   CHECK("custodian's marks off: Mail marked refuses", #SENT == 0 and CHAT_HAS("marks are off"), #SENT)
   StandingOrdersMailDB.use = nil
   CALL("/som po list", SLASH, "po list")
+  -- /som po list names why a needed item gets no share: not in the bags; marked Mail with the marks first.
+  local savedNeeds = PROF_NEEDS
+  PROF_NEEDS = { { to = "Tailor Alt", id = 3577, count = 1 } }
+  SLASH("po list")
+  CHECK("po list: a needed item not in the bags says so", CHAT_HAS("for Tailor Alt: none in your bags"))
+  bag(1, WOOL, { stackCount = 10 })
+  PROF_NEEDS = { { to = "Tailor Alt", id = WOOL, count = 4 } }
+  SLASH("po order first"); SLASH("po list")
+  CHECK("po list: marked copies with the marks first go to the bank, and it says so", CHAT_HAS("marked Mail, so it goes to the bank first"))
+  PROF_NEEDS = savedNeeds
   CHECK("/som help: lists /som po", (SLASH("help") or true) and CHAT_HAS("/som po %- Send PO"))
   CHECK("snapshot: Send PO on, Custodian's marks first", NS.Snapshot().po.on and NS.Snapshot().po.slot == 0)
 

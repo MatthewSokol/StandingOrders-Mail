@@ -28,7 +28,7 @@ BINDING_NAME_STANDINGORDERSMAIL_PO = "Send PO (Standing Orders: Professional's c
 local ICON = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Icon" -- the project logo, 128x128 TGA
 local ICON_TEXT = "|T" .. ICON .. ":16:16|t " -- the icon inline in tooltips
 local C = C_Container
-local NUM_BAGS = NUM_BAG_SLOTS or 4
+local NUM_BAGS = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4 -- every equipped bag, a reagent bag included
 local ATTACH_MAX = ATTACHMENTS_MAX_SEND or 12
 
 -- Pacing: wait for attachments to land before sending, and for the server between letters.

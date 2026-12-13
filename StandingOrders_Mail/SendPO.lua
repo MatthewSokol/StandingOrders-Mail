@@ -12,7 +12,9 @@ local _, ns = ...
 local Orders, Select = ns.Orders, ns.Select
 local M = ns.M
 local C = C_Container
-local ATTACH_MAX, NUM_BAGS = ATTACHMENTS_MAX_SEND or 12, NUM_BAG_SLOTS or 4
+local ATTACH_MAX = ATTACHMENTS_MAX_SEND or 12
+-- Every equipped bag, a reagent bag included where the client has one (bags 0..4 otherwise).
+local NUM_BAGS = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4
 local WAIT_TURN, WAIT_MAX = 0.3, 15
 local PROF_NAME = "Standing Orders: Professional"
 local PO = {}
@@ -164,6 +166,50 @@ local function Wanted(needs) local w = {}; for _, n in ipairs(needs) do w[n.id] 
 function PO.Shares(needs, skip)
   needs = needs or PO.Needs()
   return Orders.Allocate(needs, Stacks(Wanted(needs)), { keep = PO.Keep(), slot = Slot(), skip = skip or Settings().skip })
+end
+-- Why a needed item gets no share, one line per item (for /som po list): none in the bags Mail reads, in a bag it
+-- doesn't read, not mailable, marked Mail with Custodian's marks first (those go to the bank), or kept for this
+-- character's own list.
+function PO.Why(needs, shares)
+  local given, seen, out = {}, {}, {}
+  for _, g in ipairs(shares or {}) do for id in pairs(g.items or {}) do given[id] = true end end
+  local keep, slot, marks, levels = PO.Keep() or {}, Slot(), PO.MarksOn(), M.CUS and M.CUS.LEVELS
+  for _, n in ipairs(needs or {}) do
+    local id = n.id
+    if not given[id] and not seen[id] then
+      seen[id] = true
+      local total, mailable, marked = 0, 0, 0
+      for bag = 0, NUM_BAGS do
+        for s = 1, (C.GetContainerNumSlots(bag) or 0) do
+          local info = C.GetContainerItemInfo(bag, s)
+          if info and info.itemID == id then
+            local c, level = info.stackCount or 1, M.SlotLevel(id, bag, s)
+            total = total + c
+            if not info.isLocked and Select.Mailable(info, level, levels, M.HeldByVendorFlip(id)) then
+              mailable = mailable + c
+              if marks and level == M.MAIL_LEVEL then marked = marked + c end
+            end
+          end
+        end
+      end
+      local Count = (C_Item and C_Item.GetItemCount) or GetItemCount
+      local held = Count and Count(id) or total
+      local why
+      if total == 0 then
+        why = (held or 0) > 0 and "in a bag Send PO doesn't read" or "none in your bags"
+      elseif mailable == 0 then
+        why = "protected in Standing Orders, Junk, soulbound or locked, so it can't go"
+      elseif slot == 0 and marked >= mailable then
+        why = "marked Mail, so it goes to the bank first (/som po order 2 sends marked copies to crafters)"
+      elseif (keep[id] or 0) >= mailable then
+        why = ("kept: this character's own list needs %d"):format(keep[id])
+      else
+        why = "held back for a tier Send PO skips, or another crafter's share"
+      end
+      out[#out + 1] = ("%s for %s: %s"):format(ItemName(id), n.to, why)
+    end
+  end
+  return out
 end
 -- Marked copies the tiers before Custodian's marks get, which Mail marked leaves (only with the marks slotted in).
 function PO.Claims()
@@ -365,7 +411,11 @@ local function List()
   local shares = PO.Shares(needs)
   M.Print("Send PO would mail, in order (%s's marks: %s):", "Standing Orders: Custodian", PO.SlotText())
   for _, g in ipairs(shares) do print(("  %s: %s - %s"):format(TierLabel(g.tier), g.to, Summary(g.items))) end
-  if #shares == 0 then print("  nothing: your bags don't hold what they need, or it's kept or marked for the bank first") end
+  -- Each needed item that gets no share, with its reason.
+  local why = PO.Why(needs, shares)
+  if #shares == 0 then print("  nothing from this character's bags:")
+  elseif #why > 0 then print("  not sending:") end
+  for _, w in ipairs(why) do print("    " .. w) end
   for id in pairs(Settings().skip) do print("  left out of the bulk send: " .. TierLabel(id)) end
 end
 
