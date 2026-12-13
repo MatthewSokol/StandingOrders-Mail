@@ -89,6 +89,8 @@ function ns.DemoBlocked(quiet)
   return true
 end
 function ns.UseDB(t) db = t end
+-- The demo shows a made-up name for this character too (Demo.lua), so no screenshot carries a real one; returns the old.
+function ns.UseMe(name) local old = me; me = name; return old end
 function ns.DB() return db end
 
 -- Chat logging (wow-mod-dev ui.md §5): off, basic or verbose (Core/ChatLog.lua). Off is the default on every build;
@@ -1414,7 +1416,7 @@ end
 
 local function CreateRoutes()
   local f = CreateFrame("Frame", "StandingOrdersMailRoutesFrame", UIParent, "BasicFrameTemplateWithInset")
-  f:SetSize(400, 610)
+  f:SetSize(400, 650)
   f:SetFrameStrata("DIALOG")
   f:SetClampedToScreen(true)
   f:SetMovable(true)
@@ -1479,6 +1481,8 @@ local function CreateRoutes()
   -- A row per category: its label and a button naming its character (suggestions pick masters, at 300).
   local catLabel = Label(f, "Categories (the character that holds everything of its kind, marked Mail or not)", "GameFontNormal")
   catLabel:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 4, -12)
+  catLabel:SetWidth(360) -- wraps inside the window
+  catLabel:SetJustifyH("LEFT")
   f.cats = {}
   prev = catLabel
   for _, c in ipairs(Route.CATEGORIES) do
@@ -1533,7 +1537,7 @@ local function CreateRoutes()
   itemLabel:SetPoint("TOPLEFT", suggest, "BOTTOMLEFT", 0, -12)
   local slot = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
   slot:SetSize(200, 22)
-  slot:SetPoint("LEFT", itemLabel, "RIGHT", 10, 0)
+  slot:SetPoint("TOPLEFT", itemLabel, "BOTTOMLEFT", 0, -6) -- under its label, inside the window
   slot:SetText("Drop an item here")
   local function TakeItem(self)
     local kind, id
@@ -1546,7 +1550,7 @@ local function CreateRoutes()
   slot:SetScript("OnReceiveDrag", TakeItem)
   f.slot = slot
   f.items = {}
-  prev = itemLabel
+  prev = slot
   -- Each row: the item's icon and link (hover for its tooltip), its character, and x to remove it.
   for i = 1, ITEM_ROWS do
     local line = CreateFrame("Button", nil, f)

@@ -13,6 +13,9 @@ ns.Demo = Demo
 -- Made-up characters: obviously not real players. Real items are game data.
 local BANK, TAILOR, ROGUE, SMITH = "Demo Bank", "Sample Tailor", "Demo Rogue", "Sample Smith"
 local STRANGER = "Sample Stranger" -- not one of the demo's characters: the warning step sends to them
+-- This character, renamed for the demo (ns.UseMe): every window that says "this character" shows this name.
+local ME = "Ellie Thornbury"
+local realMe -- your real name, put back when the demo stops
 local LINEN, WOOL, SILK, COPPER, TIN, JUNKBOX, POTION, RUNECLOTH = 2589, 2592, 4306, 2770, 2771, 16885, 3928, 14047
 
 local real, swappedOut = nil, false
@@ -39,7 +42,7 @@ local function Build()
     return t
   end
   db.chars = { [realm] = {
-    [me] = mine,
+    [ME] = mine,
     [BANK] = Alt("PRIEST", 12),
     [TAILOR] = Alt("MAGE", 34, { profs = { Tailoring = 180 }, needs = { Tailoring = { [SILK] = true, [WOOL] = true } }, played = 3 * 86400 }),
     [ROGUE] = Alt("ROGUE", 42),
@@ -99,6 +102,7 @@ function Demo.Start()
   if not real then return false end
   ns.demo = true
   ns.UseDB(Build())
+  realMe = ns.UseMe(ME)
   ns.DemoItems, swappedOut = Demo.Items, true
   ns.M.Refresh()
   return true
@@ -108,6 +112,7 @@ end
 function Demo.Stop(quiet, why)
   if not ns.demo then return end
   ns.UseDB(real)
+  if realMe then ns.UseMe(realMe); realMe = nil end
   if swappedOut then ns.DemoItems, swappedOut = nil, false end
   ns.demo, ns.demoShots, ns.demoBar, real = nil, nil, nil, nil
   if Demo.OnStop then Demo.OnStop() end
