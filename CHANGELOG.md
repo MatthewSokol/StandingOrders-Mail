@@ -6,6 +6,14 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 ## [Unreleased]
 
+### Fixed
+
+- **Demo tooltips:** in the demo, a routed item's tooltip is built by Mail itself, so other addons can't add your real counts or characters to it.
+
+### Added
+
+- **Demo warning step:** `/som demo warning` shows the orange warning for a name that isn't one of your characters.
+
 ## [0.3.0] - 2026-12-12
 
 ### Added

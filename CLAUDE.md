@@ -23,13 +23,14 @@ Pipeline: `.devroutine/pipeline.json`, run with the dev-routine skill (`pipeline
 
 ## Demo
 
-`/som demo` (`Demo.lua`): `ns.UseDB` swaps the saved data for an in-memory copy with made-up characters and routes, `ns.DemoItems` replaces `Collect` with made-up bags, `ns.DemoBlocked` is the first line of `MA:Send`, `PO.Send` and the autopilot (self-test `demoguard`), and MAIL_SHOW ends the demo before anything else. `DemoShots.lua` (`/som demo shots`) is dev-only: a `#@do-not-package@` TOC block, `.pkgmeta` ignore, `release.ps1` strips it, `verify-zip.ps1` fails on it. Popups: `WhatsNew.lua` (`db.lastSeenVersion`; add a version's lines when its candidate is made).
+`/som demo` (`Demo.lua`): `ns.UseDB` swaps the saved data for an in-memory copy with made-up characters and routes, `ns.DemoItems` replaces `Collect` with made-up bags, `ns.DemoBlocked` is the first line of `MA:Send`, `PO.Send` and the autopilot (self-test `demoguard`), and MAIL_SHOW ends the demo before anything else. Item tooltips go through `ns.ItemTip`, built by hand in the demo (never `SetItemByID`/`SetHyperlink`, which other addons fill with your real data; self-test `demotips`, journal `sm-demo-tips`). `DemoShots.lua` (`/som demo shots`) is dev-only: a `#@do-not-package@` TOC block, `.pkgmeta` ignore, `release.ps1` strips it, `verify-zip.ps1` fails on it. Popups: `WhatsNew.lua` (`db.lastSeenVersion`; add a version's lines when its candidate is made).
 
 | Step | Shows | Screenshot |
 |---|---|---|
 | buttons | The mailbox bar, floating, with made-up counts | `mailbox` (bar only) |
 | protect | Settings: what never leaves, minimum stack | `settings` |
 | alts | Settings and the characters window (Demo Bank, Sample Tailor, Demo Rogue, Sample Smith) | |
+| warning | Settings sending to Sample Stranger, with the orange warning | `warning` |
 | routes | Routes: lockboxes and potions to Demo Rogue, metal to Sample Smith, a levelling tailor | `routes` |
 | autopilot | Settings: the autopilot | |
 | po | The Standing Orders window (Send PO's settings) | |
