@@ -28,6 +28,10 @@ docs/logo.png
 - docs/screenshots/mailbox.png | Mail marked or Mail all: one click under the mailbox mails what you picked.
 - docs/screenshots/settings.png | Pick the bank alt from your own characters on this realm.
 - docs/screenshots/routes.png | Route lockboxes, cloth and more straight to the alt who uses them.
+- docs/screenshots/characters.png | Every character Mail knows on this ruleset, with the bank alt marked; forget one you deleted.
+- docs/screenshots/send-po.png | Send PO: mail each crafter exactly what their Standing Orders: Professional list still needs.
+- docs/screenshots/whats-new.png | What's new after each update, with a button for the tour.
+- docs/screenshots/tour.gif | /som demo: a two-minute tour of every feature with made-up alts and bags.
 - docs/screenshots/warning.png | A clear warning before you send to someone who isn't your alt.
 
 ## Description
