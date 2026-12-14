@@ -8,6 +8,7 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 ### Fixed
 
+- **Send PO reads every bag:** items in a reagent bag (bag 5, where the client has one) count for Send PO and the mailbox buttons, and `/som po list` says for each needed item why it isn't going: none in your bags, in a bag Send PO doesn't read, protected or soulbound, marked Mail so it goes to the bank first, or kept for this character's own list.
 - **Demo tooltips:** in the demo, a routed item's tooltip is built by Mail itself, so other addons can't add your real counts or characters to it.
 
 ### Added
@@ -20,10 +21,6 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 - **Demo tour:** `/som demo` walks you through every feature in the real windows with made-up alts, routes and bags, with a tour panel (Back, Next, End tour). It never mails anything, and opening a mailbox ends it.
 - **Welcome and What's new:** a small popup after you install or update, with what's new and a button for the tour; `/som whatsnew` shows it again.
-
-### Fixed
-
-- **Send PO reads every bag:** items in a reagent bag (bag 5, where the client has one) count for Send PO and the mailbox buttons, and `/som po list` says for each needed item why it isn't going: none in your bags, in a bag Send PO doesn't read, protected or soulbound, marked Mail so it goes to the bank first, or kept for this character's own list.
 
 ## [0.2.0] - 2026-12-01
 
