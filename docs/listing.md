@@ -31,7 +31,7 @@ docs/logo.png
 - docs/screenshots/characters.png | Every character Mail knows on this ruleset, with the bank alt marked; forget one you deleted.
 - docs/screenshots/send-po.png | Send PO: mail each crafter exactly what their Standing Orders: Professional list still needs.
 - docs/screenshots/whats-new.png | What's new after each update, with a button for the tour.
-- docs/screenshots/tour.gif | /som demo: a two-minute tour of every feature with made-up alts and bags.
+- docs/screenshots/tour.gif | Settings, your characters, the not-your-alt warning and routes, from /som demo (made-up names).
 - docs/screenshots/warning.png | A clear warning before you send to someone who isn't your alt.
 
 ## Description
