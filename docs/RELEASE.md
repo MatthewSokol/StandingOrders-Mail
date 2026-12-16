@@ -165,32 +165,11 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 </details>
 
 <details open>
-<summary><b>2.2.8 Profession roles: levelling and masters</b> (#13) · open · 0 / 5</summary>
-
-- [ ] 2.2.8.1 [backlog] On a character below 300, open its profession window: `/som routes` lists "<profession> (levelling, <rank>): <n> materials for skill-ups"
-- [ ] 2.2.8.2 [backlog] On another character, Mail all sends that character a material from its orange or yellow recipes (through the bank: by way of the bank)
-- [ ] 2.2.8.3 [backlog] A material only grey recipes use isn't sent to the levelling character: it goes to the bank, or to the category's master
-- [ ] 2.2.8.4 [backlog] A material this character's own recipes need stays in its bags
-- [ ] 2.2.8.5 [backlog] Untick "Levelling characters get..." in the routes window: that material goes the category's way instead
-
-</details>
-
-<details open>
 <summary><b>2.2.9 Custodian, Quartermaster's new name</b> (#14) · open · 0 / 3</summary>
 
 - [ ] 2.2.9.1 [backlog] With Standing Orders: Custodian loaded, Mail marked works and sends the items marked Mail in Custodian
 - [ ] 2.2.9.2 [backlog] `/som help` ends with "...or /soc mail <item>", and nothing in Mail says Quartermaster
 - [ ] 2.2.9.3 [backlog] With Custodian turned off, the warnings say "Standing Orders: Custodian isn't installed" with its CurseForge address
-
-</details>
-
-<details open>
-<summary><b>2.2.10 Who gets a shared material</b> (#15) · open · 0 / 4</summary>
-
-- [ ] 2.2.10.1 [backlog] Log in: no "Total time played" lines in chat, and typing `/played` still prints them
-- [ ] 2.2.10.2 [backlog] `/som routes` shows each levelling character's days played and idle days (after each has logged in once)
-- [ ] 2.2.10.3 [backlog] A material a tailor and a First Aid character both need goes to the tailor
-- [ ] 2.2.10.4 [backlog] A material two levelling characters of one profession need goes to the active one, not the parked one (lots of `/played` at a low level)
 
 </details>
 
@@ -334,7 +313,7 @@ Needs Standing Orders: Professional's mail hand-off build (its PR #17) and a cra
 - [ ] 2.2.24.7 [release] Tick **Autopilot: Send PO to my own characters**, reopen the mailbox: your crafter's letter goes by itself, before or after Mail marked's autopilot as the marks' place says, and never one to another player (`acc-po-auto`)
 - [ ] 2.2.24.8 [backlog] **Show advanced options**: the marks' dropdown offers each tier; review, crafter rows and the six tiers show; untick **Others in your guild**: Send PO to everyone skips them, **Send to...** them still sends
 - [ ] 2.2.24.9 [backlog] Key binding **Send PO** (Options → Key Bindings → AddOns → Standing Orders: Mail) sends like the button; `/som po list` shows what would go; `/som help` lists the `/som po` commands
-- [ ] 2.2.24.10 [backlog] `/som routes`: the levelling checkbox and the categories heading say their materials go "marked Mail or not"
+- [ ] 2.2.24.10 [backlog] `/som routes`: the categories heading says its materials go "marked Mail or not"
 </details>
 
 <details open>
@@ -359,6 +338,14 @@ Needs Standing Orders: Professional's mail hand-off build (its PR #17) and a cra
 - [ ] 2.2.38.1 [release] `/som config` → Autopilot: a dropdown showing Off, Mail marked or Mail all; pick each in turn: the button shows it, `/som status` agrees, and hovering an option (or the button) says what it does
 - [ ] 2.2.38.2 [backlog] Without Custodian (or with one that has no Mail level): Mail marked is greyed out in the dropdown and can't be picked; Off and Mail all still work
 - [ ] 2.2.38.3 [backlog] `/som integrations`: untick Custodian's marks; the autopilot dropdown greys out Mail marked, and its tooltip says the marks are turned off; tick them again and it's back
+</details>
+
+<details open>
+<summary><b>2.2.57 Levelling routes move to Standing Orders: Professional</b> (#57) · open · 0 / 3</summary>
+
+- [ ] 2.2.57.1 [beta] Open a profession window (Tailoring, Alchemy...): no error; `/som routes` lists no levelling characters, and the routes window has no "Levelling characters" checkbox
+- [ ] 2.2.57.2 [release] At a mailbox with a category routed to a master (300): Mail all still sends that category's materials there, and nothing goes to a character just because it's levelling
+- [ ] 2.2.57.3 [backlog] After logging in, no "Total time played" request is made by Mail (typing `/played` still works as usual)
 </details>
 
 <details open>

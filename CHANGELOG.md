@@ -6,6 +6,10 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 ## [Unreleased]
 
+### Removed
+
+- **Levelling routes:** Mail no longer reads levelling materials from the profession window (on Forever it saved none, so they never went). Levelling a profession is Standing Orders: Professional's: put the recipes on its crafting list and Send PO mails the materials. Routes by category and by item, and masters, work as before. The routes window's "Levelling characters" checkbox and the hidden `/played` query are gone.
+
 ### Fixed
 
 - **Send PO reads every bag:** items in a reagent bag (bag 5, where the client has one) count for Send PO and the mailbox buttons, and `/som po list` says for each needed item why it isn't going: none in your bags, in a bag Send PO doesn't read, protected or soulbound, marked Mail so it goes to the bank first, or kept for this character's own list.
@@ -65,10 +69,9 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 - **Its own icon** in the AddOn List, the settings window, the options page and the mailbox tooltips.
 
 - **Routes:** send items to the character that uses them (lockboxes to your rogue, cloth to your tailor), by category or by item, with suggestions from your characters' classes and professions. The Routes... window sets them; `/som route` and `/som routes` too.
-- **Shared materials:** when two levelling characters need the same material, a primary profession beats a secondary one, then the more active character wins, by profession rank, level and idle time from `/played` (asked once a session, without the chat lines).
 - **Works with these mail addons:** the settings window lists the seven, green with a check when one is on.
 - **Works with other mail addons:** Mail waits its turn while another addon opens or sends mail, never sends another addon's items in its letters, moves its buttons onto TradeSkillMaster's mail window, or to a small bar you can drag when another addon replaces the mail window (ForeverMail, Kerzo Postal Suite), and with the autopilot on sends what an Open All brings in.
-- **Levelling and masters:** a character below 300 in a profession gets the materials of its orange and yellow recipes, read from its profession window; category suggestions only pick masters (300).
+- **Masters:** a character at 300 in a profession can take its category's materials through a category route; category suggestions only pick masters (300).
 - **Through the bank or direct:** routed items either go to the bank, which forwards them when it opens a mailbox, or straight to their character. Per realm and faction; `/som model hub|direct`.
 
 ### Changed

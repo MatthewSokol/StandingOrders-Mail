@@ -7,7 +7,7 @@ Send to alts from any mailbox in one click: it mails everything you picked to yo
 ## What makes this alt mailer different
 
 - **You decide once, in your bags:** it sends what you marked Mail in Standing Orders, and never what you protected. No item lists to keep up to date.
-- **Materials go where they're used:** a levelling tailor gets the cloth its orange and yellow recipes still need; a master gets its whole category, and a parked alt loses to an active one.
+- **Materials go where they're used:** each category to the character that masters it, any item to the alt you pick, and, with Standing Orders: Professional, a levelling crafter's recipe materials through Send PO.
 - **Through your bank, or straight there:** every alt mails the bank, which forwards routed items, or each alt mails the right character directly.
 - **Made for Forever:** full names with surnames, and your characters grouped by ruleset and faction.
 - **Plays well with other mail addons:** it waits its turn at the mailbox and never sends another addon's items along.
@@ -86,12 +86,7 @@ Routes send items to the character that uses them: lockboxes to your rogue, felc
 - **Items:** drop an item on the slot and pick its character. The list shows each item's icon and link (hover it for the tooltip). An item route wins over its category.
 - **Use suggestions** fills the empty categories: a rogue for lockboxes, and for the rest a character at 300 in the profession (a master holds everything of its kind). A character's professions are known once it has logged in with Standing Orders: Mail.
 
-Professions work two ways:
-
-- **Levelling (below 300):** when a character opens a profession window, Mail saves the materials of the recipes that still give it skill (orange and yellow). Those go to it; grey recipes' materials stay with the bank, or with the category's master. When two characters need the same material, a primary profession beats a secondary one (Tailoring gets the cloth before First Aid), then the more active character gets it. Activity weighs the profession rank, the character's level and `/played`, where `/played` beyond what the level usually needs counts as idle: a level 20 with 100 days played is parked (a bank or auction alt) and loses to a level 20 with 3 days. Mail asks for `/played` once a session, quietly; `/som routes` shows each levelling character's days played and idle. Turn this off with the checkbox in the Routes window.
-- **Master (300):** gets its category's materials through a category route.
-
-An item route wins over a levelling need, and a levelling need wins over a category route.
+A character at 300 in a profession (a master) gets its category's materials through a category route. Levelling a profession? Put its recipes on the crafting list in Standing Orders: Professional, and Send PO mails their materials.
 
 A routed item is sent even when it isn't marked Mail, but never when it's soulbound, protected in Standing Orders (Confirm, Locked, Always on me) or held by VendorFlip. Items routed to the character you're on stay in its bags.
 
@@ -161,10 +156,9 @@ In the Beta version. To get Betas in the CurseForge app, right-click the addon a
 - **Settings pop up** when you try to send with no destination.
 - **Its own icon** in the AddOn List, the settings window, the options page and the mailbox tooltips.
 - **Routes:** send items to the character that uses them (lockboxes to your rogue, cloth to your tailor), by category or by item, with suggestions from your characters' classes and professions. The Routes... window sets them; `/som route` and `/som routes` too.
-- **Shared materials:** when two levelling characters need the same material, a primary profession beats a secondary one, then the more active character wins, by profession rank, level and idle time from `/played` (asked once a session, without the chat lines).
 - **Works with these mail addons:** the settings window lists the seven, green with a check when one is on.
 - **Works with other mail addons:** Mail waits its turn while another addon opens or sends mail, never sends another addon's items in its letters, moves its buttons onto TradeSkillMaster's mail window, or to a small bar you can drag when another addon replaces the mail window (ForeverMail, Kerzo Postal Suite), and with the autopilot on sends what an Open All brings in.
-- **Levelling and masters:** a character below 300 in a profession gets the materials of its orange and yellow recipes, read from its profession window; category suggestions only pick masters (300).
+- **Masters:** a character at 300 in a profession can take its category's materials through a category route; category suggestions only pick masters (300).
 - **Through the bank or direct:** routed items either go to the bank, which forwards them when it opens a mailbox, or straight to their character. Per realm and faction; `/som model hub|direct`.
 
 ### In development
