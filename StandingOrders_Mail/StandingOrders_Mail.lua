@@ -274,7 +274,7 @@ local function RememberMe(first)
   local _, class = UnitClass("player")
   local old = chars[me]
   chars[me] = { faction = faction, class = class, level = UnitLevel("player"), seen = time(), full = SURNAMES or nil,
-    profs = old and old.profs, needs = old and old.needs, played = old and old.played,
+    profs = old and old.profs,
     guild = (GetGuildInfo and GetGuildInfo("player")) or (old and old.guild) } -- for Send PO's tiers
 end
 
@@ -311,106 +311,6 @@ local function RememberProfessions()
   local profs = rec and MyProfessions()
   if not profs then return end
   rec.profs = profs
-  -- A profession that's gone takes its recipe needs with it.
-  for prof in pairs(rec.needs or {}) do
-    if not profs[prof] then rec.needs[prof] = nil end
-  end
-end
-
--- The profession window: its rank, and the materials of the recipes that still give skill (orange and
--- yellow). A levelling character gets those routed to it (Route.Needs).
-local SKILL_UP = { optimal = true, medium = true }
-local function LinkID(link) return link and tonumber(link:match("item:(%d+)")) end
-
-local function RecordNeeds(prof, rank, ids)
-  local rec = realm and db.chars[realm] and db.chars[realm][me]
-  if not (rec and prof and prof ~= "") then return end
-  rec.profs = rec.profs or {}
-  if rank then rec.profs[prof] = rank end
-  rec.needs = rec.needs or {}
-  rec.needs[prof] = ids
-  local n = 0
-  for _ in pairs(ids) do n = n + 1 end
-  Log("basic", "%s %s: saved %d materials for recipes that still give skill", prof, tostring(rank), n)
-end
-
-local function ScanTradeSkill()
-  if IsTradeSkillLinked and IsTradeSkillLinked() then return end -- someone else's
-  if not (GetNumTradeSkills and GetTradeSkillLine and GetTradeSkillInfo) then return end
-  local n = GetNumTradeSkills() or 0
-  if n == 0 then return end
-  local prof, rank = GetTradeSkillLine()
-  local ids = {}
-  for i = 1, n do
-    local _, kind = GetTradeSkillInfo(i)
-    if SKILL_UP[kind] then
-      for r = 1, (GetTradeSkillNumReagents(i) or 0) do
-        local id = LinkID(GetTradeSkillReagentItemLink(i, r))
-        if id then ids[id] = true end
-      end
-    end
-  end
-  RecordNeeds(prof, rank, ids)
-end
-
--- The Craft window (Enchanting on older clients).
-local function ScanCraft()
-  if not (GetNumCrafts and GetCraftInfo and GetCraftReagentItemLink) then return end
-  local prof, rank = (GetCraftDisplaySkillLine and GetCraftDisplaySkillLine())
-  if not prof and GetCraftName then prof = GetCraftName() end
-  local ids = {}
-  for i = 1, (GetNumCrafts() or 0) do
-    local _, _, kind = GetCraftInfo(i)
-    if SKILL_UP[kind] then
-      for r = 1, (GetCraftNumReagents(i) or 0) do
-        local id = LinkID(GetCraftReagentItemLink(i, r))
-        if id then ids[id] = true end
-      end
-    end
-  end
-  RecordNeeds(prof, rank, ids)
-end
-
--- /played, saved with the character: shared levelling materials go to the more active character
--- (Route.Activity). Asked once a session, a few seconds after login, with the chat frames' "Total time
--- played" lines held back; typing /played yourself also updates it.
-local heldChat -- chat frames that stopped listening for TIME_PLAYED_MSG while we asked
-local function ReleaseChat()
-  for _, cf in ipairs(heldChat or {}) do cf:RegisterEvent("TIME_PLAYED_MSG") end
-  heldChat = nil
-end
-local function AskPlayed()
-  if not RequestTimePlayed or heldChat then return end
-  heldChat = {}
-  for i = 1, (NUM_CHAT_WINDOWS or 10) do
-    local cf = _G["ChatFrame" .. i]
-    if cf and cf.IsEventRegistered and cf:IsEventRegistered("TIME_PLAYED_MSG") then
-      cf:UnregisterEvent("TIME_PLAYED_MSG")
-      heldChat[#heldChat + 1] = cf
-    end
-  end
-  RequestTimePlayed()
-  C_Timer.After(10, ReleaseChat) -- no answer: give the chat frames back anyway
-end
-local function SavePlayed(total)
-  local rec = realm and db.chars[realm] and db.chars[realm][me]
-  if rec and type(total) == "number" then rec.played = total end
-  if heldChat then C_Timer.After(0, ReleaseChat) end
-end
-local function PlayedText(rec)
-  if not (rec and rec.played) then return "/played unknown" end
-  return ("%.1f days played, %.1f idle"):format(rec.played / Route.DAY, Route.Idle(rec.level, rec.played) / Route.DAY)
-end
-
-local scanQueued = {}
-local function QueueScan(fn)
-  if scanQueued[fn] then return end
-  scanQueued[fn] = true
-  C_Timer.After(0.3, function()
-    scanQueued[fn] = nil
-    local ok, err = pcall(fn)
-    if not ok then Debug("recipe scan failed: %s", tostring(err)) end
-  end)
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -463,19 +363,8 @@ local function Routes()
 end
 local function Model() return Route.Model(db and realm and db.model[DestKey()]) end
 local MODEL_TEXT = { hub = "Through the bank", direct = "Direct" }
-local function Levelling() return not (db and realm and db.levelling[DestKey()] == false) end
-
--- Which of your characters here (this one included) is levelling a profession that uses each item.
-local function NeedsHere()
-  if not Levelling() then return nil end
-  local chars = {}
-  for name, rec in pairs(db.chars[realm] or {}) do
-    if rec.faction == faction and rec.needs and (rec.full or not SURNAMES) then
-      chars[#chars + 1] = { name = name, level = rec.level, played = rec.played, profs = rec.profs, needs = rec.needs }
-    end
-  end
-  return Route.Needs(chars)
-end
+-- Levelling materials (orange and yellow recipes) are Standing Orders: Professional's to plan, as crafting requests
+-- that Send PO mails; Mail's own levelling routes were removed (the user's call, 2026-12-16).
 
 function MA:GetDestination()
   local d = db and db.dest[DestKey()]
@@ -617,7 +506,7 @@ local function Collect(skip, mode)
     return list
   end
   if ns.DemoItems then return ns.DemoItems(curMode) end -- the demo's made-up bags (Demo.lua)
-  local list, bank, rules, model, needs = {}, MA:GetDestination(), Routes(), Model(), NeedsHere()
+  local list, bank, rules, model, needs = {}, MA:GetDestination(), Routes(), Model(), nil
   -- The minimum stack (Select.FullEnough) counts all of an item in your bags, so add them up first.
   local pct, totals = Select.MinStack(db and db.minStack), {}
   for bag = 0, NUM_BAGS do
@@ -960,15 +849,6 @@ end
 -- Routes: send items to their point of use (Core/Route).
 
 function MA:GetModel() return Model() end
-function MA:GetLevelling() return Levelling() end
-
-function MA:SetLevelling(on)
-  db.levelling[DestKey()] = on and true or false
-  Print(on and "Levelling characters now get the materials for their orange and yellow recipes."
-    or "Levelling characters no longer get their recipes' materials (routes still apply).")
-  RefreshUI()
-end
-
 function MA:SetModel(model)
   if model ~= "hub" and model ~= "direct" then return end
   db.model[DestKey()] = model
@@ -1017,18 +897,6 @@ local function ListRoutes()
     print("  " .. ItemLinkText(id) .. " -> " .. DestText(name))
   end
   if not any then print("  none: everything goes to the bank") end
-  for name, rec in pairs(db.chars[realm] or {}) do
-    if rec.faction == faction then
-      for prof, ids in pairs(rec.needs or {}) do
-        local n = 0
-        for _ in pairs(ids) do n = n + 1 end
-        local rank = rec.profs and rec.profs[prof]
-        local role = Route.IsMaster(rank) and "master" or ("levelling, " .. Route.Rank(rank))
-        print(("  %s %s (%s): %d materials for skill-ups, %s%s"):format(DestText(name), prof, role, Route.IsMaster(rank) and 0 or n,
-          PlayedText(rec), Levelling() and "" or " (off)"))
-      end
-    end
-  end
   local sugg = MA:SuggestRoutes()
   for _, c in ipairs(Route.CATEGORIES) do
     if sugg[c.key] then print("  |cff888888suggested: /som route " .. c.key .. " " .. sugg[c.key] .. "|r") end
@@ -1494,24 +1362,6 @@ local function CreateRoutes()
     prev = rb
   end
 
-  -- Levelling characters: the materials of their orange and yellow recipes.
-  local lvl = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-  lvl:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", -6, -10)
-  lvl.Text:SetText("Levelling characters get the materials for their orange and yellow recipes, marked Mail or not")
-  lvl.Text:SetWidth(330)
-  lvl.Text:SetJustifyH("LEFT")
-  lvl:SetScript("OnClick", function(self) MA:SetLevelling(self:GetChecked()) end)
-  lvl:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine("Levelling characters")
-    GameTooltip:AddLine("A character below 300 in a profession gets the materials of the recipes that still give it skill, read when it opens that profession's window. Grey recipes' materials stay with the bank, or with the category's character. A levelling need wins over a category route; an item route wins over both.", 1, 1, 1, true)
-    GameTooltip:AddLine("Routed materials go with Mail marked or Mail all whether or not they're marked Mail (never soulbound, Junk or protected items). Crafting lists in Standing Orders: Professional are Send PO's, beside the mailbox.", 0.6, 0.6, 0.6, true)
-    GameTooltip:Show()
-  end)
-  lvl:SetScript("OnLeave", GameTooltip_Hide)
-  f.levelling = lvl
-  prev = lvl
-
   -- A row per category: its label and a button naming its character (suggestions pick masters, at 300).
   local catLabel = Label(f, "Categories (the character that holds everything of its kind, marked Mail or not)", "GameFontNormal")
   catLabel:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 4, -12)
@@ -1628,7 +1478,6 @@ function RefreshRoutes()
   f.where:SetText(("Routes on %s (%s). Items with no route go to the bank, %s."):format(Place(), faction or "?",
     DestText(MA:GetDestination())))
   for m, rb in pairs(f.models) do rb:SetChecked(model == m) end
-  f.levelling:SetChecked(Levelling())
   for key, btn in pairs(f.cats) do btn:SetText(OwnerText(rules.cats[key])) end
   local ids = {}
   for id in pairs(rules.items) do ids[#ids + 1] = id end
@@ -2255,13 +2104,9 @@ f:RegisterEvent("MAIL_FAILED")
 pcall(f.RegisterEvent, f, "MAIL_SEND_SUCCESS")
 pcall(f.RegisterEvent, f, "MAIL_SUCCESS")
 f:RegisterEvent("BAG_UPDATE_DELAYED")
-f:RegisterEvent("TIME_PLAYED_MSG")
 -- Forever's modern client closes the mailbox (walking away, Escape) with this event, not always MAIL_CLOSED;
 -- Posty, ForeverMail and Kerzo Postal Suite listen for it too.
 pcall(f.RegisterEvent, f, "PLAYER_INTERACTION_MANAGER_FRAME_HIDE")
-for _, event in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE" }) do
-  pcall(f.RegisterEvent, f, event) -- whichever this client has (the profession windows)
-end
 
 f:SetScript("OnEvent", function(_, event, arg1)
   if event == "ADDON_LOADED" and arg1 == ADDON then
@@ -2276,7 +2121,9 @@ f:SetScript("OnEvent", function(_, event, arg1)
     db.dest = db.dest or {}    -- ["realm|faction"] = { name = "Bank" }
     db.routes = db.routes or {} -- ["realm|faction"] = { items = { [id] = name }, cats = { [category] = name } }
     db.model = db.model or {}   -- ["realm|faction"] = "hub" (the default) or "direct"
-    db.levelling = db.levelling or {} -- ["realm|faction"] = false turns off routing levelling materials
+    -- Levelling routes moved to Standing Orders: Professional: drop their saved materials, /played and on/off switch.
+    db.levelling = nil
+    for _, byName in pairs(db.chars) do for _, rec in pairs(byName) do rec.needs, rec.played = nil, nil end end
     -- The autopilot was on/off with one mode for everything (db.mode); now it picks its own mode, and each
     -- mode has its own mailbox button (both on).
     if db.autopilot == true then db.autopilot = Select.Mode(db.mode)
@@ -2302,7 +2149,6 @@ f:SetScript("OnEvent", function(_, event, arg1)
     end
     RememberMe(first)
     RememberProfessions()
-    C_Timer.After(5, AskPlayed)
     Debug("this character: %q (surnames %s)", me, SURNAMES and "on" or "off")
     CreateMailButtons()
     CreatePanel()
@@ -2345,12 +2191,6 @@ f:SetScript("OnEvent", function(_, event, arg1)
     OnSent()
   elseif event == "MAIL_FAILED" then
     OnFailed()
-  elseif event == "TIME_PLAYED_MSG" then
-    SavePlayed(arg1)
-  elseif event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_UPDATE" then
-    QueueScan(ScanTradeSkill)
-  elseif event == "CRAFT_SHOW" or event == "CRAFT_UPDATE" then
-    QueueScan(ScanCraft)
   elseif event == "BAG_UPDATE_DELAYED" and mailOpen and not run.active and not (ns.PO and ns.PO.Sending())
       and ((Autopilot() ~= "off" and CountMailItems(Autopilot()) > arrivedBase) or (ns.PO and ns.PO.Arrived())) then
     -- Mail taken from the inbox brought new items to send (or that a crafter needs): go again once things are quiet for 2 s.

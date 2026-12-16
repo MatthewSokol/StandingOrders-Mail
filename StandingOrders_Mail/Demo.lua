@@ -27,7 +27,7 @@ local function Copy(t)
   return out
 end
 
--- The demo's saved data: your settings (copied), made-up alts, a bank, routes and a levelling tailor.
+-- The demo's saved data: your settings (copied), made-up alts, a bank and routes.
 local function Build()
   local me, realm, faction = ns.M.Me()
   local key = realm .. "|" .. (faction or "?")
@@ -44,13 +44,13 @@ local function Build()
   db.chars = { [realm] = {
     [ME] = mine,
     [BANK] = Alt("PRIEST", 12),
-    [TAILOR] = Alt("MAGE", 34, { profs = { Tailoring = 180 }, needs = { Tailoring = { [SILK] = true, [WOOL] = true } }, played = 3 * 86400 }),
+    [TAILOR] = Alt("MAGE", 34, { profs = { Tailoring = 180 }, played = 3 * 86400 }),
     [ROGUE] = Alt("ROGUE", 42),
     [SMITH] = Alt("WARRIOR", 60, { profs = { Blacksmithing = 300, Mining = 300 } }),
   } }
   db.dest = { [key] = { name = BANK } }
   db.routes = { [key] = { cats = { lockbox = ROGUE, metal = SMITH }, items = { [POTION] = ROGUE, [RUNECLOTH] = SMITH } } }
-  db.model, db.levelling = { [key] = "hub" }, {}
+  db.model = { [key] = "hub" }
   db.buttons = { marked = true, all = true }
   return db
 end
@@ -181,7 +181,7 @@ local STEPS = {
   { key = "routes", title = "Routes to the point of use", frame = "StandingOrdersMailRoutesFrame",
     run = function() Settings("StandingOrdersMailRoutesFrame"); MA:ShowRoutes() end, lines = {
     "Routes send items where they're used: lockboxes and Superior Healing Potions to Demo Rogue, metal and Runecloth to Sample Smith.",
-    "Sample Tailor is levelling Tailoring, so the cloth its orange and yellow recipes still need goes to it.",
+    "Levelling a profession? With Standing Orders: Professional, put the recipes on its crafting list and Send PO mails the materials.",
     "Through the bank (the default): every alt mails the bank, which forwards. Direct: straight to their character." } },
   { key = "autopilot", title = "Optional autopilot", frame = "StandingOrdersMailSettingsFrame",
     run = function() Settings() end, lines = {
