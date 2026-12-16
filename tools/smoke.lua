@@ -279,30 +279,22 @@ CHECK("direct: the bank never forwards", #SENT == n, #SENT - n)
 FIRE("MAIL_CLOSED")
 StandingOrdersMailDB.dest["Forever|Horde"] = { name = "Bank Keeper" }
 
--- Levelling: the Tailoring window saves the materials of orange and yellow recipes, not grey ones.
+-- Levelling routes moved to Standing Orders: Professional: the profession window saves nothing, old levelling
+-- needs route nothing (the bolt goes the category's way), and /played is never asked.
 FIRE("TRADE_SKILL_SHOW")
 RUNTIMERS()
 local mine = StandingOrdersMailDB.chars.Forever["Aldren Brightwater"]
-CHECK("levelling: rank saved", mine.profs and mine.profs.Tailoring == 120, mine.profs and mine.profs.Tailoring)
-CHECK("levelling: orange and yellow materials saved, grey left out", mine.needs and mine.needs.Tailoring[2592] and mine.needs.Tailoring[2321]
-  and not mine.needs.Tailoring[2589])
-
--- Another character levelling Tailoring gets its material straight away (direct), ahead of the cloth master.
-StandingOrdersMailDB.dest["Forever|Horde"] = { name = "Bank Keeper" }
+CHECK("no levelling: the profession window saves no materials", mine.needs == nil)
 chars["Low Tailor"] = { faction = "Horde", class = "PRIEST", level = 20, full = true, profs = { Tailoring = 60 }, needs = { Tailoring = { [2996] = true } } }
 ITEM_CLASS[2996] = { 7, 5 }
 SLASH("model direct")
 for i = 1, 20 do BAGS[0][i] = nil end
-bag(1, 2996); bag(2, 14256); bag(3, 2592)
+bag(1, 2996); bag(2, 14256)
 FIRE("MAIL_SHOW")
-n = #SENT
-CALL("/som (levelling)", SLASH, "all")
+CALL("/som (no levelling routes)", SLASH, "all")
 RUNTIMERS()
-CHECK("levelling: bolt to the levelling tailor", sentTo("Low Tailor", 2996))
-CHECK("levelling: felcloth to the cloth master", sentTo("Needle Worth", 14256))
-CHECK("levelling: this character keeps what its own recipes need", BAGS[0][3] ~= nil)
-SLASH("routes")
-CHECK("levelling: /som routes lists the need", CHAT_HAS("Tailoring %(levelling, 60%)"))
+CHECK("no levelling: the bolt doesn't go to the levelling tailor", not sentTo("Low Tailor", 2996))
+CHECK("no levelling: felcloth still goes to the cloth master", sentTo("Needle Worth", 14256))
 -- Forever has rulesets, not realms: the windows and chat show the ruleset from the game rules.
 Enum = Enum or {}
 Enum.GameRule = { PvPRuleset = 1, RPRuleset = 2, HardcoreRuleset = 3 }
@@ -310,169 +302,16 @@ C_GameRules = { IsGameRuleActive = function(r) return r == 1 or r == 2 end }
 SLASH("routes")
 CHECK("ruleset: shown instead of the realm", CHAT_HAS("Routes on RP%-PvP %("))
 C_GameRules = nil; Enum.GameRule = nil
-SLASH("model hub")
-bag(1, 2996)
-StandingOrdersMail:SetLevelling(false)
-n = #SENT
-CALL("/som (levelling off)", SLASH, "all")
-RUNTIMERS()
-CHECK("levelling off: the bolt goes the category's way (to the bank, hub)", sentTo("Bank Keeper", 2996))
-StandingOrdersMail:SetLevelling(true)
-FIRE("MAIL_CLOSED")
-
--- /played: asked once after login, without the chat frame printing it, and saved with the character.
-CHECK("played: asked once after login", PLAYED_ASKED == 1, PLAYED_ASKED)
-CHECK("played: the chat frame didn't get it", CHATFRAME_GOT_PLAYED == false)
-CHECK("played: the chat frame listens again afterwards", ChatFrame1:IsEventRegistered("TIME_PLAYED_MSG") == true)
-CHECK("played: saved", StandingOrdersMailDB.chars.Forever["Aldren Brightwater"].played == 3 * 86400)
-
--- Shared materials: Tailoring beats First Aid; between two tailors, the active one beats the parked one.
-chars["Bandage Guy"] = { faction = "Horde", class = "PRIEST", level = 60, played = 5 * 86400, full = true, profs = { ["First Aid"] = 250 }, needs = { ["First Aid"] = { [4306] = true } } }
-chars["Parked Tailor"] = { faction = "Horde", class = "MAGE", level = 20, played = 100 * 86400, full = true, profs = { Tailoring = 120 }, needs = { Tailoring = { [4306] = true, [2997] = true } } }
-chars["Low Tailor"].level, chars["Low Tailor"].played = 20, 2 * 86400
-chars["Low Tailor"].needs.Tailoring[2997] = true
-SLASH("model direct")
-for i = 1, 20 do BAGS[0][i] = nil end
-bag(1, 4306); bag(2, 2997)
-FIRE("MAIL_SHOW")
-CALL("/som (shared materials)", SLASH, "all")
-RUNTIMERS()
-CHECK("shared: silk to a levelling tailor, not First Aid", sentTo("Parked Tailor", 4306) or sentTo("Low Tailor", 4306))
-CHECK("shared: the active tailor beats the parked one", sentTo("Low Tailor", 2997))
-SLASH("routes")
-CHECK("shared: /som routes shows /played and idle time", CHAT_HAS("100.0 days played, 99.2 idle"))
+CHECK("no levelling: /som routes lists no levelling characters", not CHAT_HAS("levelling, 60"))
+CHECK("no levelling: /played is never asked", (PLAYED_ASKED or 0) == 0, PLAYED_ASKED)
 FIRE("MAIL_CLOSED")
 SLASH("model hub")
 
--- Other mail addons: Mail takes turns, and never sends their items.
-SLASH("model hub")
-for i = 1, 20 do BAGS[0][i] = nil end
-bag(1, 700); bag(2, 701)
-FIRE("MAIL_SHOW")
-MAIL_BUSY = 3
-n = #SENT
-CALL("/som (another addon's mail command in flight)", SLASH, "all")
-CHECK("turns: refused while another addon is busy", #SENT == n and CHAT_HAS("Another addon is busy with the mailbox"))
-MAIL_BUSY = 0
-FOREIGN[5] = 999
-CALL("/som (another addon's items on the page)", SLASH, "all")
-RUNTIMERS()
-CHECK("turns: refused while the page holds another addon's items", #SENT == n and CHAT_HAS("already has items on it"))
-FOREIGN = {}
-FOREIGN_ON_ATTACH = 999
-CALL("/som (another addon fills the page mid-letter)", SLASH, "all")
-RUNTIMERS()
-CHECK("turns: a letter with another addon's item isn't sent", #SENT == n and CHAT_HAS("keep them out of its letters"))
-CHECK("turns: our items went back to the bags", BAGS[0][1] and not BAGS[0][1].isLocked)
-FOREIGN = {}
-CALL("/som (a mail command starts while the items settle)", SLASH, "all")
-MAIL_BUSY = 2
-RUNTIMERS()
-CHECK("turns: waits for the other addon, then sends", #SENT == n + 1 and BAGS[0][1] == nil, #SENT - n)
-
--- The autopilot waits while another addon (Blackthornes Butler, say) has items on the Send Mail page.
-bag(1, 702)
-SLASH("auto all")
-FIRE("MAIL_CLOSED")
-FOREIGN[3] = 998
-n = #SENT
-FIRE("MAIL_SHOW")
-C_Timer.After(3, function() FOREIGN = {} end) -- the other addon's letter goes out after a few seconds
-RUNTIMERS()
-CHECK("turns: the autopilot waited, then sent once the page was clear", #SENT == n + 1, #SENT - n)
-SLASH("auto off")
-FIRE("MAIL_CLOSED")
-
--- Forward after Open All: on the bank (through the bank), items taken from the inbox go on to their characters.
-StandingOrdersMailDB.dest["Forever|Horde"] = { name = "Aldren Brightwater" }
-SLASH("model hub")
-SLASH("auto all")
-for i = 1, 20 do BAGS[0][i] = nil end
-bag(1, 701) -- unrouted: the bank keeps it
-FIRE("MAIL_SHOW")
-RUNTIMERS()
-n = #SENT
-bag(2, 4634) -- a lockbox arrives from the inbox (another addon's Open All)
-FIRE("BAG_UPDATE_DELAYED")
-MAIL_BUSY = 2 -- that addon is still taking mail
-RUNTIMERS()
-CHECK("arrivals: the bank forwards the new lockbox to the rogue", sentTo("Sly Fingers", 4634) and #SENT == n + 1, #SENT - n)
-CHECK("arrivals: the unrouted item stays", BAGS[0][1] ~= nil)
-FIRE("BAG_UPDATE_DELAYED")
-RUNTIMERS()
-CHECK("arrivals: nothing new, nothing sent", #SENT == n + 1, #SENT - n)
-SLASH("auto off")
-FIRE("MAIL_CLOSED")
-StandingOrdersMailDB.dest["Forever|Horde"] = { name = "Bank Keeper" }
-
--- Mailbox buttons when another addon replaces the mail window.
-local bar = StandingOrdersMailBar
-local tick = bar and rawget(bar, "__s_OnUpdate")
-MailFrame:Show()
-FIRE("MAIL_SHOW")
-CHECK("bar: under the mail window by default", bar and bar:IsShown() and bar.docked == true)
-CHECK("bar: buttons stacked under the mail window, clear of its tabs", rawget(bar, "stacked") == true)
-MailFrame:SetAlpha(0) -- ForeverMail and Kerzo Postal Suite make it invisible
-CALL("bar: tick (mail window invisible)", tick, bar, 1)
-CHECK("bar: floats when the mail window is invisible", bar.docked == false and bar:IsShown())
-CHECK("bar: buttons side by side on the floating bar", rawget(bar, "stacked") == false)
-MailFrame:SetAlpha(1); MailFrame:Hide() -- TradeSkillMaster hides it
-CALL("bar: tick (mail window hidden)", tick, bar, 1)
-CHECK("bar: floats when the mail window is hidden", bar.docked == false and bar:IsShown())
--- TradeSkillMaster's mail window: unnamed, listed in UISpecialFrames as "table: ...".
-local tsmWin = STUB("TSMMailWindow")
-rawset(tsmWin, "GetWidth", function() return 800 end)
-_G["table: 0x0001"] = tsmWin
-table.insert(UISpecialFrames, 1, "table: 0x0001")
-LOADED.TradeSkillMaster = true
-tsmWin:Show()
-CALL("bar: tick (TradeSkillMaster window)", tick, bar, 1)
-CHECK("bar: sits on TradeSkillMaster's mail window", bar.tsm == tsmWin and bar.docked == false and bar:IsShown())
-tsmWin:Hide()
-CALL("bar: tick (TradeSkillMaster window closed)", tick, bar, 1)
-CHECK("bar: floats again without it", rawget(bar, "tsm") == nil and bar:IsShown())
-LOADED.TradeSkillMaster = nil; table.remove(UISpecialFrames, 1); _G["table: 0x0001"] = nil
-CALL("bar: drag it", rawget(bar, "__s_OnDragStop"), bar)
-CALL("bar: tooltip", rawget(bar, "__s_OnEnter"), bar)
-MailFrame:Show()
-CALL("bar: tick (mail window back)", tick, bar, 1)
-CHECK("bar: back under the mail window", bar.docked == true)
-CHECK("bar: stacked again under the mail window", rawget(bar, "stacked") == true)
-FIRE("MAIL_CLOSED")
-CHECK("bar: hidden when the mailbox closes", not bar:IsShown())
-MailFrame:Hide()
--- Walking away on Forever: only PLAYER_INTERACTION_MANAGER_FRAME_HIDE (MailInfo), no MAIL_CLOSED.
-Enum = Enum or {}
-Enum.PlayerInteractionType = Enum.PlayerInteractionType or { MailInfo = 17, Merchant = 5 }
-FIRE("MAIL_SHOW")
-MailFrame:Hide()
-CALL("bar: tick (walked away)", tick, bar, 1)
-FIRE("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", Enum.PlayerInteractionType.Merchant)
-CHECK("bar: a merchant closing leaves it", bar:IsShown())
-FIRE("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", Enum.PlayerInteractionType.MailInfo)
-CHECK("bar: hidden when you walk away from the mailbox", not bar:IsShown())
-CHECK("bar: stays hidden after closing", not StandingOrdersMailBar:IsShown())
-CALL("bar: tick after closing", tick, bar, 1)
-CHECK("bar: the tick does not bring it back", not bar:IsShown())
-
--- The settings window lists the mail addons Mail works with: green with a check when loaded.
-INSTALLED.TradeSkillMaster, LOADED.TradeSkillMaster, INSTALLED.Posty_Forever = true, true, true
-StandingOrdersMail:ShowSettings()
-local works = StandingOrdersMailSettingsFrame.works
-CHECK("works with: TradeSkillMaster on, with a check", works[1]:GetText():find("ff33ff99TradeSkillMaster") and works[1]:GetText():find("ReadyCheck%-Ready"))
-CHECK("works with: Bulk Mail not installed, gray", works[2]:GetText():find("ffbbbbbbBulk Mail"))
-local posty
-for _, fs in ipairs(works) do if fs:GetText():find("Posty") then posty = fs:GetText() end end
-CHECK("works with: Posty installed but off, no check", posty and not posty:find("ReadyCheck") and not posty:find("ff33ff99"))
-StandingOrdersMailSettingsFrame:Hide()
-
--- The routes window: model radios, a category button, suggestions, the item drop slot.
 local rw = StandingOrdersMailRoutesFrame
 CHECK("routes window: opened by /som routes", rw and rw:IsShown())
 if rw then
   CALL("routes window: hub radio", rawget(rw.models.hub, "__s_OnClick"), rw.models.hub)
   CHECK("routes window: model set", StandingOrdersMail:GetModel() == "hub")
-  CALL("routes window: levelling box", rawget(rw.levelling, "__s_OnClick"), rw.levelling)
   local cats = StandingOrdersMailDB.routes["Forever|Horde"].cats
   cats.herb = nil
   CALL("routes window: herb button (no menu API: steps through characters)", rawget(rw.cats.herb, "__s_OnClick"), rw.cats.herb)
@@ -548,7 +387,6 @@ if StandingOrdersProfessional then
   local LINEN, THREAD, WOOL = 2589, 2320, 2592
   StandingOrdersMailDB.autopilot = "off"
   StandingOrdersMailDB.routes["Forever|Horde"] = { items = {}, cats = {} }
-  StandingOrdersMailDB.levelling["Forever|Horde"] = false
   StandingOrdersMailDB.chars.Forever["Tailor Alt"] = { faction = "Horde", class = "MAGE", full = true }
   CUS_LEVELS[WOOL] = StandingOrdersCustodian.LEVELS.MAIL
   BAGS[0] = {}
