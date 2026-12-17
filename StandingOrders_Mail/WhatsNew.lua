@@ -9,7 +9,7 @@ ns.WhatsNew = {
   { v = "0.4.0",
     "Autopilot is a dropdown now: Off, Mail marked or Mail all.",
     "Send PO reads your reagent bag too, and /som po list says why an item isn't going.",
-    "Levelling a profession? Standing Orders: Professional's crafting list now decides what Send PO mails you." },
+    "Levelling now goes through Standing Orders: Professional's crafting list and Send PO." },
   { v = "0.3.0",
     "New: /som demo, a two-minute tour of every feature with made-up alts and bags.",
     "This popup: what's new after each update, with a button for the tour." },
