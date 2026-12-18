@@ -6,7 +6,7 @@
 local ADDON, ns = ...
 
 ns.WhatsNew = {
-  { v = "0.4.0",
+  { v = "1.0.0",
     "Autopilot is a dropdown now: Off, Mail marked or Mail all.",
     "Send PO reads your reagent bag too, and /som po list says why an item isn't going.",
     "Levelling now goes through Standing Orders: Professional's crafting list and Send PO." },
