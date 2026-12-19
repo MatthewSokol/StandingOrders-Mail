@@ -304,13 +304,13 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 
 Needs Standing Orders: Professional's mail hand-off build (its PR #17) and a crafting list on one of your characters (an alt that needs materials this character holds).
 
-- [ ] 2.2.24.1 [release] Log in and open a mailbox: Professional's own "Mail n to ..." and "Fill letter" buttons are gone; right of the mail window a **Send PO** panel shows **Send PO (n)** and **Send to...**; hover Send PO: it lists each crafter and what they'd get, and says Custodian's marks go first
-- [ ] 2.2.24.2 [beta] Click **Send PO**: your crafter gets one letter per 12 stacks with exactly the missing counts (a stack split when it holds more); the subject starts `PO:` and ends `[SOP:...]`, the body lists the materials; chat says what went to whom; Professional counts it as on the way (`acc-po-send`)
-- [ ] 2.2.24.3 [release] Items marked Mail in Custodian stay in your bags with Send PO (marks first) and go to the bank with Mail marked; `/som po order 2` then Send PO sends them to your crafter instead, and Mail marked leaves them
-- [ ] 2.2.24.4 [release] On a crafter whose own list needs Linen: Mail marked, Mail all and Send PO leave that much Linen in its bags
+- [ ] 2.2.24.1 [backlog] Log in and open a mailbox: Professional's own "Mail n to ..." and "Fill letter" buttons are gone; right of the mail window a **Send PO** panel shows **Send PO (n)** and **Send to...**; hover Send PO: it lists each crafter and what they'd get, and says Custodian's marks go first
+- [ ] 2.2.24.2 [backlog] Click **Send PO**: your crafter gets one letter per 12 stacks with exactly the missing counts (a stack split when it holds more); the subject starts `PO:` and ends `[SOP:...]`, the body lists the materials; chat says what went to whom; Professional counts it as on the way (`acc-po-send`)
+- [ ] 2.2.24.3 [backlog] Items marked Mail in Custodian stay in your bags with Send PO (marks first) and go to the bank with Mail marked; `/som po order 2` then Send PO sends them to your crafter instead, and Mail marked leaves them
+- [ ] 2.2.24.4 [backlog] On a crafter whose own list needs Linen: Mail marked, Mail all and Send PO leave that much Linen in its bags
 - [ ] 2.2.24.5 [backlog] With a guild member's or friend's shared list (Professional's "use shared lists" on): **Send to...** → their crafter fills a letter you check and send, and Professional counts it when you click Send (`acc-po-fill`); **Send PO** to everyone sends theirs without stopping
-- [ ] 2.2.24.6 [release] `/som integrations` (or **Standing Orders...** in the settings): Custodian and Professional ticked; untick Custodian: Mail marked is gone and `/som marked` says the marks are off; untick Professional: the Send PO panel is gone (Professional's buttons come back after `/reload`); tick both again
-- [ ] 2.2.24.7 [release] Tick **Autopilot: Send PO to my own characters**, reopen the mailbox: your crafter's letter goes by itself, before or after Mail marked's autopilot as the marks' place says, and never one to another player (`acc-po-auto`)
+- [ ] 2.2.24.6 [backlog] `/som integrations` (or **Standing Orders...** in the settings): Custodian and Professional ticked; untick Custodian: Mail marked is gone and `/som marked` says the marks are off; untick Professional: the Send PO panel is gone (Professional's buttons come back after `/reload`); tick both again
+- [ ] 2.2.24.7 [backlog] Tick **Autopilot: Send PO to my own characters**, reopen the mailbox: your crafter's letter goes by itself, before or after Mail marked's autopilot as the marks' place says, and never one to another player (`acc-po-auto`)
 - [ ] 2.2.24.8 [backlog] **Show advanced options**: the marks' dropdown offers each tier; review, crafter rows and the six tiers show; untick **Others in your guild**: Send PO to everyone skips them, **Send to...** them still sends
 - [ ] 2.2.24.9 [backlog] Key binding **Send PO** (Options → Key Bindings → AddOns → Standing Orders: Mail) sends like the button; `/som po list` shows what would go; `/som help` lists the `/som po` commands
 - [ ] 2.2.24.10 [backlog] `/som routes`: the categories heading says its materials go "marked Mail or not"
@@ -321,21 +321,21 @@ Needs Standing Orders: Professional's mail hand-off build (its PR #17) and a cra
 
 - [ ] 2.2.48.1 [beta] Away from a mailbox, `/som demo` and click **Next** through **Finish**: each step opens its window (the floating mailbox bar, settings, characters, routes, the Standing Orders window) with the tour panel beside it and **DEMO** above it, and repeats its lines in chat; click **Mail all** on the bar: chat says "Not in the demo" and nothing is mailed (`sm-demo-guard`)
 - [ ] 2.2.48.2 [beta] First login on this build: a **What's new** popup lists 0.3.0's lines; **Take the tour** starts the tour at step 1; after a `/reload` it doesn't show again; `/som whatsnew` shows it any time (`acc-whatsnew`)
-- [ ] 2.2.48.3 [release] During the tour, open a mailbox: chat says the demo ended, the buttons count your own bags and your own bank alt is back; `/som demo off` (or End tour) also brings your settings back unchanged
+- [ ] 2.2.48.3 [backlog] During the tour, open a mailbox: chat says the demo ended, the buttons count your own bags and your own bank alt is back; `/som demo off` (or End tour) also brings your settings back unchanged
 - [ ] 2.2.48.4 [backlog] `/som demo shots` (dev builds only) hides the DEMO marker and the panel, and again brings them back; `/som demo list` names the steps, `/som demo routes` jumps to one
 </details>
 
 <details open>
 <summary><b>2.2.55 Demo tooltips hold no real item; a warning step</b> (#55) · open · 0 / 2</summary>
 
-- [ ] 2.2.55.1 [beta] `/som demo routes`, hover the Superior Healing Potion row: its name in its quality color and an orange "Demo: a made-up route" line, with no counts, characters or other lines from other addons (`sm-demo-tips`)
-- [ ] 2.2.55.2 [beta] `/som demo warning`: the settings window sends to Sample Stranger and shows the orange warning; **Next**: the warning is gone and Demo Bank is back
+- [ ] 2.2.55.1 [backlog] `/som demo routes`, hover the Superior Healing Potion row: its name in its quality color and an orange "Demo: a made-up route" line, with no counts, characters or other lines from other addons (`sm-demo-tips`)
+- [ ] 2.2.55.2 [backlog] `/som demo warning`: the settings window sends to Sample Stranger and shows the orange warning; **Next**: the warning is gone and Demo Bank is back
 </details>
 
 <details open>
 <summary><b>2.2.38 The autopilot is a dropdown</b> (#38) · open · 0 / 3</summary>
 
-- [ ] 2.2.38.1 [release] `/som config` → Autopilot: a dropdown showing Off, Mail marked or Mail all; pick each in turn: the button shows it, `/som status` agrees, and hovering an option (or the button) says what it does
+- [ ] 2.2.38.1 [backlog] `/som config` → Autopilot: a dropdown showing Off, Mail marked or Mail all; pick each in turn: the button shows it, `/som status` agrees, and hovering an option (or the button) says what it does
 - [ ] 2.2.38.2 [backlog] Without Custodian (or with one that has no Mail level): Mail marked is greyed out in the dropdown and can't be picked; Off and Mail all still work
 - [ ] 2.2.38.3 [backlog] `/som integrations`: untick Custodian's marks; the autopilot dropdown greys out Mail marked, and its tooltip says the marks are turned off; tick them again and it's back
 </details>
@@ -343,8 +343,8 @@ Needs Standing Orders: Professional's mail hand-off build (its PR #17) and a cra
 <details open>
 <summary><b>2.2.57 Levelling routes move to Standing Orders: Professional</b> (#57) · open · 0 / 3</summary>
 
-- [ ] 2.2.57.1 [beta] Open a profession window (Tailoring, Alchemy...): no error; `/som routes` lists no levelling characters, and the routes window has no "Levelling characters" checkbox
-- [ ] 2.2.57.2 [release] At a mailbox with a category routed to a master (300): Mail all still sends that category's materials there, and nothing goes to a character just because it's levelling
+- [ ] 2.2.57.1 [backlog] Open a profession window (Tailoring, Alchemy...): no error; `/som routes` lists no levelling characters, and the routes window has no "Levelling characters" checkbox
+- [ ] 2.2.57.2 [backlog] At a mailbox with a category routed to a master (300): Mail all still sends that category's materials there, and nothing goes to a character just because it's levelling
 - [ ] 2.2.57.3 [backlog] After logging in, no "Total time played" request is made by Mail (typing `/played` still works as usual)
 </details>
 
