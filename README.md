@@ -132,10 +132,9 @@ What was mailed, warnings and replies to your commands always show in chat. How 
 <!-- feature-status:start -->
 ## Feature status
 
-### In Beta
+### Released
 
-In the Beta version. To get Betas in the CurseForge app, right-click the addon and set its release type to Beta.
-
+- **Demo warning step:** `/som demo warning` shows the orange warning for a name that isn't one of your characters.
 - **Demo tour:** `/som demo` walks you through every feature in the real windows with made-up alts, routes and bags, with a tour panel (Back, Next, End tour). It never mails anything, and opening a mailbox ends it.
 - **Welcome and What's new:** a small popup after you install or update, with what's new and a button for the tour; `/som whatsnew` shows it again.
 - **Send PO, for Standing Orders: Professional:** beside the mail window, **Send PO (n)** mails every crafter exactly what their crafting list still needs from your bags, in Professional's order, stacks split to the count, each letter saying what it's for. **Send to...** picks your characters, guild members, friends, one tier or one crafter; another player's crafter gets a filled letter you check and send. Mail takes over Professional's own mail buttons. Also `/som po`, `/som po list` and a key binding.
@@ -160,12 +159,6 @@ In the Beta version. To get Betas in the CurseForge app, right-click the addon a
 - **Works with other mail addons:** Mail waits its turn while another addon opens or sends mail, never sends another addon's items in its letters, moves its buttons onto TradeSkillMaster's mail window, or to a small bar you can drag when another addon replaces the mail window (ForeverMail, Kerzo Postal Suite), and with the autopilot on sends what an Open All brings in.
 - **Masters:** a character at 300 in a profession can take its category's materials through a category route; category suggestions only pick masters (300).
 - **Through the bank or direct:** routed items either go to the bank, which forwards them when it opens a mailbox, or straight to their character. Per realm and faction; `/som model hub|direct`.
-
-### In development
-
-Done, not released yet.
-
-- **Demo warning step:** `/som demo warning` shows the orange warning for a name that isn't one of your characters.
 
 <!-- feature-status:end -->
 
