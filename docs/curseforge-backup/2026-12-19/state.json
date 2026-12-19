@@ -1,0 +1,42 @@
+{
+  "project": 1806477,
+  "readAt": "2026-12-19T19:52:27.649Z",
+  "source": "author pages (read only): description editor, media gallery, relations, general settings",
+  "gallery": [
+    {
+      "title": "Mail buttons",
+      "caption": "Mail marked or Mail all: one click under the mailbox mails what you picked.",
+      "featured": true,
+      "file": "gallery/mailbox-png.png",
+      "url": "https://media.forgecdn.net/attachments/2301/362/mailbox-png.png"
+    },
+    {
+      "title": "Settings",
+      "caption": "Pick the bank alt from your own characters on this realm.",
+      "featured": false,
+      "file": "gallery/settings-png.png",
+      "url": "https://media.forgecdn.net/attachments/2301/364/settings-png.png"
+    },
+    {
+      "title": "Routes",
+      "caption": "Route lockboxes, cloth and more straight to the alt who uses them.",
+      "featured": false,
+      "file": "gallery/routes-png.png",
+      "url": "https://media.forgecdn.net/attachments/2301/363/routes-png.png"
+    },
+    {
+      "title": "Non-Alt Warning",
+      "caption": "A clear warning before you send to someone who isn't your alt.",
+      "featured": false,
+      "file": "gallery/warning-png.png",
+      "url": "https://media.forgecdn.net/attachments/2301/365/warning-png.png"
+    }
+  ],
+  "relations": [],
+  "general": {
+    "name": "Standing Orders: Mail (Send to Alts)",
+    "slug": "standing-orders-mail",
+    "summary": "Sends the items you pick to your bank alt from any mailbox in one click: marked items or everything unbound, 12 per letter.",
+    "mainCategory": "Mail"
+  }
+}
