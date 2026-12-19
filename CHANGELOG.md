@@ -6,6 +6,10 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 ## [Unreleased]
 
+### Known issues
+
+- Shipped without these being played in game on this build (they pass the offline tests and are next in testing): Send PO's exact counts per letter and its autopilot; Custodian's Mail marks with Send PO; a crafter keeping its own list's materials; the Standing Orders window's switches; the autopilot dropdown's three choices; opening a mailbox during the tour; the demo's route tooltips and warning step; no levelling and no error at a profession window; masters still getting their category's materials.
+
 ### Removed
 
 - **Levelling routes:** Mail no longer reads levelling materials from the profession window (on Forever it saved none, so they never went). Levelling a profession is Standing Orders: Professional's: put the recipes on its crafting list and Send PO mails the materials. Routes by category and by item, and masters, work as before. The routes window's "Levelling characters" checkbox and the hidden `/played` query are gone.
