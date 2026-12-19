@@ -6,6 +6,8 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-19
+
 ### Known issues
 
 - Shipped without these being played in game on this build (they pass the offline tests and are next in testing): Send PO's exact counts per letter and its autopilot; Custodian's Mail marks with Send PO; a crafter keeping its own list's materials; the Standing Orders window's switches; the autopilot dropdown's three choices; opening a mailbox during the tour; the demo's route tooltips and warning step; no levelling and no error at a profession window; masters still getting their category's materials.
