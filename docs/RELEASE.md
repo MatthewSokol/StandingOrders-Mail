@@ -46,7 +46,7 @@ Put the build under test at the top (`git describe --tags --always` and the comm
 `node ~/.claude/skills/wow-mod-dev/scripts/wow-env.js --client _forever_`; every `<env>` command needs the game
 fully closed.
 
-**Tiers** (wow-mod-dev, dev-routine "Betas"): every test row in 2.1 and 2.2 says which bar it belongs to. **[beta]**: the minimum for a CurseForge Beta (clean install, upgrade from the last release, one quick core test, one of the new feature, screenshots if they change). **[release]**: the minimum for promoting that Beta to Release (the new features' main rows, upgrade rows for a major that changes saved data), with no open problem and a few days in Beta without a new bug. **[backlog]**: everything else; it never blocks, and a failure becomes a fix and the next Beta. Feature ideas aren't test rows: they live in [BACKLOG.md](../BACKLOG.md), the feature backlog.
+**Tiers** (wow-mod-dev 1.29.0, dev-routine "Betas"). **Levels** [P0]-[P5]: P1 only for the litmus of a candidate actually waiting: every test row in 2.1 and 2.2 says which bar it belongs to. **[beta]**: the litmus for a CurseForge Beta (it loads with no Lua errors, the new feature works once, and its first screenshot exists). **[release]**: the minimum for promoting that Beta to Release (clean install, upgrade from the last release, the new features' main rows), with no open problem and a few days in Beta without a new bug. **[backlog]**: everything else; it never blocks, and a failure becomes a fix and the next Beta. Feature ideas aren't test rows: they live in [BACKLOG.md](../BACKLOG.md), the feature backlog.
 
 **Ids:** every row starts with an outline id (`2.4`), so you can say "2.4 is in trouble". With more than one client pass,
 each pass gets a letter in front (`A.2.4`). Ids only need to hold for the pass under way. Each section folds open and
@@ -78,14 +78,14 @@ and a section with an open problem or the row Claude is waiting on stays open.
 <details open>
 <summary><b>2.1 Smoke</b> (standing) · 0 / 8</summary>
 
-- [ ] 2.1.1 [beta] [P1] `<env> snapshot pre-<version>` `auto executed · game closed` `auto validated · snapshot saved`
-- [ ] 2.1.2 [beta] [P1] A new player's setup: `<env> profile clean --addon StandingOrders_Mail --addon !BugGrabber` (no saved data, and BugSack starts with no errors; restore brings the old ones back), then `<env> profile only StandingOrders_Mail !BugGrabber BugSack` (every other addon off) `auto executed · game closed` `auto validated · wow-env status`
-- [ ] 2.1.3 [beta] [P1] Start the game. At character select, open AddOns: only Standing Orders: Mail (with its medallion icon, not "Out of date"), !BugGrabber and BugSack are ticked
-- [ ] 2.1.4 [beta] [P1] Log in: no Lua errors, and the self-test passes (`smoke-selftest`) `auto validated · test journal`
-- [ ] 2.1.5 [beta] [P1] Open a mailbox: the Mail buttons and the gear sit under the mail window; the settings window names your ruleset and faction, like "Send to (PvP, Horde):" (PvE, PvP, RP-PvE, RP-PvP or Hardcore; Forever has no realms), Mail marked is greyed out and can't be turned on (no Custodian), and the warning that nothing is protected shows under "Everything that isn't soulbound" and in Mail all's tooltip; close the mailbox or walk away: the Mail buttons and the gear go away with it
-- [ ] 2.1.6 [beta] [P1] Exit the game fully and tell Claude the clean install is done (closing the game restores nothing, so restart as often as you like)
-- [ ] 2.1.7 [beta] [P1] `<env> restore` puts your saved settings and every addon's on/off state back `auto executed · after you say the clean install is done` `auto validated · restore verified`
-- [ ] 2.1.8 [beta] [P1] Upgrade: start the game and log in with your own data and addons: your destination, mode and routes are back, and no Standing Orders: Mail errors `auto validated · test journal and BugGrabber`
+- [ ] 2.1.1 [release] [P2] `<env> snapshot pre-<version>` `auto executed · game closed` `auto validated · snapshot saved`
+- [ ] 2.1.2 [release] [P2] A new player's setup: `<env> profile clean --addon StandingOrders_Mail --addon !BugGrabber` (no saved data, and BugSack starts with no errors; restore brings the old ones back), then `<env> profile only StandingOrders_Mail !BugGrabber BugSack` (every other addon off) `auto executed · game closed` `auto validated · wow-env status`
+- [ ] 2.1.3 [release] [P2] Start the game. At character select, open AddOns: only Standing Orders: Mail (with its medallion icon, not "Out of date"), !BugGrabber and BugSack are ticked
+- [ ] 2.1.4 [beta] [P2] Log in: no Lua errors, and the self-test passes (`smoke-selftest`) `auto validated · test journal`
+- [ ] 2.1.5 [release] [P2] Open a mailbox: the Mail buttons and the gear sit under the mail window; the settings window names your ruleset and faction, like "Send to (PvP, Horde):" (PvE, PvP, RP-PvE, RP-PvP or Hardcore; Forever has no realms), Mail marked is greyed out and can't be turned on (no Custodian), and the warning that nothing is protected shows under "Everything that isn't soulbound" and in Mail all's tooltip; close the mailbox or walk away: the Mail buttons and the gear go away with it
+- [ ] 2.1.6 [release] [P2] Exit the game fully and tell Claude the clean install is done (closing the game restores nothing, so restart as often as you like)
+- [ ] 2.1.7 [release] [P2] `<env> restore` puts your saved settings and every addon's on/off state back `auto executed · after you say the clean install is done` `auto validated · restore verified`
+- [ ] 2.1.8 [release] [P2] Upgrade: start the game and log in with your own data and addons: your destination, mode and routes are back, and no Standing Orders: Mail errors `auto validated · test journal and BugGrabber`
 - [ ] 2.1.9 [release] [P2] Chat logging: a fresh install starts at Off; your saved Basic or Verbose stays after updates (`/som log` names it); at Basic each letter adds a grey "Letter N sent" line, at Off only the "Mailed N stacks" summary shows; warnings and command replies show at every level (`sm-chatlog`) `auto validated · test journal`
 - [ ] 2.1.10 [release] [P2] Help: `/som help` and `/som ?` list the commands (bare `/som` sends, and is listed first); `/som bogus` prints one line pointing to `/som help`, not the whole list (`sm-help`) `auto validated · test journal`
 
@@ -260,7 +260,7 @@ with `/som debug` on, and keep BugSack (or Mechanic's `/mech errors`) open.
 <details open>
 <summary><b>2.2.19 Two mailbox buttons, and the autopilot off, marked or all</b> (#25) · open · 0 / 6</summary>
 
-- [ ] 2.2.19.1 [beta] [P1] At a mailbox: **Mail marked (n)** and **Mail all (n)** sit left of the gear (stacked under the standard mail window since 2.2.23), each with its own count; Mail marked sends only your Mail items, Mail all everything unbound except Junk and protected items
+- [ ] 2.2.19.1 [beta] [P3] At a mailbox: **Mail marked (n)** and **Mail all (n)** sit left of the gear (stacked under the standard mail window since 2.2.23), each with its own count; Mail marked sends only your Mail items, Mail all everything unbound except Junk and protected items
 - [ ] 2.2.19.2 [backlog] [P3] `/som config` → Mailbox buttons: untick Mail all and it disappears from the mailbox; tick it and it's back; the same for Mail marked (`/som button marked off` too)
 - [ ] 2.2.19.3 [backlog] [P3] Autopilot is a choice of Off, Mail marked and Mail all (a dropdown since 2.2.38) under "Autopilot, when I open a mailbox"; with Mail marked it sends only Mail items a second after the mailbox opens, with Mail all everything unbound except Junk and protected items
 - [ ] 2.2.19.4 [backlog] [P3] Turn both buttons off with the autopilot off: the settings window and chat say Mail does nothing
@@ -319,8 +319,8 @@ Needs Standing Orders: Professional's mail hand-off build (its PR #17) and a cra
 <details open>
 <summary><b>2.2.48 Demo tour, and the welcome and What's new popups</b> (#48, #49, #50, #51, #52) · open · 0 / 4</summary>
 
-- [ ] 2.2.48.1 [beta] [P1] Away from a mailbox, `/som demo` and click **Next** through **Finish**: each step opens its window (the floating mailbox bar, settings, characters, routes, the Standing Orders window) with the tour panel beside it and **DEMO** above it, and repeats its lines in chat; click **Mail all** on the bar: chat says "Not in the demo" and nothing is mailed (`sm-demo-guard`)
-- [ ] 2.2.48.2 [beta] [P1] First login on this build: a **What's new** popup lists 0.3.0's lines; **Take the tour** starts the tour at step 1; after a `/reload` it doesn't show again; `/som whatsnew` shows it any time (`acc-whatsnew`)
+- [ ] 2.2.48.1 [beta] [P3] Away from a mailbox, `/som demo` and click **Next** through **Finish**: each step opens its window (the floating mailbox bar, settings, characters, routes, the Standing Orders window) with the tour panel beside it and **DEMO** above it, and repeats its lines in chat; click **Mail all** on the bar: chat says "Not in the demo" and nothing is mailed (`sm-demo-guard`)
+- [ ] 2.2.48.2 [beta] [P3] First login on this build: a **What's new** popup lists 0.3.0's lines; **Take the tour** starts the tour at step 1; after a `/reload` it doesn't show again; `/som whatsnew` shows it any time (`acc-whatsnew`)
 - [ ] 2.2.48.3 [backlog] [P2] During the tour, open a mailbox: chat says the demo ended, the buttons count your own bags and your own bank alt is back; `/som demo off` (or End tour) also brings your settings back unchanged
 - [ ] 2.2.48.4 [backlog] [P2] `/som demo shots` (dev builds only) hides the DEMO marker and the panel, and again brings them back; `/som demo list` names the steps, `/som demo routes` jumps to one
 </details>
