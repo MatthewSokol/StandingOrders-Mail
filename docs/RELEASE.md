@@ -349,6 +349,14 @@ Needs Standing Orders: Professional's mail hand-off build (its PR #17) and a cra
 </details>
 
 <details open>
+<summary><b>2.2.60 LagLens reports</b> (#60) · open · 0 / 3</summary>
+
+- [ ] 2.2.60.1 [beta] [P1] With LagLens on, log in (no Lua errors), open a mailbox and click Mail all, then `/laglens api`: Standing Orders: Mail is listed with bagscan, refresh and letter counts and its state (mailOpen, sending, autopilot), and no character or recipient name anywhere
+- [ ] 2.2.60.2 [release] [P2] After a few days of normal play, LagLens's watch log for Standing Orders: Mail shows no slow frames and a worst frame like before (about 1 ms), and Mail never tops a snapshot's CPU list
+- [ ] 2.2.60.3 [backlog] [P3] With LagLens turned off in the AddOn List, Mail works as before, with no errors
+</details>
+
+<details open>
 <summary><b>3 Deploy</b> · 0 / 20</summary>
 
 - [ ] 3.1 [P2] The CurseForge project ID is in the `.toc` (`## X-Curse-Project-ID`) `auto executed · when you send the ID`
