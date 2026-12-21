@@ -165,6 +165,7 @@ end
 local function Wanted(needs) local w = {}; for _, n in ipairs(needs) do w[n.id] = true end return w end
 function PO.Shares(needs, skip)
   needs = needs or PO.Needs()
+  ns.LagCount("poshares")
   return Orders.Allocate(needs, Stacks(Wanted(needs)), { keep = PO.Keep(), slot = Slot(), skip = skip or Settings().skip })
 end
 -- Why a needed item gets no share, one line per item (for /som po list): none in the bags Mail reads, in a bag it
@@ -267,6 +268,7 @@ end
 local function Finish(problem)
   if not run.active then return end
   run.active, run.waiting = false, false
+  ns.LagMark("Send PO finished")
   local crafters = 0
   for to, n in pairs(run.byTo) do
     crafters = crafters + 1
@@ -307,6 +309,7 @@ local function Letter(give, counts)
   run.waiting, run.to, run.items, run.id = true, give.to, items, run.id + 1
   local id = run.id
   M.Debug("Send PO: letter to %s, %s", give.to, Summary(items))
+  ns.LagCount("poletter")
   SendMail(give.to, subject, body)
   C_Timer.After(M.SERVER_TIMEOUT, function()
     if run.active and run.waiting and run.id == id then
@@ -385,6 +388,7 @@ function PO.Send(target, auto)
     return
   end
   run.active, run.waiting = true, false
+  ns.LagMark("Send PO started")
   run.needs, run.want, run.skip, run.sent, run.byTo, run.letters, run.auto = list, Wanted(list), skip, {}, {}, 0, auto
   run.fill = t.kind == "crafter" and not Orders.OWN[t.tier] and Settings().review ~= false
   M.Refresh()

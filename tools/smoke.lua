@@ -650,3 +650,23 @@ do
   CHECK("whats new: self-test", r.passed, r.message)
 end
 CHECK("journal: sm-whatsnew", journaled("sm-whatsnew"))
+
+-- LagLens (LagLensReports.lua): with it, Mail counts its scans, refreshes and letters, marks sends, and reports
+-- only booleans and modes; without it, nothing calls it and nothing breaks.
+if SCENARIO == "mechanic" then
+  local c = LAGLENS.counts
+  CHECK("laglens: bag scans and refreshes counted", (c["StandingOrders_Mail:bagscan"] or 0) > 0 and (c["StandingOrders_Mail:refresh"] or 0) > 0)
+  CHECK("laglens: letters counted, sends marked", (c["StandingOrders_Mail:letter"] or 0) > 0 and table.concat(LAGLENS.marks, "|"):find("StandingOrders_Mail:send started", 1, true) ~= nil,
+    table.concat(LAGLENS.marks, "|"))
+  local fn = LAGLENS.providers["StandingOrders_Mail"]
+  local t = fn and fn("snapshot")
+  local clean = type(t) == "table"
+  for k, v in pairs(t or {}) do
+    if not (k == "mailOpen" or k == "sending" or k == "poSending" or k == "autopilot" or k == "demo") then clean = false end
+    if type(v) == "string" and not (v == "off" or v == "marked" or v == "all") then clean = false end
+    if type(v) ~= "string" and type(v) ~= "boolean" then clean = false end
+  end
+  CHECK("laglens: state is booleans and modes only (no names)", clean)
+else
+  CHECK("laglens: absent, nothing registered", LagLens == nil and next(LAGLENS.providers) == nil)
+end

@@ -506,6 +506,7 @@ local function Collect(skip, mode)
     return list
   end
   if ns.DemoItems then return ns.DemoItems(curMode) end -- the demo's made-up bags (Demo.lua)
+  ns.LagCount("bagscan") -- LagLens (LagLensReports.lua): one pass over the bags
   local list, bank, rules, model, needs = {}, MA:GetDestination(), Routes(), Model(), nil
   -- The minimum stack (Select.FullEnough) counts all of an item in your bags, so add them up first.
   local pct, totals = Select.MinStack(db and db.minStack), {}
@@ -584,6 +585,7 @@ local arrivedBase = 0
 local function Finish(problem)
   if not run.active then return end
   run.active, run.waiting = false, false
+  ns.LagMark("send finished")
   for to, n in pairs(run.byDest) do
     Print("Mailed %d stack%s to %s.", n, n == 1 and "" or "s", DestText(to))
   end
@@ -692,6 +694,7 @@ function SendLetter()
       run.id = run.id + 1
       local id = run.id
       Debug("sending letter with %d items to %s", attached, run.dest)
+      ns.LagCount("letter")
       SendMail(run.dest, ("Standing Orders: %d item%s"):format(attached, attached == 1 and "" or "s"), "")
       C_Timer.After(SERVER_TIMEOUT, function()
         if run.active and run.waiting and run.id == id then
@@ -798,6 +801,7 @@ function MA:Send(auto, mode)
   if Mode() == "all" and not CUS then Warn(CUS_NAME .. " isn't installed, so nothing is protected: every unbound item goes.") end
   if not FindAlt(dest) and not IsMe(dest) then Warn("Sending to %s, who isn't one of your characters.", dest) end
   run.active, run.waiting = true, false
+  ns.LagMark("send started")
   run.dest, run.sent, run.letters, run.batch, run.skip, run.auto, run.byDest = dest, 0, 0, 0, {}, auto, {}
   RefreshUI()
   SendLetter()
@@ -1822,6 +1826,7 @@ end
 
 function RefreshUI()
   if not db then return end
+  ns.LagCount("refresh")
   RefreshRoutes()
   RefreshChars()
   local dest = MA:GetDestination()
@@ -1972,6 +1977,15 @@ ns.M = {
 -- Send PO: the button, /som po, a key binding. target: nil (everything), a group, a tier or a crafter (SendPO.lua).
 function MA:SendPO(target) if ns.PO then ns.PO.Send(target) end end
 function MA:RefreshAll() RefreshUI() end -- after a setting changes in another file's window
+
+-- LagLens (optional, LagLensReports.lua): at each lag snapshot, whether Mail was at work. Only what Mail already
+-- keeps, no scanning, and never a name: the destination and recipients stay out.
+ns.LagProvide(function()
+  return {
+    mailOpen = mailOpen, sending = run.active, poSending = ns.PO and ns.PO.Sending() or false,
+    autopilot = db and Autopilot() or "off", demo = ns.demo and true or false,
+  }
+end)
 
 -- A read-only view of the addon's state, for Mechanic's in-game tests (Mechanic.lua).
 function ns.Snapshot()
