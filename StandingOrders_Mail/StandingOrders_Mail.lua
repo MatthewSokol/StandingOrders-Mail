@@ -10,6 +10,10 @@
 -- (events, sending, UI); Mechanic.lua hooks into the Mechanic dev hub when it's installed.
 
 local ADDON, ns = ...
+-- LagLens helpers (LagLensReports.lua) default to doing nothing: after an update and only a /reload, the game
+-- hasn't read the new file yet, and every call below must still work.
+local function NoLag() end
+ns.LagCount, ns.LagMark, ns.LagProvide = ns.LagCount or NoLag, ns.LagMark or NoLag, ns.LagProvide or NoLag
 local Names, Select, Route, Compat, ChatLog = ns.Names, ns.Select, ns.Route, ns.Compat, ns.ChatLog
 local MA = {}
 _G.StandingOrdersMail = MA
