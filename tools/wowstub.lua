@@ -310,3 +310,13 @@ function RequestTimePlayed()
     FIRE("TIME_PLAYED_MSG", PLAYED.total, PLAYED.level)
   end)
 end
+
+-- LagLens (optional, its API): present in the "mechanic" scenario only, recording what Mail reports.
+LAGLENS = { counts = {}, marks = {}, providers = {} }
+if SCENARIO == "mechanic" then
+  LagLens = {
+    Count = function(addon, key, n) LAGLENS.counts[addon .. ":" .. key] = (LAGLENS.counts[addon .. ":" .. key] or 0) + (n or 1) end,
+    Mark = function(addon, text) table.insert(LAGLENS.marks, addon .. ":" .. text) end,
+    Provide = function(addon, fn) LAGLENS.providers[addon] = fn end,
+  }
+end

@@ -3,7 +3,7 @@
 ## Notes: Send to alts: mails the items you pick to your bank alt from any mailbox in one click, 12 per letter. Part of Standing Orders.
 ## Author: ViperXpyro
 ## Version: @project-version@
-## OptionalDeps: StandingOrders_Custodian, !Mechanic
+## OptionalDeps: StandingOrders_Custodian, !Mechanic, LagLens
 ## SavedVariables: StandingOrdersMailDB, MailAllDB
 ## IconTexture: Interface\AddOns\StandingOrders_Mail\Media\Icon
 ## Category: Inventory
@@ -17,6 +17,7 @@ Core\Route.lua
 Core\Compat.lua
 Core\ChatLog.lua
 Core\Orders.lua
+LagLensReports.lua
 StandingOrders_Mail.lua
 SendPO.lua
 SendPOPanel.lua
