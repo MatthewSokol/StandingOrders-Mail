@@ -8,6 +8,10 @@ Work to pick from. One line per item: `- [ ] P3 **Title:** what and why (source;
 
 ## Later
 
+- [ ] P3 **The slow Mail click (100-148 ms):** fix it once the timing marks (2.2.65.1) show which part is slow; Perf Tuning plans the fix from the split (2026-12-24)
+- [ ] P4 **Self-tests scan the bags 73 times at login:** count stacks only in the destination test, and have Mechanic's getResult return the last RunAll result (Perf Tuning, 2026-12-24; level patch)
+- [ ] P4 **One refresh per burst of bag updates:** coalesce BAG_UPDATE_DELAYED's RefreshUI (0.2 s), keeping the autopilot check and the direct refreshes (Perf Tuning, 2026-12-24; level patch)
+- [ ] P4 **Cache Send PO's needs and shares per frame:** every bag scan recomputes them while Custodian's slot is above 0; drop the cache on bag, roster, friends, list and setting changes (Perf Tuning, 2026-12-24; level patch)
 - [ ] P4 **Demo slider at the default:** the demo copies your own saved minimum-stack value, so screenshots drift between sittings (30% and 60% in 1.0.0's set); pin it to 50% in Demo.lua (screenshot scan, 2026-12-18)
 - [ ] P3 **Send PO per request:** target one request, not just a crafter, and the "Direct requests to you" tier (a friend crafts you a bag; you send its materials). Needs Professional's `GetRequests()` (its priority list with key, group, crafter, items, give) and `Letter(keys)` (subject and body naming the requests, so its receiving side counts the right one) (user's notes, 2026-11-29; level minor)
 - [ ] P4 **Coin for vendor materials:** pay a request's thread and other vendor reagents in coin when you don't have the item (item preferred). Needs a buy price (the game only gives sell prices: Standing Orders: Vendor could record buy prices at merchants) and Professional counting a letter's money against the request (user's notes, 2026-11-29; level minor)
