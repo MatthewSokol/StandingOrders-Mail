@@ -515,12 +515,16 @@ local function IsConjured(id, bag, slot)
   return conjured[id]
 end
 
--- mode: "marked" or "all" (default: the current one, Mode()).
-local function Collect(skip, mode)
+-- true while a send ignores the minimum stack (the "Send anyway" popup, SOM_IGNORE_MIN).
+local ignoreMin = false
+
+-- mode: "marked" or "all" (default: the current one, Mode()). small: an optional table that gets the stacks only
+-- the minimum stack holds back.
+local function Collect(skip, mode, small)
   if mode and mode ~= curMode then
     local old = curMode
     curMode = mode
-    local ok, list = pcall(Collect, skip)
+    local ok, list = pcall(Collect, skip, nil, small)
     curMode = old
     if not ok then error(list, 0) end
     return list
@@ -529,7 +533,7 @@ local function Collect(skip, mode)
   ns.LagCount("bagscan") -- LagLens (LagLensReports.lua): one pass over the bags
   local list, bank, rules, model, needs = {}, MA:GetDestination(), Routes(), Model(), nil
   -- The minimum stack (Select.FullEnough) counts all of an item in your bags, so add them up first.
-  local pct, totals = Select.MinStack(db and db.minStack), {}
+  local pct, totals = ignoreMin and 0 or Select.MinStack(db and db.minStack), {}
   for bag = 0, NUM_BAGS do
     for slot = 1, (C.GetContainerNumSlots(bag) or 0) do
       local info = C.GetContainerItemInfo(bag, slot)
@@ -541,7 +545,7 @@ local function Collect(skip, mode)
   for bag = 0, NUM_BAGS do
     for slot = 1, (C.GetContainerNumSlots(bag) or 0) do
       local info = C.GetContainerItemInfo(bag, slot)
-      local to = info and not info.isLocked and enough[info.itemID] and ItemDest(info, skip, bank, rules, model, needs, bag, slot)
+      local to = info and not info.isLocked and (enough[info.itemID] or small) and ItemDest(info, skip, bank, rules, model, needs, bag, slot)
       if to and not IsConjured(info.itemID, bag, slot) then list[#list + 1] = { bag = bag, slot = slot, id = info.itemID, link = info.hyperlink, to = to, count = info.stackCount or 1 } end
     end
   end
@@ -555,10 +559,52 @@ local function Collect(skip, mode)
     for i, it in ipairs(list) do if not held[i] then out[#out + 1] = it end end
     list = out
   end
+  if small then
+    local out = {}
+    for _, it in ipairs(list) do
+      local into = enough[it.id] and out or small
+      into[#into + 1] = it
+    end
+    list = out
+  end
   return list
 end
 
 local function CountMailItems(mode) return #Collect(nil, mode) end
+
+-- What the minimum stack holds back, said after a click on Mail marked or Mail all. The third click in a row
+-- that ends that way (same button, same mailbox visit) offers to send those stacks anyway, once.
+local HELD_CLICKS = 3
+local heldClicks, heldMode = 0, nil
+local function HeldText(n)
+  return ("%d stack%s not sent: %s meet your %d%% minimum stack size."):format(n, n == 1 and "" or "s",
+    n == 1 and "it doesn't" or "they don't", Select.MinStack(db and db.minStack))
+end
+local function TellHeldBack(auto)
+  local small, mode = {}, Mode()
+  Collect(nil, nil, small)
+  if #small > 0 then Print("%s", HeldText(#small)) end
+  if auto then return #small end
+  if #small == 0 or heldMode ~= mode then heldClicks, heldMode = 0, mode end
+  if #small == 0 then return 0 end
+  heldClicks = heldClicks + 1
+  if heldClicks >= HELD_CLICKS then
+    heldClicks = 0
+    StaticPopup_Show("SOM_IGNORE_MIN", HeldText(#small), nil, mode)
+  end
+  return #small
+end
+
+StaticPopupDialogs.SOM_IGNORE_MIN = {
+  text = "%s\n\nDo you want to ignore minimum stack sizes and send anyway?\n\n|cff888888Just this once: your setting stays as it is.|r",
+  button1 = "Send anyway",
+  button2 = CANCEL or "Cancel",
+  OnAccept = function(_, mode) MA:Send(false, mode, true) end,
+  timeout = 0,
+  whileDead = true,
+  hideOnEscape = true,
+  preferredIndex = 3,
+}
 
 local function SendSlotsUsed()
   local n = 0
@@ -619,9 +665,11 @@ local function Finish(problem)
     end
     if run.auto then Journal("acc-autopilot", not problem, run.sent .. " stacks") end
   end
+  ignoreMin = false
   local left = CountMailItems()
   arrivedBase = left
   if left > 0 and not problem then Print("%d stack%s left to send.", left, left == 1 and "" or "s") end
+  if not problem then TellHeldBack(run.auto) end
   RefreshUI()
   if run.auto and ns.AutoNext then C_Timer.After(NEXT_LETTER, ns.AutoNext) end -- the next autopilot step
 end
@@ -768,8 +816,8 @@ local function StartAutopilot(delay)
 end
 
 -- auto: called by the autopilot (quiet when there's nothing to do or this is the bank character).
--- mode: "marked" or "all" (default: DefaultMode()).
-function MA:Send(auto, mode)
+-- mode: "marked" or "all" (default: DefaultMode()). anyway: ignore the minimum stack for this send.
+function MA:Send(auto, mode, anyway)
   if ns.DemoBlocked(auto) then return end
   if not run.active then curMode = (mode == "marked" or mode == "all") and mode or DefaultMode() end
   local isBank = db and MA:GetDestination() and IsMe(MA:GetDestination())
@@ -811,8 +859,10 @@ function MA:Send(auto, mode)
     if not auto then Err("Another addon is busy with the mailbox (opening or sending mail): try again in a moment.") end
     return
   end
+  ignoreMin = anyway == true -- until Finish
   if CountMailItems() == 0 then
-    if not auto then
+    ignoreMin = false
+    if not auto and TellHeldBack() == 0 then
       Print(IsMe(dest) and "Nothing routed to forward." or Mode() == "all" and "Nothing in your bags to mail."
         or "No items marked Mail in your bags. Mark them in Standing Orders with Alt+Click.")
     end
@@ -1801,7 +1851,11 @@ local function CreateMailButtons()
         GameTooltip:AddLine("Not one of your characters: items sent to them are theirs.", 1, 0.5, 0.25, true)
       end
       if dest then
-        GameTooltip:AddLine(("%d stacks to send"):format(CountMailItems(mode)), 1, 1, 1)
+        local small = {}
+        GameTooltip:AddLine(("%d stacks to send"):format(#Collect(nil, mode, small)), 1, 1, 1)
+        if #small > 0 then
+          GameTooltip:AddLine(("%d more held back by your %d%% minimum stack size"):format(#small, Select.MinStack(db.minStack)), 1, 0.82, 0, true)
+        end
       else
         GameTooltip:AddLine(("No bank character set for %s, %s yet, so nothing can be sent. Click to pick one."):format(Place(), faction or "?"), 1, 0.5, 0.25, true)
       end
@@ -2226,6 +2280,8 @@ f:SetScript("OnEvent", function(_, event, arg1)
       and Enum and Enum.PlayerInteractionType and arg1 == Enum.PlayerInteractionType.MailInfo) then
     if not mailOpen then return end -- both events can come for one close
     mailOpen = false
+    heldClicks = 0
+    if StaticPopup_Hide then StaticPopup_Hide("SOM_IGNORE_MIN") end
     PlaceHolder()
     if run.active and not run.waiting then Finish("The mailbox closed, so sending stopped.") end
     RefreshUI()
