@@ -245,6 +245,16 @@ CHECK("direct: lockbox to the rogue", sentTo("Sly Fingers", 4634))
 CHECK("direct: cloth to the tailor", sentTo("Needle Worth", 14256))
 CHECK("direct: the rest to the bank", sentTo("Bank Keeper", 700))
 CHECK("journal: acc-route-direct", journaled("acc-route-direct"))
+if StandingOrdersCustodian then -- Mail marked: a route says where a marked item goes, not that an unmarked one goes
+  for i = 1, 20 do BAGS[0][i] = nil end
+  bag(1, 4634); bag(2, 14256)
+  CUS_LEVELS[14256] = StandingOrdersCustodian.LEVELS.MAIL
+  local n = #SENT
+  SLASH("marked"); RUNTIMERS()
+  CHECK("marked, direct: an unmarked item with a route stays", BAGS[0][1] ~= nil)
+  CHECK("marked, direct: a marked one goes to its route's character", BAGS[0][2] == nil and #SENT == n + 1 and SENT[#SENT].to == "Needle Worth")
+  CUS_LEVELS[14256] = nil
+end
 
 -- Minimum stack (default 50%): 5 of a 20 stack stays, 15 of a 20 stack goes; at 0 any amount goes.
 for i = 1, 20 do BAGS[0][i] = nil end
@@ -317,6 +327,11 @@ RUNTIMERS()
 CHECK("hub: the bank forwards the routed lockbox", sentTo("Sly Fingers", 4632) and #SENT == n + 1, #SENT - n)
 CHECK("hub: the bank keeps unrouted items", BAGS[0][2] ~= nil)
 CHECK("journal: acc-route-forward", journaled("acc-route-forward"))
+if StandingOrdersCustodian then
+  bag(1, 4632)
+  SLASH("marked"); RUNTIMERS()
+  CHECK("hub: the bank forwards with Mail marked too (mail taken has no mark)", BAGS[0][1] == nil and BAGS[0][2] ~= nil)
+end
 SLASH("model direct")
 bag(3, 4634)
 n = #SENT

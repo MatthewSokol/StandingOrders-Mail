@@ -15,6 +15,7 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 - **No bank character set:** the mailbox buttons say "(no bank)" instead of "(0)", which looked like nothing was marked. Their tooltip names the ruleset and faction, and a click lets you pick one.
 - **Conjured food and water:** never counted or picked for a letter, since the game refuses to mail them. A marked stack used to stay in the count forever.
+- **Mail marked sends only marked items:** it used to send unmarked ones too when their category or item had a route (potions and scrolls with a consumables route, for one). A route now only decides who gets a marked item. Mail all still sends every routed item, and the bank still forwards them with either button.
 
 ## [1.0.0] - 2026-12-19
 

@@ -475,14 +475,17 @@ local function SlotLevel(id, bag, slot)
   return Select.Effective(CUS.GetLevel(id), CUS.LEVELS)
 end
 
--- Where this character sends an item (a name), or nil to keep it. A routed item goes even when the mode
--- doesn't pick it, but never when it can't be mailed or is protected (Core/Route, Select.Mailable).
+-- Where this character sends an item (a name), or nil to keep it. With Mail all a route also sends what the mode
+-- wouldn't pick, but never an item that can't be mailed or is protected (Core/Route, Select.Mailable).
 local function ItemDest(info, skip, bank, rules, model, needs, bag, slot)
   local id = info and info.itemID
   if not id or (skip and skip[id]) then return nil end
   local mode, levels = Mode(), CUS and CUS.LEVELS
   local level, held = SlotLevel(id, bag, slot), HeldByVendorFlip(id)
   local wanted = Select.Wants(mode, info, level, levels, mode == "all" and held)
+  -- Mail marked sends only marked items: a route says where they go, not that they go. The bank forwards what
+  -- arrived for others either way (taking mail clears the marks).
+  if mode == "marked" and not wanted and me ~= bank then return nil end
   local owner = Route.Owner(rules, id, ItemCategory(id), needs)
   if owner and not FindAlt(owner) then owner = nil end -- routed to a character that's been forgotten
   return Route.Dest(model, me, bank, owner, wanted, wanted or Select.Mailable(info, level, levels, held))
