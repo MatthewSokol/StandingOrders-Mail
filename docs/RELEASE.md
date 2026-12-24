@@ -365,6 +365,12 @@ Needs Standing Orders: Professional's mail hand-off build (its PR #17) and a cra
 </details>
 
 <details open>
+<summary><b>2.2.62 Conjured items are never counted</b> (#62) · open · 0 / 1</summary>
+
+- [ ] 2.2.62.1 [beta] [P1] On a mage with conjured food or water in the bags (marked Mail or not), at a mailbox: neither button counts it, and Mail all sends the rest with no "couldn't attach" line for it
+</details>
+
+<details open>
 <summary><b>3 Deploy</b> · 0 / 20</summary>
 
 - [ ] 3.1 [P2] The CurseForge project ID is in the `.toc` (`## X-Curse-Project-ID`) `auto executed · when you send the ID`
