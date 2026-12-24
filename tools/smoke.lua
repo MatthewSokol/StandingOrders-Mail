@@ -96,7 +96,17 @@ else
 end
 
 -- No destination: the settings window opens instead of sending.
+CHECK("bank set: the button shows a count", StandingOrdersMailAllButton:GetText():find("%(%d+%)") ~= nil, StandingOrdersMailAllButton:GetText())
 CALL("/som to clear", SLASH, "to clear")
+CHECK("no destination: the button says no bank, not (0)", StandingOrdersMailAllButton:GetText() == "Mail all (no bank)", StandingOrdersMailAllButton:GetText())
+do
+  local lines, add = {}, rawget(GameTooltip, "AddLine")
+  rawset(GameTooltip, "AddLine", function(_, t) lines[#lines + 1] = t end)
+  CALL("no destination: tooltip", rawget(StandingOrdersMailAllButton, "__s_OnEnter"), StandingOrdersMailAllButton)
+  rawset(GameTooltip, "AddLine", add)
+  local text = table.concat(lines, "|")
+  CHECK("no destination: the tooltip says to pick a bank", text:find("No bank character set for", 1, true) and not text:find("stacks to send", 1, true), text)
+end
 bag(17, 500)
 local before = #SENT
 CALL("/som (no destination)", SLASH, "all")

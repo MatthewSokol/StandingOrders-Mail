@@ -10,6 +10,10 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 - **LagLens reports:** with LagLens installed, Mail tells it how often it scans your bags, refreshes its windows and sends letters, marks when a send starts and ends, and says at each lag snapshot whether the mailbox is open and a send is running. Never a name or a letter's text. Without LagLens nothing changes.
 
+### Fixed
+
+- **No bank character set:** the mailbox buttons say "(no bank)" instead of "(0)", which looked like nothing was marked. Their tooltip names the ruleset and faction, and a click lets you pick one.
+
 ## [1.0.0] - 2026-12-19
 
 ### Known issues
