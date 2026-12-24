@@ -499,6 +499,22 @@ local function MaxStack(id)
   return Info and select(8, Info(id))
 end
 
+-- Conjured items (a mage's food and water) aren't soulbound, but the game refuses to mail them. Only the tooltip
+-- says so; asked once per item, and only for items that would be sent. A tooltip with just the name isn't loaded yet.
+local conjured = {}
+local function IsConjured(id, bag, slot)
+  if conjured[id] ~= nil then return conjured[id] end
+  if not (ITEM_CONJURED and C_TooltipInfo and C_TooltipInfo.GetBagItem) then return false end
+  local ok, tip = pcall(C_TooltipInfo.GetBagItem, bag, slot)
+  local lines = ok and tip and tip.lines
+  if not lines or #lines < 2 then return false end
+  conjured[id] = false
+  for _, line in ipairs(lines) do
+    if line.leftText == ITEM_CONJURED then conjured[id] = true end
+  end
+  return conjured[id]
+end
+
 -- mode: "marked" or "all" (default: the current one, Mode()).
 local function Collect(skip, mode)
   if mode and mode ~= curMode then
@@ -526,7 +542,7 @@ local function Collect(skip, mode)
     for slot = 1, (C.GetContainerNumSlots(bag) or 0) do
       local info = C.GetContainerItemInfo(bag, slot)
       local to = info and not info.isLocked and enough[info.itemID] and ItemDest(info, skip, bank, rules, model, needs, bag, slot)
-      if to then list[#list + 1] = { bag = bag, slot = slot, id = info.itemID, link = info.hyperlink, to = to, count = info.stackCount or 1 } end
+      if to and not IsConjured(info.itemID, bag, slot) then list[#list + 1] = { bag = bag, slot = slot, id = info.itemID, link = info.hyperlink, to = to, count = info.stackCount or 1 } end
     end
   end
   -- A crafter keeps what its own list in Standing Orders: Professional needs, or the bank's Send PO would mail

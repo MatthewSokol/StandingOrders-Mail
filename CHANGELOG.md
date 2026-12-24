@@ -13,6 +13,7 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 ### Fixed
 
 - **No bank character set:** the mailbox buttons say "(no bank)" instead of "(0)", which looked like nothing was marked. Their tooltip names the ruleset and faction, and a click lets you pick one.
+- **Conjured food and water:** never counted or picked for a letter, since the game refuses to mail them. A marked stack used to stay in the count forever.
 
 ## [1.0.0] - 2026-12-19
 

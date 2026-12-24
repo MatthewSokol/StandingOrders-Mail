@@ -320,3 +320,11 @@ if SCENARIO == "mechanic" then
     Provide = function(addon, fn) LAGLENS.providers[addon] = fn end,
   }
 end
+
+-- Item tooltips as data: CONJURED[id] items carry the game's "Conjured Item" line.
+ITEM_CONJURED, CONJURED = "Conjured Item", {}
+C_TooltipInfo = { GetBagItem = function(bag, slot)
+  local info = BAGS[bag] and BAGS[bag][slot]
+  if not info then return nil end
+  return { lines = { { leftText = "Item" }, { leftText = CONJURED[info.itemID] and ITEM_CONJURED or "Trade Goods" } } }
+end }

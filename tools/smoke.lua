@@ -96,6 +96,20 @@ else
 end
 
 -- No destination: the settings window opens instead of sending.
+do -- conjured items aren't bound, but can't be mailed
+  CONJURED[777] = true
+  bag(18, 777)
+  local before = #SENT
+  CALL("/som all (conjured)", SLASH, "all")
+  RUNTIMERS()
+  CHECK("conjured: never sent", BAGS[0][18] ~= nil and #SENT == before)
+  CHECK("conjured: not counted on the button", StandingOrdersMailAllButton:GetText() == "Mail all (0)", StandingOrdersMailAllButton:GetText())
+  bag(18, 778)
+  StandingOrdersMail:RefreshAll()
+  CHECK("conjured: an ordinary item in its place counts", StandingOrdersMailAllButton:GetText() == "Mail all (1)", StandingOrdersMailAllButton:GetText())
+  BAGS[0][18] = nil
+  StandingOrdersMail:RefreshAll()
+end
 CHECK("bank set: the button shows a count", StandingOrdersMailAllButton:GetText():find("%(%d+%)") ~= nil, StandingOrdersMailAllButton:GetText())
 CALL("/som to clear", SLASH, "to clear")
 CHECK("no destination: the button says no bank, not (0)", StandingOrdersMailAllButton:GetText() == "Mail all (no bank)", StandingOrdersMailAllButton:GetText())
