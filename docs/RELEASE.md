@@ -379,6 +379,13 @@ Needs Standing Orders: Professional's mail hand-off build (its PR #17) and a cra
 </details>
 
 <details open>
+<summary><b>2.2.64 Mail marked sends only marked items</b> (#64) · open · 0 / 2</summary>
+
+- [ ] 2.2.64.1 [beta] [P1] Direct routes, with an unmarked potion or scroll (consumables routed) and marked meat or herbs in the bags: Mail marked sends the marked ones to their characters and leaves the unmarked ones
+- [ ] 2.2.64.2 [release] [P2] Through the bank, on the bank: Mail marked still forwards routed items to their characters
+</details>
+
+<details open>
 <summary><b>3 Deploy</b> · 0 / 20</summary>
 
 - [ ] 3.1 [P2] The CurseForge project ID is in the `.toc` (`## X-Curse-Project-ID`) `auto executed · when you send the ID`
