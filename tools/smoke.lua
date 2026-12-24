@@ -720,6 +720,23 @@ if SCENARIO == "mechanic" then
   CHECK("laglens: bag scans and refreshes counted", (c["StandingOrders_Mail:bagscan"] or 0) > 0 and (c["StandingOrders_Mail:refresh"] or 0) > 0)
   CHECK("laglens: letters counted, sends marked", (c["StandingOrders_Mail:letter"] or 0) > 0 and table.concat(LAGLENS.marks, "|"):find("StandingOrders_Mail:send started", 1, true) ~= nil,
     table.concat(LAGLENS.marks, "|"))
+  -- The first send: 12 items picked up in the click (120 ms), the 13th in the next letter (10 ms, not slow).
+  local slow = {}
+  for _, m in ipairs(LAGLENS.marks) do if m:find("slow ", 1, true) then slow[#slow + 1] = m end end
+  CHECK("laglens: a slow click marks its slowest part", slow[1] == "StandingOrders_Mail:slow click 120ms: pickup 120", table.concat(slow, "|"))
+  CHECK("laglens: a quick letter isn't marked", not table.concat(slow, "|"):find("letter 10ms", 1, true))
+  local before = #LAGLENS.marks
+  NS.LagTimed("click", function()
+    for i = 1, 12 do PRECISE = PRECISE + 0.1 + i / 1000; NS.LagLap("part" .. i) end
+  end)
+  local text = LAGLENS.marks[#LAGLENS.marks] or ""
+  CHECK("laglens: one mark, slowest first, within 60 characters", #LAGLENS.marks == before + 1 and text:find(": part12 112, part11 111", 1, true)
+    and #text - #"StandingOrders_Mail:" <= 60, text)
+  pcall(NS.LagTimed, "click", function() error("x") end)
+  CLOCK = CLOCK + 1
+  NS.LagTimed("click", function() PRECISE = PRECISE + 0.05 end)
+  text = LAGLENS.marks[#LAGLENS.marks]
+  CHECK("laglens: an error in one click doesn't stop the next one's report", text == "StandingOrders_Mail:slow click 50ms: rest 50", text)
   local fn = LAGLENS.providers["StandingOrders_Mail"]
   local t = fn and fn("snapshot")
   local clean = type(t) == "table"
