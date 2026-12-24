@@ -1784,7 +1784,11 @@ local function CreateMailButtons()
       if dest and not FindAlt(dest) then
         GameTooltip:AddLine("Not one of your characters: items sent to them are theirs.", 1, 0.5, 0.25, true)
       end
-      GameTooltip:AddLine(("%d stacks to send"):format(CountMailItems(mode)), 1, 1, 1)
+      if dest then
+        GameTooltip:AddLine(("%d stacks to send"):format(CountMailItems(mode)), 1, 1, 1)
+      else
+        GameTooltip:AddLine(("No bank character set for %s, %s yet, so nothing can be sent. Click to pick one."):format(Place(), faction or "?"), 1, 0.5, 0.25, true)
+      end
       GameTooltip:AddLine("Right-click: settings", 0.6, 0.6, 0.6)
       GameTooltip:Show()
     end)
@@ -1803,6 +1807,9 @@ local function LayoutMailButtons(counts)
   local gear = holder.gear
   gear:ClearAllPoints()
   if stacked then gear:SetPoint("TOPRIGHT", holder, "TOPRIGHT", -2, -2) else gear:SetPoint("RIGHT", holder, "RIGHT", -2, 0) end
+  -- Without a bank character nothing can be sent, and "(0)" would look like nothing is marked.
+  local noBank = MA:GetDestination() == nil
+  local width = noBank and 144 or 112
   local prev, shown = nil, 0
   for _, mode in ipairs(stacked and { "marked", "all" } or { "all", "marked" }) do
     local b = mailButtons[mode]
@@ -1813,7 +1820,8 @@ local function LayoutMailButtons(counts)
       else
         b:SetPoint("RIGHT", prev or gear, "LEFT", -2, 0)
       end
-      b:SetText(run.active and "Sending..." or ("%s (%d)"):format(MODE_TEXT[mode], counts and counts[mode] or 0))
+      b:SetWidth(width)
+      b:SetText(run.active and "Sending..." or noBank and MODE_TEXT[mode] .. " (no bank)" or ("%s (%d)"):format(MODE_TEXT[mode], counts and counts[mode] or 0))
       b:SetEnabled(not run.active)
       b:Show()
       prev, shown = b, shown + 1
@@ -1822,9 +1830,9 @@ local function LayoutMailButtons(counts)
     end
   end
   if stacked then
-    holder:SetSize(28 + 114, math.max(1, shown) * 24 + 2)
+    holder:SetSize(28 + width + 2, math.max(1, shown) * 24 + 2)
   else
-    holder:SetSize(28 + 26 + 114 * shown, 26) -- the gear, room for the drag icon, and each button
+    holder:SetSize(28 + 26 + (width + 2) * shown, 26) -- the gear, room for the drag icon, and each button
   end
 end
 

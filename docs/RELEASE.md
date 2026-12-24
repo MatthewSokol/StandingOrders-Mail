@@ -358,6 +358,13 @@ Needs Standing Orders: Professional's mail hand-off build (its PR #17) and a cra
 </details>
 
 <details open>
+<summary><b>2.2.61 The buttons say when no bank character is set</b> (#PRNUM) · open · 0 / 2</summary>
+
+- [ ] 2.2.61.1 [beta] [P1] On a character whose ruleset and faction have no bank character (`/som to clear` makes one), open a mailbox: the buttons say "Mail marked (no bank)" and "Mail all (no bank)", fit their text and stay clear of the Send Mail tab; the tooltip says no bank character is set; a click opens the settings
+- [ ] 2.2.61.2 [release] [P2] Pick a bank character there: both buttons go back to their counts at once
+</details>
+
+<details open>
 <summary><b>3 Deploy</b> · 0 / 20</summary>
 
 - [ ] 3.1 [P2] The CurseForge project ID is in the `.toc` (`## X-Curse-Project-ID`) `auto executed · when you send the ID`
