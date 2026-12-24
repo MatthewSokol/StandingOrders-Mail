@@ -386,6 +386,12 @@ Needs Standing Orders: Professional's mail hand-off build (its PR #17) and a cra
 </details>
 
 <details open>
+<summary><b>2.2.65 Slow clicks explain themselves</b> (#65) · open · 0 / 1</summary>
+
+- [ ] 2.2.65.1 [beta] [P1] With LagLens on, right after a fresh login (exit to the character screen, not `/reload`), click Mail marked once with about 7 stacks ready: they send with no Lua errors. If the click hitched, LagLens's snapshot shows a mark like "slow click 148ms: pickup 90, attach 30"; Claude reads it after a `/reload` and passes it to Perf Tuning
+</details>
+
+<details open>
 <summary><b>3 Deploy</b> · 0 / 20</summary>
 
 - [ ] 3.1 [P2] The CurseForge project ID is in the `.toc` (`## X-Curse-Project-ID`) `auto executed · when you send the ID`

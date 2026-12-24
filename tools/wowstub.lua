@@ -114,7 +114,7 @@ local attached, cursor = {}, nil
 C_Container = {
   GetContainerNumSlots = function(bag) return BAGS[bag] and 20 or 0 end,
   GetContainerItemInfo = function(bag, slot) return BAGS[bag] and BAGS[bag][slot] end,
-  PickupContainerItem = function(bag, slot) cursor = { bag = bag, slot = slot } end,
+  PickupContainerItem = function(bag, slot) if SCENARIO == "mechanic" then PRECISE = PRECISE + 0.01 end cursor = { bag = bag, slot = slot } end,
   -- Part of a stack on the cursor: attached as `split` of it, and the stack keeps the rest when the letter goes.
   SplitContainerItem = function(bag, slot, n) cursor = { bag = bag, slot = slot, split = n } end,
 }
@@ -193,6 +193,8 @@ function RegionalUniqueNamesEnabled() return true end
 function time() return 1000 end
 function GetTime() return CLOCK end
 function debugprofilestop() return 0 end
+PRECISE = 0 -- the precise clock, in seconds; in the "mechanic" scenario each item picked up takes 10 ms
+function GetTimePreciseSec() return PRECISE end
 function wipe(t) for k in pairs(t) do t[k] = nil end return t end
 -- Guild and friends: GUILD = "Guild name" puts this character in a guild; ROSTER = { { name, rank, rankName } };
 -- FRIENDS = { "Name Surname" }.
