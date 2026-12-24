@@ -9,6 +9,7 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 ### Added
 
 - **LagLens reports:** with LagLens installed, Mail tells it how often it scans your bags, refreshes its windows and sends letters, marks when a send starts and ends, and says at each lag snapshot whether the mailbox is open and a send is running. Never a name or a letter's text. Without LagLens nothing changes.
+- **Held back by the minimum stack:** after you click Mail marked or Mail all, Mail says how many stacks weren't sent because they don't meet your minimum stack size, and the button's tooltip shows it too. The third click in a row that ends that way asks whether to ignore the minimum and send them anyway, just that once.
 
 ### Fixed
 

@@ -46,7 +46,7 @@ Two ways to send, each with its own button under the mailbox (`/som marked`, `/s
 | **Mail all** | Every unbound item in your bags that you haven't decided otherwise about, Mail and Disenchant included. Skips Standing Orders Junk (that's for selling here), Confirm, Locked and Always on me items, and what **VendorFlip** is holding |
 
 Standing Orders: Custodian is optional. Without it only Mail all works, and nothing is protected: every unbound item goes. Standing Orders: Mail warns you each time it sends.
-**Minimum stack** (50% by default): an item is mailed only once you hold at least that much of a full stack of it, counting all of it in your bags. 12 Linen Cloth of a 20 stack is 60%, so it goes; 5 is 25%, so it waits. Items that don't stack always go. Set it with the slider in the settings window, or `/som minstack <0-100>` (0 mails any amount).
+**Minimum stack** (50% by default): an item is mailed only once you hold at least that much of a full stack of it, counting all of it in your bags. 12 Linen Cloth of a 20 stack is 60%, so it goes; 5 is 25%, so it waits. Items that don't stack always go. Set it with the slider in the settings window, or `/som minstack <0-100>` (0 mails any amount). After a click, Mail says how many stacks the minimum held back; the third click in a row asks whether to send them anyway, just that once.
 
 ## Mailbox buttons
 

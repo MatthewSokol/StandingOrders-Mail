@@ -371,6 +371,14 @@ Needs Standing Orders: Professional's mail hand-off build (its PR #17) and a cra
 </details>
 
 <details open>
+<summary><b>2.2.63 Says what the minimum stack holds back</b> (#63) · open · 0 / 3</summary>
+
+- [ ] 2.2.63.1 [beta] [P1] With marked items under the minimum stack, click Mail marked three times at a mailbox: each click says how many stacks weren't sent and why; the third asks whether to ignore minimum stack sizes; Send anyway mails them and the slider hasn't moved
+- [ ] 2.2.63.2 [release] [P2] Cancel the prompt: nothing is sent; walking away from the mailbox closes it, and the clicks start over at the next visit
+- [ ] 2.2.63.3 [release] [P2] The button's tooltip says how many more stacks the minimum holds back
+</details>
+
+<details open>
 <summary><b>3 Deploy</b> · 0 / 20</summary>
 
 - [ ] 3.1 [P2] The CurseForge project ID is in the `.toc` (`## X-Curse-Project-ID`) `auto executed · when you send the ID`
