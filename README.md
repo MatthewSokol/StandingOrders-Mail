@@ -88,7 +88,7 @@ Routes send items to the character that uses them: lockboxes to your rogue, felc
 
 A character at 300 in a profession (a master) gets its category's materials through a category route. Levelling a profession? Put its recipes on the crafting list in Standing Orders: Professional, and Send PO mails their materials.
 
-A routed item is sent even when it isn't marked Mail, but never when it's soulbound, protected in Standing Orders (Confirm, Locked, Always on me) or held by VendorFlip. Items routed to the character you're on stay in its bags.
+**Mail marked** sends only marked items: a route picks who gets them. **Mail all** also sends unmarked items that have a route. The bank forwards routed items with either button. A routed item never goes when it's soulbound, protected in Standing Orders (Confirm, Locked, Always on me) or held by VendorFlip. Items routed to the character you're on stay in its bags.
 
 Pick how routed items travel, per realm and faction:
 
