@@ -14,6 +14,8 @@ local ADDON, ns = ...
 -- hasn't read the new file yet, and every call below must still work.
 local function NoLag() end
 ns.LagCount, ns.LagMark, ns.LagProvide = ns.LagCount or NoLag, ns.LagMark or NoLag, ns.LagProvide or NoLag
+ns.LagLap = ns.LagLap or NoLag
+ns.LagTimed = ns.LagTimed or function(_, fn, ...) return fn(...) end -- this one must still run the work
 local Names, Select, Route, Compat, ChatLog = ns.Names, ns.Select, ns.Route, ns.Compat, ns.ChatLog
 local MA = {}
 _G.StandingOrdersMail = MA
@@ -698,7 +700,7 @@ local function OnFailed()
   Finish(("The letter to %s didn't go through. Check the name in /som config."):format(run.dest))
 end
 
-function SendLetter()
+local function DoLetter()
   if not run.active then return end
   if not mailOpen then return Finish("The mailbox closed, so sending stopped.") end
   if MailBusy() then
@@ -708,18 +710,24 @@ function SendLetter()
   end
   run.waited = 0
   if SendSlotsUsed() > 0 then return Finish(NOT_OURS) end
+  ns.LagLap("setup")
   local items = Collect(run.skip)
+  ns.LagLap("collect")
   if #items == 0 then return Finish() end
 
   run.dest = items[1].to
   ClearCursor()
+  ns.LagLap("clear")
   local tried = {}
   for _, it in ipairs(items) do
     if #tried >= ATTACH_MAX then break end
     if it.to == run.dest then
       C.PickupContainerItem(it.bag, it.slot)
+      ns.LagLap("pickup")
       ClickSendMailItemButton(#tried + 1)
+      ns.LagLap("attach")
       ClearCursor()
+      ns.LagLap("clear")
       tried[#tried + 1] = it
     end
   end
@@ -778,6 +786,7 @@ function SendLetter()
     SendNow()
   end)
 end
+function SendLetter() return ns.LagTimed("letter", DoLetter) end
 
 -- The autopilot waits its turn: while another addon has a mail command in flight or items on the Send Mail
 -- page (Blackthornes Butler fills it, for one), it checks again every second, for up to AUTO_PATIENCE seconds.
@@ -820,7 +829,7 @@ end
 
 -- auto: called by the autopilot (quiet when there's nothing to do or this is the bank character).
 -- mode: "marked" or "all" (default: DefaultMode()). anyway: ignore the minimum stack for this send.
-function MA:Send(auto, mode, anyway)
+local function DoSend(auto, mode, anyway)
   if ns.DemoBlocked(auto) then return end
   if not run.active then curMode = (mode == "marked" or mode == "all") and mode or DefaultMode() end
   local isBank = db and MA:GetDestination() and IsMe(MA:GetDestination())
@@ -863,7 +872,10 @@ function MA:Send(auto, mode, anyway)
     return
   end
   ignoreMin = anyway == true -- until Finish
-  if CountMailItems() == 0 then
+  ns.LagLap("setup")
+  local ready = CountMailItems()
+  ns.LagLap("count")
+  if ready == 0 then
     ignoreMin = false
     if not auto and TellHeldBack() == 0 then
       Print(IsMe(dest) and "Nothing routed to forward." or Mode() == "all" and "Nothing in your bags to mail."
@@ -879,6 +891,8 @@ function MA:Send(auto, mode, anyway)
   RefreshUI()
   SendLetter()
 end
+-- Timed for LagLens: a click that takes long reports its slowest parts (LagLensReports.lua).
+function MA:Send(auto, mode, anyway) return ns.LagTimed("click", DoSend, auto, mode, anyway) end
 
 function MA:IsSending() return run.active end
 
@@ -1912,14 +1926,21 @@ end
 function RefreshUI()
   if not db then return end
   ns.LagCount("refresh")
+  ns.LagLap("setup")
   RefreshRoutes()
+  ns.LagLap("routes")
   RefreshChars()
+  ns.LagLap("chars")
   local dest = MA:GetDestination()
   local counts = { marked = CountMailItems("marked"), all = CountMailItems("all") }
+  ns.LagLap("counts")
   LayoutMailButtons(counts)
+  ns.LagLap("buttons")
   if ns.PO and ns.PO.RefreshPanel then ns.PO.RefreshPanel() end -- Send PO, beside the mail window (SendPOPanel.lua)
+  ns.LagLap("panel")
   if ns.DemoMarks then ns.DemoMarks() end -- the DEMO marker on every window (Demo.lua)
   if ns.RefreshIntegrations then ns.RefreshIntegrations() end -- the Standing Orders window (Integrations.lua)
+  ns.LagLap("integr")
   if settings and settings:IsShown() then
     settings.destLabel:SetText(("Send to (%s, %s):"):format(Place(), faction or "?"))
     for mode, cb in pairs(settings.modes) do cb:SetChecked(ButtonOn(mode)) end
