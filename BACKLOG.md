@@ -6,6 +6,7 @@ Work to pick from. One line per item: `- [ ] P3 **Title:** what and why (source;
 
 ## Next
 
+- [ ] P1 **Screenshot sitting, Friday 2027-01-01, 9:00 AM:** `integrations.png` (the Standing Orders window, shipped in 0.2.0) and the minimum-stack prompt, the first picture the 1.0.1 Beta waits for. Checklist page: https://claude.ai/artifact/PxVbAnmSrsnKP8jhvqM1tc (the user, 2026-12-30)
 ## Later
 
 - [ ] P3 **The slow Mail click (100-148 ms):** fix it once the timing marks (2.2.65.1) show which part is slow; Perf Tuning plans the fix from the split (2026-12-24)
