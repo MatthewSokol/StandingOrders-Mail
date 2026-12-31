@@ -388,7 +388,27 @@ Needs Standing Orders: Professional's mail hand-off build (its PR #17) and a cra
 <details open>
 <summary><b>2.2.65 Slow clicks explain themselves</b> (#65) · open · 0 / 1</summary>
 
-- [ ] 2.2.65.1 [beta] [P1] With LagLens on, right after a fresh login (exit to the character screen, not `/reload`), click Mail marked once with about 7 stacks ready: they send with no Lua errors. If the click hitched, LagLens's snapshot shows a mark like "slow click 148ms: pickup 90, attach 30"; Claude reads it after a `/reload` and passes it to Perf Tuning
+- [ ] 2.2.65.1 [beta] [P1] With LagLens on, within 15 seconds of the letters of 2.2.67.1 (a snapshot shows no more), press Escape once (the keyboard is in "To:") and type `/laglens snap mail`: it has a mark like "letter 150ms in 12 frames, worst 14: pickup 90, attach 60", with worst below 50. Claude reads it after a `/reload` and passes it to Perf Tuning
+</details>
+
+<details open>
+<summary><b>2.2.66 Letters keep to their own send, and your cursor to you</b> (#66) · open · 0 / 2</summary>
+
+- [ ] 2.2.66.1 [release] [P2] With 13 or more stacks ready, click Mail marked and pick up another item while the first letter goes: it stays on your cursor, and the rest goes once you put it down (within 15 seconds)
+- [ ] 2.2.66.2 [release] [P2] Click Mail marked and close the mailbox at once: a red line says that sending stopped. Open it and click again: everything goes once, with no error after that click
+</details>
+
+<details open>
+<summary><b>2.2.67 One item per frame</b> (#67) · open · 0 / 2</summary>
+
+- [ ] 2.2.67.1 [beta] [P1] Autopilot off, 13 or more marked stacks, the Send Mail tab open: click Mail marked. The items go on one after the other without a freeze, two letters go, everything arrives, no Lua errors
+- [ ] 2.2.67.2 [release] [P2] An item you add to the letter by hand while it fills is refused: Mail clears the letter, says another addon put items on the page, and nothing is mailed (5 to 10 stacks; the time is short, about 0.4 seconds)
+</details>
+
+<details open>
+<summary><b>2.2.68 Send PO: one stack per frame</b> (#68) · open · 0 / 1</summary>
+
+- [ ] 2.2.68.1 [beta] [P1] Send PO to one of your own crafters whose count needs a split stack: exactly the missing count arrives, and the rest of the stack stays
 </details>
 
 <details open>

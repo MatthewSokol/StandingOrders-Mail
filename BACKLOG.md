@@ -9,7 +9,7 @@ Work to pick from. One line per item: `- [ ] P3 **Title:** what and why (source;
 - [ ] P1 **Screenshot sitting, Friday 2027-01-01, 9:00 AM:** `integrations.png` (the Standing Orders window, shipped in 0.2.0) and the minimum-stack prompt, the first picture the 1.0.1 Beta waits for. Checklist page: https://claude.ai/artifact/PxVbAnmSrsnKP8jhvqM1tc (the user, 2026-12-30)
 ## Later
 
-- [ ] P3 **The slow Mail click (100-148 ms):** fix it once the timing marks (2.2.65.1) show which part is slow; Perf Tuning plans the fix from the split (2026-12-24)
+- [ ] P3 **The slow Mail click:** fixed in #66, #67 and #68 (one item per frame on a letter, Perf Tuning's plan); done once 2.2.67.1 and 2.2.65.1 are ticked
 - [ ] P4 **Self-tests scan the bags 73 times at login:** count stacks only in the destination test, and have Mechanic's getResult return the last RunAll result (Perf Tuning, 2026-12-24; level patch)
 - [ ] P4 **One refresh per burst of bag updates:** coalesce BAG_UPDATE_DELAYED's RefreshUI (0.2 s), keeping the autopilot check and the direct refreshes (Perf Tuning, 2026-12-24; level patch)
 - [ ] P4 **Cache Send PO's needs and shares per frame:** every bag scan recomputes them while Custodian's slot is above 0; drop the cache on bag, roster, friends, list and setting changes (Perf Tuning, 2026-12-24; level patch)
