@@ -2110,6 +2110,7 @@ end
 ns.M = {
   Print = Print, Err = Err, Warn = Warn, Log = Log, Debug = Debug, Journal = Journal, FindAlt = FindAlt, IsMe = IsMe,
   SlotLevel = SlotLevel, HeldByVendorFlip = HeldByVendorFlip, MailBusy = MailBusy, SendSlotsUsed = SendSlotsUsed,
+  CursorBusy = CursorBusy, WaitReason = WaitReason, RunTimers = RunTimers,
   Refresh = function() RefreshUI() end, DB = function() return db end, Me = function() return me, realm, faction end,
   MailOpen = function() return mailOpen end, Sending = function() return run.active end,
   NAME = NAME, ICON_TEXT = ICON_TEXT, SURNAMES = SURNAMES, MAIL_LEVEL = MAIL_LEVEL, CUS = CUS,

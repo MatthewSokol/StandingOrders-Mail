@@ -954,3 +954,185 @@ do
   CHECK("the server never answers the second letter: the first one's 15 s don't end it", #SENT == 2 and StandingOrdersMail:IsSending(), #SENT)
   close()
 end
+
+-- Send PO's letters the same way: one stack per frame, and whatever happens meanwhile your crafter gets the exact count.
+if StandingOrdersProfessional then
+  local LINEN, b = 2589, nil
+  StandingOrdersMailDB.chars.Forever["Tailor Alt"] = { faction = "Horde", class = "MAGE", full = true }
+  FRIENDS = { "Guild Friend" }
+  local function open(target) FIRE("MAIL_SHOW"); SLASH("po " .. (target or "own")) end
+  local function close() FIRE("MAIL_CLOSED"); ClearSendMail() end
+  -- Stacks of 40, 39, 38, ... in slots 1 to n (a plan takes the largest first), `count` of them needed, and a click on
+  -- Send PO. friend: another player's crafter, whose letter is filled for you to send.
+  local function po(n, count, friend)
+    close(); RUNTIMERS()
+    BAGS[0], SENT, CHAT, ATTACHES = {}, {}, {}, {}
+    b = BAGS[0]
+    for i = 1, n do bag(i, LINEN, { stackCount = 41 - i }) end
+    PROF_NEEDS = friend and {} or { { to = "Tailor Alt", id = LINEN, count = count } }
+    PROF_SHARED = friend and { { to = friend, id = LINEN, count = count, shared = true } } or {}
+    open(friend)
+  end
+  -- `sent` went to your crafter and `left` stayed, not locked. No frame put two on a letter, and the send is over.
+  local function exact(sent, left)
+    local gone, kept, ok = 0, 0, not NS.PO.Sending()
+    for _, l in ipairs(SENT) do gone, ok = gone + l.counts[LINEN], ok and l.to == "Tailor Alt" end
+    for _, info in pairs(BAGS[0]) do kept, ok = kept + (info.itemID == LINEN and info.stackCount or 0), ok and not info.isLocked end
+    for _, k in pairs(ATTACHES) do ok = ok and k == 1 end
+    return ok and gone == sent and kept == left, gone .. " sent in " .. #SENT .. " letters, " .. kept .. " left"
+  end
+  -- For a letter left to you: how much is on it, and whether it filled one stack per frame.
+  local function onLetter()
+    local n, spread = 0, true
+    for i = 1, 12 do n = n + (select(4, GetSendMailItem(i)) or 0) end
+    for _, k in pairs(ATTACHES) do spread = spread and k == 1 end
+    return n, spread and #SENT == 0 and not NS.PO.Sending()
+  end
+
+  InCombatLockdown = function() return true end -- a fight changes nothing
+  po(13, 440)
+  local click = CLOCK
+  FRAMES(300)
+  InCombatLockdown = nil
+  CHECK("po letter: one stack per frame, the exact count, the last stack split", exact(440, 2))
+  CHECK("po letter: 12 stacks, 0.3 s after the last one, then the rest", #SENT == 2 and #SENT[1].items == 12 and SENT[2].counts[LINEN] == 26
+    and math.abs(SENT[1].at - click - 0.5) < 0.02, SENT[1].at - click)
+  if SCENARIO == "mechanic" then
+    local marks = table.concat(LAGLENS.marks, "|")
+    CHECK("laglens: a po letter says how it was spread", marks:find("StandingOrders_Mail:po 125ms in 12 frames, worst 10: pickup 120, attach 5", 1, true), marks)
+  end
+
+  -- A stack of the plan changes while the letter fills: 200 are needed, slots 1 to 5 whole and 10 split from slot 6. The
+  -- changed one isn't taken: the letter goes with those before it, and the next is planned from the bags as they are.
+  -- Slot 9 has another item, as many as slot 5.
+  local LEVELS = StandingOrdersCustodian.LEVELS
+  for _, case in ipairs({
+    { "moved", 154, 92, function() b[20], b[5] = b[5], nil end },
+    { "another item in its slot", 154, 92, function() b[5], b[9] = b[9], b[5] end },
+    { "grown", 154, 93, function() b[5].stackCount = 37 end },
+    { "smaller", 154, 86, function() b[5].stackCount = 30 end },
+    { "locked", 154, 92, function() b[5].isLocked = true end, function() b[5].isLocked = nil end },
+    { "soulbound", 154, 92, function() b[5].isBound = true end },
+    { "marked Locked", 154, 92, function() StandingOrdersCustodian.GetSlotLevel = function(_, s) return s == 5 and LEVELS.LOCK or 2 end end },
+    { "marked Mail (the bank's)", 154, 92, function() StandingOrdersCustodian.GetSlotLevel = function(_, s) return s == 5 and LEVELS.MAIL or 2 end end },
+    { "the one to split, smaller", 190, 62, function() b[6].stackCount = 5 end },
+  }) do
+    po(8, 200); bag(9, 1009, { stackCount = 36 })
+    FRAMES(3); case[4](); FRAMES(15)
+    if case[5] then case[5]() end
+    FRAMES(300)
+    StandingOrdersCustodian.GetSlotLevel = nil
+    local ok, detail = exact(200, case[3])
+    CHECK("a po stack changes meanwhile: " .. case[1], ok and #SENT == 2 and SENT[1].counts[LINEN] == case[2], detail)
+  end
+  StandingOrdersMailDB.use = { custodian = false }
+  po(8, 200); FRAMES(3); StandingOrdersCustodian.GetSlotLevel = function() return LEVELS.MAIL end; FRAMES(300)
+  StandingOrdersCustodian.GetSlotLevel, StandingOrdersMailDB.use = nil, nil
+  CHECK("a po stack marked Mail meanwhile with Custodian's marks turned off: goes along", exact(200, 92) and #SENT == 1, #SENT)
+  local cus, mail = NS.M.CUS, NS.M.MAIL_LEVEL
+  NS.M.CUS, NS.M.MAIL_LEVEL = nil, nil; po(5, 180); FRAMES(300); NS.M.CUS, NS.M.MAIL_LEVEL = cus, mail
+  CHECK("po letter with Professional but without Custodian: the same", exact(180, 10) and #SENT == 1, #SENT)
+
+  for _, case in ipairs({ { at = 3, away = 0 }, { at = 10, away = 0 }, { at = 3, away = 20 } }) do
+    local label = ("po letter closed at frame %d, back after %d s: "):format(case.at, case.away)
+    po(5, 180); FRAMES(case.at); close()
+    CHECK(label .. "nothing sent, nothing lost, and a red line says so", exact(0, 190) and CHAT_HAS("UIERROR The mailbox closed"))
+    CLOCK, CHAT = CLOCK + case.away, {}
+    if case.away > 0 then FIRE("PLAYER_ENTERING_WORLD"); FRAMES(60) end
+    open(); FRAMES(300)
+    CHECK(label .. "one letter with the exact count, none left to you, and no error", exact(180, 10) and #SENT == 1 and not CHAT_HAS("UIERROR")
+      and not CHAT_HAS("Check it and click Send"), CHAT[#CHAT])
+  end
+  po(13, 440); FRAMES(50); close(); CHAT = {}; open(); FRAMES(300)
+  CHECK("po letter, closed between two letters, back at once: the exact count, and no error", exact(440, 2) and #SENT == 2 and not CHAT_HAS("UIERROR"), CHAT[#CHAT])
+  -- And while a letter waits: the next one for your cursor, an empty one for a new plan, or a finished one for another addon.
+  for _, case in ipairs({ { "TARGETING", at = 50, wait = 45 }, { "TARGETING", at = 0, wait = 20 }, { "MAIL_BUSY", at = 2, wait = 45 } }) do
+    po(13, 440); FRAMES(case.at); _G[case[1]] = 1000; FRAMES(case.wait); close()
+    TARGETING, MAIL_BUSY, CHAT = nil, 0, {}
+    open(); FRAMES(300)
+    CHECK(("po letter, closed while it waits (%s at frame %d), back at once: the exact count, and no error"):format(case[1], case.at),
+      exact(440, 2) and #SENT == 2 and not CHAT_HAS("UIERROR") and not CHAT_HAS("Check it and click Send"), CHAT[#CHAT])
+  end
+  po(13, 440)
+  for _ = 1, 60 do if #SENT == 0 then FRAMES(1) end end
+  close(); FRAMES(300)
+  CHECK("po letter, closed while the server has it: it counts, the rest stays, and a red line says so", exact(414, 28) and CHAT_HAS("mailed 414 items")
+    and CHAT_HAS("UIERROR The mailbox closed"), #SENT)
+  po(5, 180); FRAMES(3); MAIL_BUSY = 2; FIRE("MAIL_FAILED"); FIRE("MAIL_SEND_SUCCESS"); FIRE("MAIL_SUCCESS"); FRAMES(300)
+  CHECK("po letter, another addon's mail command meanwhile: it waits, and the server's answers to it aren't taken for its own", exact(180, 10) and #SENT == 1 and CHAT_HAS("mailed 180 items")
+    and not CHAT_HAS("UIERROR"), CHAT[#CHAT])
+
+  po(5, 180); FRAMES(3)
+  SLASH("po own"); SLASH("all"); SLASH("demo") -- more clicks, on either sender
+  SendMailNameEditBox:SetText("Somebody Else"); FRAMES(300)
+  CHECK("po letter, more clicks (refused), a typed recipient and the demo meanwhile: one letter, to your crafter", exact(180, 10) and #SENT == 1 and not NS.demo
+    and CHAT_HAS("Mail is already sending") and CHAT_HAS("Send PO is still sending"), #SENT)
+
+  -- By hand, the same item too: refused, also while the finished letter waits for another addon's mail command.
+  for _, case in ipairs({ { at = 3, place = 4, id = 9999 }, { at = 3, place = 5, id = LINEN }, { at = 30, place = 12, id = 9999, busy = 1 } }) do
+    po(5, 180); FRAMES(1); MAIL_BUSY = case.busy or 0
+    FRAMES(case.at - 1); FOREIGN[case.place] = case.id; FRAMES(300)
+    CHECK(("po letter, by hand at frame %d in place %d: refused"):format(case.at, case.place), exact(0, 190) and CHAT_HAS("Another addon put items") and next(FOREIGN) == nil, #SENT)
+  end
+  po(13, 440); FRAMES(50); FOREIGN[1] = 9999; FRAMES(300)
+  CHECK("po letter, by hand between two letters: stays on the page, and the send stops", exact(414, 28) and CHAT_HAS("page has items on it") and FOREIGN[1] == 9999, #SENT)
+  po(5, 180); FRAMES(2); MAIL_BUSY = 1000; FRAMES(1100); MAIL_BUSY = 0
+  CHECK("po letter: 15 s at most, then every stack is back", exact(0, 190) and CHAT_HAS("kept the mailbox busy"))
+
+  for _, at in ipairs({ 3, 0 }) do
+    for _, what in ipairs({ "CURSOR_ITEM", "TARGETING" }) do
+      po(5, 180); FRAMES(at); _G[what] = 9999; FRAMES(300)
+      local label = ("po letter, %s at frame %d: "):format(what, at)
+      CHECK(label .. "left alone, the letter goes with its " .. at, _G[what] == 9999 and (SENT[1] and SENT[1].counts[LINEN] or 0) == (at == 3 and 117 or 0)
+        and #SENT < 2 and NS.PO.Sending(), #SENT)
+      _G[what] = nil; FRAMES(300)
+      CHECK(label .. "once it's gone, the rest goes", exact(180, 10))
+    end
+  end
+  TARGETING = true; po(5, 180); FRAMES(1100)
+  CHECK("po letter, held for 15 s: the send stops and says why", exact(0, 190) and CHAT_HAS("Something stayed on your cursor"))
+  SLASH("po own"); FRAMES(300)
+  CHECK("po letter, held for 15 s: the next click waits as long again", NS.PO.Sending())
+  TARGETING = nil; FRAMES(300)
+  TARGETING = true; po(13, 440); FRAMES(600); TARGETING = nil; FRAMES(25); MAIL_BUSY = 34 -- asked every 0.3 s: 10 s
+  for _ = 1, 1200 do if #SENT == 0 then FRAMES(1) end end
+  TARGETING = true; FRAMES(600); TARGETING = nil; FRAMES(300)
+  CHECK("po letter, waits of 10 s before it, once it's filled and before the next: both go", exact(440, 2) and #SENT == 2, #SENT)
+  CURSOR_ITEM = 9999; po(5, 180)
+  CHECK("a Send PO click puts back what you hold, as before", CURSOR_ITEM == nil)
+  SLASH("po auto on"); po(5, 180); close(); RUNTIMERS()
+  CURSOR_ITEM = 9999; FIRE("MAIL_SHOW"); FRAMES(300)
+  CHECK("Send PO's autopilot: never drops what you hold", CURSOR_ITEM == 9999 and #SENT == 0 and NS.PO.Sending(), #SENT)
+  CURSOR_ITEM = nil; FRAMES(300)
+  CHECK("Send PO's autopilot: sends once your cursor is free", exact(180, 10))
+  SLASH("po auto off")
+
+  -- Another player's crafter: filled for you, whatever you typed meanwhile and whoever keeps the mailbox busy.
+  po(5, 180, "Guild Friend"); FRAMES(2); MAIL_BUSY = 1000; SendMailNameEditBox:SetText("Somebody Else"); FRAMES(300); MAIL_BUSY = 0
+  local n, fine = onLetter()
+  CHECK("po letter for another player's crafter: filled, exact and not sent", fine and n == 180 and SendMailNameEditBox:GetText() == "Guild Friend", n)
+  po(5, 180, "Guild Friend"); FRAMES(3); CURSOR_ITEM = 9999; FRAMES(300); CURSOR_ITEM = nil; FRAMES(300)
+  n, fine = onLetter()
+  CHECK("po letter for another player's crafter, something picked up: stays with what it has for you to check", fine and n == 117 and CHAT_HAS("Check it and click Send"), n)
+  local real, money = ClickSendMailItemButton, GetMoney
+  function ClickSendMailItemButton(i, clear) real(i, clear); if i == 3 and not clear then real(i, true); CURSOR_ITEM = LINEN end end -- the game doesn't take it
+  po(5, 180); FRAMES(300)
+  ClickSendMailItemButton = real
+  n, fine = onLetter()
+  CHECK("po letter the game didn't fully take: left for you to check, as before", fine and n == 142 and CHAT_HAS("attached what the game took") and CURSOR_ITEM == nil, n)
+  CURSOR_ITEM = nil
+  GetMoney = function() return 100 end
+  po(5, 180); FRAMES(300)
+  GetMoney = money
+  CHECK("po letter, not enough money for postage: every stack is back", exact(0, 190) and CHAT_HAS("Not enough money"))
+  po(5, 180); MAIL_REFUSED = true; FRAMES(300); MAIL_REFUSED = nil
+  local tries = #SENT
+  SENT = {}
+  CHECK("po letter, the server refuses it (a full mailbox): every stack is back", tries == 1 and exact(0, 190) and CHAT_HAS("didn't go through"), tries)
+  po(5, 180); MAIL_REFUSED = "no answer"; FRAMES(1100); MAIL_REFUSED = nil
+  tries, SENT = #SENT, {}
+  CHECK("po letter, the server never answers: after 15 s every stack is back", tries == 1 and exact(0, 190) and CHAT_HAS("No answer from the server"), tries)
+  po(13, 440); FRAMES(45); MAIL_REFUSED, TARGETING = "no answer", true; FRAMES(800); TARGETING = nil; FRAMES(200); MAIL_REFUSED = nil
+  CHECK("po letter, the server never answers the second one: the first one's 15 s don't end it", #SENT == 2 and NS.PO.Sending(), #SENT)
+  close()
+end

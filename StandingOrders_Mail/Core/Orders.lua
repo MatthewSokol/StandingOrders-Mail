@@ -96,8 +96,9 @@ function Orders.Allocate(needs, stacks, opts)
   return out
 end
 
--- The attachments for one crafter's share: { { bag, slot, id, take, split } }, at most `max` (12), largest stacks
--- first, marked and plain copies as allocated. stacks: { { bag, slot, id, count, marked } }. Returns plan, counts.
+-- The attachments for one crafter's share: { { bag, slot, id, take, split, count, marked } }, at most `max` (12),
+-- largest stacks first, marked and plain copies as allocated. count and marked are the stack's, to see later whether
+-- it changed. stacks: { { bag, slot, id, count, marked } }. Returns plan, counts.
 function Orders.Plan(give, stacks, max)
   local plan, counts, ids = {}, {}, {}
   for id in pairs(give.from) do ids[#ids + 1] = id end
@@ -110,7 +111,7 @@ function Orders.Plan(give, stacks, max)
       for _, s in ipairs(list) do
         if left <= 0 or #plan >= (max or 12) then break end
         local take = math.min(s.count, left)
-        plan[#plan + 1] = { bag = s.bag, slot = s.slot, id = id, take = take, split = take < s.count }
+        plan[#plan + 1] = { bag = s.bag, slot = s.slot, id = id, take = take, split = take < s.count, count = s.count, marked = s.marked }
         left, counts[id] = left - take, (counts[id] or 0) + take
       end
     end

@@ -146,21 +146,24 @@ end
 
 -- Bag stacks that may go: unbound, unlocked, mailable (Select.Mailable: no Junk, nothing Custodian guards,
 -- nothing VendorFlip holds). want: { [id] = true } limits the scan to the items needed.
+local function Stack(bag, slot, want) -- the one in this slot, or nil
+  local info = C.GetContainerItemInfo(bag, slot)
+  if not (info and info.itemID and want[info.itemID]) or info.isLocked then return nil end
+  local level = M.SlotLevel(info.itemID, bag, slot)
+  if not Select.Mailable(info, level, M.CUS and M.CUS.LEVELS, M.HeldByVendorFlip(info.itemID)) then return nil end
+  return { bag = bag, slot = slot, id = info.itemID, count = info.stackCount or 1, marked = (PO.MarksOn() and level == M.MAIL_LEVEL) or nil }
+end
 local function Stacks(want)
-  local out, levels = {}, M.CUS and M.CUS.LEVELS
-  local marks = PO.MarksOn()
+  local out = {}
   for bag = 0, NUM_BAGS do
-    for slot = 1, (C.GetContainerNumSlots(bag) or 0) do
-      local info = C.GetContainerItemInfo(bag, slot)
-      if info and info.itemID and want[info.itemID] and not info.isLocked then
-        local level = M.SlotLevel(info.itemID, bag, slot)
-        if Select.Mailable(info, level, levels, M.HeldByVendorFlip(info.itemID)) then
-          out[#out + 1] = { bag = bag, slot = slot, id = info.itemID, count = info.stackCount or 1, marked = (marks and level == M.MAIL_LEVEL) or nil }
-        end
-      end
-    end
+    for slot = 1, (C.GetContainerNumSlots(bag) or 0) do out[#out + 1] = Stack(bag, slot, want) end
   end
   return out
+end
+-- true while a planned stack (Orders.Plan) is still what the plan was made from: a letter fills over several frames.
+local function AsPlanned(p)
+  local s = Stack(p.bag, p.slot, { [p.id] = true })
+  return s ~= nil and s.count == p.count and s.marked == p.marked
 end
 local function Wanted(needs) local w = {}; for _, n in ipairs(needs) do w[n.id] = true end return w end
 function PO.Shares(needs, skip)
@@ -248,7 +251,8 @@ end
 ---------------------------------------------------------------------------------------------------
 -- Sending: one letter at a time, waiting for the server in between (like Mail marked).
 
-local run = { active = false, id = 0 }
+local run = { active = false, id = 0, n = 0 } -- n counts the sends
+local Later = M.RunTimers(run) -- C_Timer.After that ends with its send
 function PO.Sending() return run.active end
 
 local function Attached()
@@ -280,10 +284,18 @@ local function Finish(problem)
   if run.auto and ns.AutoNext then C_Timer.After(M.NEXT_LETTER, ns.AutoNext) end -- the next autopilot step
 end
 
+-- counts: what this letter was given. Every check runs in the same frame as SendMail, so nothing can change in between.
 local Next
 local function Letter(give, counts)
-  if not run.active then return end
   if not M.MailOpen() then return Finish("The mailbox closed, so Send PO stopped.") end
+  if M.MailBusy() and not run.fill then -- another addon started a mail command while the letter filled
+    run.waited = run.waited + WAIT_TURN
+    if run.waited > WAIT_MAX then
+      if ClearSendMail then ClearSendMail() end
+      return Finish("Another addon kept the mailbox busy, so Send PO stopped.")
+    end
+    return Later(WAIT_TURN, function() Letter(give, counts) end)
+  end
   local items = Attached()
   for id, n in pairs(items) do
     if n > (counts[id] or 0) then -- another addon's items: never in our letters
@@ -306,7 +318,7 @@ local function Letter(give, counts)
     if ClearSendMail then ClearSendMail() end
     return Finish("Not enough money for postage.")
   end
-  run.waiting, run.to, run.items, run.id = true, give.to, items, run.id + 1
+  run.waiting, run.waited, run.to, run.items, run.id = true, 0, give.to, items, run.id + 1
   local id = run.id
   M.Debug("Send PO: letter to %s, %s", give.to, Summary(items))
   ns.LagCount("poletter")
@@ -323,26 +335,43 @@ end
 function Next()
   if not run.active then return end
   if not M.MailOpen() then return Finish("The mailbox closed, so Send PO stopped.") end
-  if M.MailBusy() then
-    run.waited = (run.waited or 0) + WAIT_TURN
-    if run.waited > WAIT_MAX then return Finish("Another addon kept the mailbox busy, so Send PO stopped.") end
-    return C_Timer.After(WAIT_TURN, Next)
+  local wait = M.WaitReason()
+  if wait then
+    run.waited = run.waited + WAIT_TURN
+    if run.waited > WAIT_MAX then return Finish(wait .. ", so Send PO stopped.") end
+    return Later(WAIT_TURN, Next)
   end
   run.waited = 0
   if M.SendSlotsUsed() > 0 then return Finish("The Send Mail page has items on it: send or clear them, then try Send PO again.") end
   local stacks = Stacks(run.want)
   local give = Orders.Allocate(run.needs, stacks, { keep = PO.Keep(), slot = Slot(), skip = run.skip, sent = run.sent })[1]
-  local plan, counts = {}, {}
-  if give then plan, counts = Orders.Plan(give, stacks, ATTACH_MAX) end
+  local plan = give and Orders.Plan(give, stacks, ATTACH_MAX) or {}
   if #plan == 0 then return Finish() end
   if SendMailFrame and not SendMailFrame:IsShown() and MailFrameTab_OnClick then MailFrameTab_OnClick(nil, 2) end
-  for i, p in ipairs(plan) do
-    ClearCursor()
-    if p.split then C.SplitContainerItem(p.bag, p.slot, p.take) else C.PickupContainerItem(p.bag, p.slot) end
-    ClickSendMailItemButton(i)
-    ClearCursor()
+
+  -- One stack per frame, like Mail's other letters. A stack that changed, or something on your cursor or in the
+  -- letter's next place, ends the letter there: what's on it is checked and goes, and the next one is planned from the
+  -- bags as they are then, so a crafter's counts stay exact.
+  local given, place, spent = {}, 0, {}
+  local Step
+  local function Attach()
+    local p = plan[place + 1]
+    if AsPlanned(p) and not GetSendMailItem(place + 1) and not M.CursorBusy() then
+      place = place + 1
+      if p.split then C.SplitContainerItem(p.bag, p.slot, p.take) else C.PickupContainerItem(p.bag, p.slot) end
+      ns.LagLap("pickup")
+      ClickSendMailItemButton(place)
+      ns.LagLap("attach")
+      ClearCursor()
+      ns.LagLap("clear")
+      given[p.id] = (given[p.id] or 0) + p.take
+      if plan[place + 1] then return Later(0, Step) end
+    end
+    if place == 0 then return Later(M.NEXT_LETTER, Next) end -- nothing on it yet: plan again
+    Later(M.ATTACH_SETTLE, function() ns.LagSum("po", spent); Letter(give, given) end)
   end
-  C_Timer.After(M.ATTACH_SETTLE, function() Letter(give, counts) end)
+  function Step() ns.LagTimed(spent, Attach) end
+  Later(0, Step)
 end
 
 local function OnSent()
@@ -353,7 +382,7 @@ local function OnSent()
   for id, c in pairs(run.items) do s[id], n = (s[id] or 0) + c, n + c end
   run.byTo[run.to] = (run.byTo[run.to] or 0) + n
   M.Log("basic", "Send PO: letter %d sent (%d items).", run.letters, n)
-  C_Timer.After(M.NEXT_LETTER, Next)
+  Later(M.NEXT_LETTER, Next)
 end
 local function OnFailed()
   if not (run.active and run.waiting) then return end
@@ -387,11 +416,12 @@ function PO.Send(target, auto)
     end
     return
   end
-  run.active, run.waiting = true, false
+  run.active, run.waiting, run.n, run.waited = true, false, run.n + 1, 0
   ns.LagMark("Send PO started")
   run.needs, run.want, run.skip, run.sent, run.byTo, run.letters, run.auto = list, Wanted(list), skip, {}, {}, 0, auto
   run.fill = t.kind == "crafter" and not Orders.OWN[t.tier] and Settings().review ~= false
   M.Refresh()
+  if not auto then ClearCursor() end -- once, at your click: from here on Send PO waits for your cursor
   Next()
 end
 
