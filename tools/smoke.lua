@@ -749,3 +749,140 @@ if SCENARIO == "mechanic" then
 else
   CHECK("laglens: absent, nothing registered", LagLens == nil and next(LAGLENS.providers) == nil)
 end
+
+-- Letters take time to fill, to settle and to go (FRAMES). Whatever happens meanwhile, every item ends in exactly one
+-- letter to the right character or stays in the bags.
+do
+  SLASH("auto off"); SLASH("model hub")
+  StandingOrdersMailDB.routes["Forever|Horde"] = { items = {}, cats = {} }
+  if StandingOrdersProfessional then PROF_NEEDS, PROF_SHARED, PROF_ENTRIES = {}, {}, {} end
+  local function open() FIRE("MAIL_SHOW"); SLASH("all") end
+  local function close() FIRE("MAIL_CLOSED"); ClearSendMail() end -- the game puts the attachments back
+  local function send(n, id) -- items 1001, 1002, ... (or n stacks of one) in slots 1 to n, and a click on Mail all
+    close(); RUNTIMERS()
+    BAGS[0], SENT, CHAT = {}, {}, {}
+    for i = 1, n do bag(i, id or 1000 + i) end
+    open()
+  end
+  -- Each of the n items is there once: `sent` of them in letters to the bank, the rest in the bags and not locked. And
+  -- the send is over.
+  local function tidy(n, sent)
+    local seen, gone, ok = {}, 0, not StandingOrdersMail:IsSending()
+    for _, l in ipairs(SENT) do
+      ok = ok and l.to == "Bank Keeper" and #l.items > 0
+      for _, id in ipairs(l.items) do seen[id], gone = (seen[id] or 0) + 1, gone + 1 end
+    end
+    for _, info in pairs(BAGS[0]) do seen[info.itemID] = (seen[info.itemID] or 0) + 1; ok = ok and not info.isLocked end
+    for i = 1, n do ok = ok and seen[1000 + i] == 1 end
+    return ok and gone == sent, gone .. " sent in " .. #SENT .. " letters"
+  end
+
+  -- The mailbox closes before the letter goes (away 20 s: a loading screen), opens again and gets a click at once: the
+  -- first send's timers do nothing in the second.
+  for _, case in ipairs({ { n = 5, at = 8, away = 0 }, { n = 5, at = 8, away = 20 } }) do
+    local label = ("closed at frame %d of a letter of %d, back after %d s: "):format(case.at, case.n, case.away)
+    send(case.n); FRAMES(case.at); close()
+    CHECK(label .. "nothing sent, nothing lost, and a red line says so", tidy(case.n, 0) and CHAT_HAS("UIERROR The mailbox closed"))
+    CLOCK, CHAT = CLOCK + case.away, {}
+    if case.away > 0 then FIRE("PLAYER_ENTERING_WORLD"); FRAMES(60) end
+    open(); FRAMES(300)
+    CHECK(label .. "one letter with everything, and no error", tidy(case.n, case.n) and #SENT == 1 and not CHAT_HAS("UIERROR"), CHAT[#CHAT])
+  end
+
+  -- The same in the half second between two letters, and while the server has the first one.
+  send(13); FRAMES(45); close(); CHAT = {}; open(); FRAMES(300)
+  CHECK("closed between two letters, back at once: the rest goes in one letter, and no error", tidy(13, 13) and #SENT == 2 and not CHAT_HAS("UIERROR"), CHAT[#CHAT])
+  -- And while a letter waits: the next one for your cursor, or a finished one for another addon's mail command.
+  for _, case in ipairs({ { "TARGETING", at = 45 }, { "MAIL_BUSY", at = 3 } }) do
+    send(13); FRAMES(case.at); _G[case[1]] = 1000; FRAMES(45); close()
+    TARGETING, MAIL_BUSY, CHAT = nil, 0, {}
+    open(); FRAMES(300)
+    CHECK(("closed while a letter waits (%s at frame %d), back at once: everything goes once, and no error"):format(case[1], case.at),
+      tidy(13, 13) and #SENT == 2 and not CHAT_HAS("UIERROR"), CHAT[#CHAT])
+  end
+  send(13)
+  for _ = 1, 60 do if #SENT == 0 then FRAMES(1) end end
+  close(); FRAMES(300)
+  CHECK("closed while the server has a letter: it counts, the rest stays, and a red line says so", tidy(13, 12) and CHAT_HAS("Mailed 12 stacks")
+    and CHAT_HAS("UIERROR The mailbox closed"), #SENT)
+  send(7); FRAMES(3); MAIL_BUSY = 2; FIRE("MAIL_FAILED"); FIRE("MAIL_SEND_SUCCESS"); FIRE("MAIL_SUCCESS"); FRAMES(300)
+  CHECK("another addon's mail command meanwhile: the letter waits, and the server's answers to it aren't taken for its own", tidy(7, 7) and #SENT == 1 and not CHAT_HAS("UIERROR"), CHAT[#CHAT])
+
+  -- Something put on the page by hand while the letter settles (one more stack of what's on it, too), or while it waits
+  -- for another addon's mail command: it never goes along. The page is cleared and the send stops.
+  for _, case in ipairs({ { at = 5, place = 12 }, { at = 5, place = 11, id = 1003 }, { at = 30, place = 12, busy = 1 } }) do
+    send(7); FRAMES(1); MAIL_BUSY = case.busy or 0
+    FRAMES(case.at - 1); FOREIGN[case.place] = case.id or 9999; FRAMES(300)
+    CHECK(("by hand at frame %d in place %d: refused"):format(case.at, case.place), tidy(7, 0) and CHAT_HAS("Another addon put items") and next(FOREIGN) == nil, #SENT)
+  end
+  send(13); FRAMES(45); FOREIGN[1] = 9999; FRAMES(300)
+  CHECK("by hand between two letters: stays on the page, and the send stops", tidy(13, 12) and CHAT_HAS("Another addon put items") and FOREIGN[1] == 9999, #SENT)
+  local real, guarded = ClickSendMailItemButton, { [1003] = true }
+  function ClickSendMailItemButton(i, clear) -- a guard (Custodian's) takes some off in the same call
+    real(i, clear)
+    if not clear and guarded[select(2, GetSendMailItem(i))] then real(i, true) end
+  end
+  send(7); FRAMES(300)
+  CHECK("an item a guard takes off stays and isn't tried again, the others go", tidy(7, 6) and #SENT == 1 and CHAT_HAS("Mailed 6 stacks"), #SENT)
+  for i = 1, 12 do guarded[1000 + i] = true end
+  send(13); FRAMES(300)
+  CHECK("a guard takes off a whole letter: its items stay, the rest goes", tidy(13, 1), #SENT)
+  send(13); FRAMES(40); close(); ClickSendMailItemButton, CHAT = real, {}
+  open(); FRAMES(300)
+  CHECK("closed after a letter that a guard emptied, back at once: everything goes once, and no error", tidy(13, 13) and #SENT == 2 and not CHAT_HAS("UIERROR"), CHAT[#CHAT])
+
+  -- Something on your cursor stays there: the letter goes, and the next one waits until the cursor is free.
+  for _, case in ipairs({ { at = 20, on = 12 } }) do
+    for _, what in ipairs({ "CURSOR_ITEM", "TARGETING" }) do
+      send(13); FRAMES(case.at); _G[what] = 9999; FRAMES(300)
+      local label = ("%s at frame %d: "):format(what, case.at)
+      CHECK(label .. "left alone, the letter goes with its " .. case.on, _G[what] == 9999 and #SENT == 1 and #SENT[1].items == case.on and StandingOrdersMail:IsSending(), #SENT)
+      _G[what] = nil; FRAMES(300)
+      CHECK(label .. "once it's gone, the rest goes", tidy(13, 13) and #SENT == 2, #SENT)
+    end
+  end
+  TARGETING = true; send(3); FRAMES(1100)
+  CHECK("held for 15 s: the send stops and says why", tidy(3, 0) and CHAT_HAS("Something stayed on your cursor"))
+  SLASH("all"); FRAMES(300)
+  CHECK("held for 15 s: the next click waits as long again", StandingOrdersMail:IsSending())
+  TARGETING = nil; FRAMES(300)
+  CHECK("held for 15 s: and then sends", tidy(3, 3))
+  TARGETING = true; send(13); FRAMES(600); TARGETING = nil; FRAMES(45); TARGETING = true; FRAMES(600); TARGETING = nil; FRAMES(300)
+  CHECK("held for 10 s before each of two letters: both go", tidy(13, 13) and #SENT == 2, #SENT)
+  CURSOR_ITEM = 9999; send(2)
+  CHECK("a click puts back what you hold, as before", CURSOR_ITEM == nil)
+  SLASH("auto all"); FRAMES(300); close(); SENT, BAGS[0] = {}, {}; bag(1, 1001)
+  CURSOR_ITEM = 9999; FIRE("MAIL_SHOW"); FRAMES(300)
+  CHECK("autopilot: never drops what you hold", CURSOR_ITEM == 9999 and #SENT == 0 and StandingOrdersMail:IsSending())
+  CURSOR_ITEM = nil; FRAMES(300)
+  CHECK("autopilot: sends once your cursor is free", tidy(1, 1))
+  close(); bag(1, 1001); MAIL_REFUSED = "no answer"; FIRE("MAIL_SHOW"); FRAMES(1100); MAIL_REFUSED = nil
+  FIRE("BAG_UPDATE_DELAYED"); FRAMES(300)
+  CHECK("autopilot: no answer from the server: the item is back, and it doesn't try again by itself", #SENT == 2 and not BAGS[0][1].isLocked, #SENT)
+  SLASH("auto off")
+
+  send(13); FRAMES(45); MAIL_BUSY = 1000; FRAMES(60)
+  local early = GetSendMailItem(1)
+  FRAMES(1000); MAIL_BUSY = 0
+  CHECK("another addon's mail command for 15 s between two letters: the next one isn't started, and the send stops", not early and tidy(13, 12)
+    and CHAT_HAS("kept the mailbox busy"), #SENT)
+  send(7); FRAMES(2); MAIL_BUSY = 1000; FRAMES(1100); MAIL_BUSY = 0
+  CHECK("another addon's mail command for 15 s: the send stops, every item is back", tidy(7, 0) and CHAT_HAS("kept the mailbox busy"))
+  local money = GetMoney
+  GetMoney = function() return 100 end
+  send(7); FRAMES(300)
+  GetMoney = money
+  CHECK("not enough money for postage: nothing sent, every item is back", tidy(7, 0) and CHAT_HAS("Not enough money"))
+  send(13, 1001); FRAMES(300)
+  CHECK("13 stacks of one item: all go", next(BAGS[0]) == nil and #SENT == 2 and #SENT[1].items == 12, #SENT)
+  send(12); MAIL_REFUSED = true; FRAMES(300); MAIL_REFUSED = nil
+  local tries = #SENT
+  SENT = {}
+  CHECK("the server refuses the letter (a full mailbox): every item is back", tries == 1 and tidy(12, 0) and CHAT_HAS("didn't go through"), tries)
+  send(12); MAIL_REFUSED = "no answer"; FRAMES(1100); MAIL_REFUSED = nil
+  tries, SENT = #SENT, {}
+  CHECK("the server never answers: after 15 s every item is back", tries == 1 and tidy(12, 0) and CHAT_HAS("No answer from the server"), tries)
+  send(13); FRAMES(45); MAIL_REFUSED, TARGETING = "no answer", true; FRAMES(800); TARGETING = nil; FRAMES(200); MAIL_REFUSED = nil
+  CHECK("the server never answers the second letter: the first one's 15 s don't end it", #SENT == 2 and StandingOrdersMail:IsSending(), #SENT)
+  close()
+end

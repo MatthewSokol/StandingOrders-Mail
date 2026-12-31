@@ -83,17 +83,30 @@ end
 
 -- Timers wait in a queue; RUNTIMERS drains it (timers added while draining run too).
 -- The clock moves on by each timer's delay as it runs, so waits that count seconds (GetTime) end.
+-- FRAMES(n) plays n frames of 1/60 s instead (FRAME counts them): a timer runs in the first frame after it's due, and
+-- one set in a frame waits for the next, like the game's.
 local timers = {}
-CLOCK = 1
-C_Timer = { After = function(d, f) timers[#timers + 1] = { d = d or 0, f = f } end }
+CLOCK, FRAME = 1, 0
+C_Timer = { After = function(d, f) timers[#timers + 1] = { d = d or 0, at = CLOCK + (d or 0), f = f } end }
+local function runTimer(t)
+  local ok, err = xpcall(t.f, debug.traceback)
+  if not ok then log("ERROR in timer: " .. err) end
+end
 function RUNTIMERS()
   local n = 0
   while #timers > 0 and n < 500 do
     local t = table.remove(timers, 1)
     n = n + 1
     CLOCK = CLOCK + t.d
-    local ok, err = xpcall(t.f, debug.traceback)
-    if not ok then log("ERROR in timer: " .. err) end
+    runTimer(t)
+  end
+end
+function FRAMES(n)
+  for _ = 1, n do
+    FRAME, CLOCK = FRAME + 1, CLOCK + 1 / 60
+    local waiting = timers
+    timers = {}
+    for _, t in ipairs(waiting) do if t.at <= CLOCK then runTimer(t) else timers[#timers + 1] = t end end
   end
 end
 
@@ -111,19 +124,33 @@ end
 BAGS = { [0] = {} }
 SENT = {}
 local attached, cursor = {}, nil
+-- Yours on the cursor: CURSOR_ITEM = an item ID, TARGETING = true for a spell waiting for its target. Mail never
+-- picks an item up then: the game would swap the two, or cast the spell on it.
+local function hold(c)
+  if CURSOR_ITEM or TARGETING then log("FAIL  an item picked up with something of yours on the cursor") end
+  cursor = c
+end
 C_Container = {
   GetContainerNumSlots = function(bag) return BAGS[bag] and 20 or 0 end,
   GetContainerItemInfo = function(bag, slot) return BAGS[bag] and BAGS[bag][slot] end,
-  PickupContainerItem = function(bag, slot) if SCENARIO == "mechanic" then PRECISE = PRECISE + 0.01 end cursor = { bag = bag, slot = slot } end,
+  PickupContainerItem = function(bag, slot) if SCENARIO == "mechanic" then PRECISE = PRECISE + 0.01 end hold({ bag = bag, slot = slot }) end,
   -- Part of a stack on the cursor: attached as `split` of it, and the stack keeps the rest when the letter goes.
-  SplitContainerItem = function(bag, slot, n) cursor = { bag = bag, slot = slot, split = n } end,
+  SplitContainerItem = function(bag, slot, n) hold({ bag = bag, slot = slot, split = n }) end,
 }
-function ClearCursor() cursor = nil end
+function ClearCursor() cursor, CURSOR_ITEM = nil, nil end
+function SpellIsTargeting() return TARGETING ~= nil end
 -- Another addon's items on the Send Mail page: FOREIGN[slot] = itemID. FOREIGN_ON_ATTACH = itemID puts one
 -- in slot 12 the next time something is attached (another addon filling the page mid-letter). MAIL_BUSY = n
 -- makes C_Mail.IsCommandPending say yes n more times (another addon's mail command in flight).
+-- clear: a right-click on an attachment takes it off again.
 FOREIGN = {}
-function ClickSendMailItemButton(i)
+function ClickSendMailItemButton(i, clear)
+  if clear then
+    local info = attached[i] and BAGS[attached[i].bag][attached[i].slot]
+    if info then info.isLocked = nil end
+    attached[i] = nil
+    return
+  end
   if not cursor then return end
   local info = BAGS[cursor.bag][cursor.slot]
   if info and not info.isLocked then info.isLocked = true; attached[i] = cursor end
@@ -148,7 +175,9 @@ function ClearSendMail()
   FOREIGN = {}
 end
 -- SENT[n] = { to, subject, body, items = { the itemID of each attachment }, counts = { [itemID] = n } }.
+-- MAIL_REFUSED = true: the server says no, as it does for a full mailbox. "no answer": it says nothing at all.
 function SendMail(to, subject, body)
+  if MAIL_BUSY > 0 then log("FAIL  a letter sent into another addon's mail command") end
   local items, counts = {}, {}
   for _, a in pairs(attached) do
     local info = BAGS[a.bag][a.slot]
@@ -156,8 +185,8 @@ function SendMail(to, subject, body)
     counts[info.itemID] = (counts[info.itemID] or 0) + (a.split or info.stackCount or 1)
   end
   SENT[#SENT + 1] = { to = to, subject = subject, body = body, items = items, counts = counts }
-  if SCENARIO == "fail" then
-    C_Timer.After(0, function() FIRE("MAIL_FAILED") end)
+  if SCENARIO == "fail" or MAIL_REFUSED then
+    if MAIL_REFUSED ~= "no answer" then C_Timer.After(0, function() FIRE("MAIL_FAILED") end) end
   else
     for _, a in pairs(attached) do
       local info = BAGS[a.bag][a.slot]

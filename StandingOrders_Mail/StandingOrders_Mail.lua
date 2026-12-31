@@ -631,6 +631,16 @@ local function MailBusy()
   return (C_Mail and C_Mail.IsCommandPending and C_Mail.IsCommandPending()) and true or false
 end
 
+-- Something of yours on the cursor (an item, a spell, coins), or a spell waiting for its target. Picking up an item
+-- would swap with the first or be the second's target, and ClearCursor would drop what you hold.
+local function CursorBusy()
+  return (GetCursorInfo and GetCursorInfo() ~= nil) or (SpellIsTargeting and SpellIsTargeting()) or false
+end
+-- Why a letter has to wait for its turn (WAIT_MAX seconds at most), or nil.
+local function WaitReason()
+  return MailBusy() and "Another addon kept the mailbox busy" or CursorBusy() and "Something stayed on your cursor" or nil
+end
+
 -- true when every item on the Send Mail page is one Mail attached (tried: the bag items it put there).
 local function OnlyOurs(tried)
   local ours = {}
@@ -648,7 +658,16 @@ end
 ---------------------------------------------------------------------------------------------------
 -- Sending: up to 12 items per letter, one letter at a time, waiting for the server in between.
 
-local run = { active = false, id = 0 }
+local run = { active = false, id = 0, n = 0 } -- n counts the sends
+-- C_Timer.After for one send: once that send has ended the timer does nothing, even when the next one is already
+-- running (the mailbox closed, opened again and a click, all within a timer's time). Else both would work on one letter.
+local function RunTimers(r)
+  return function(delay, fn)
+    local n = r.n
+    C_Timer.After(delay, function() if r.active and r.n == n then fn() end end)
+  end
+end
+local Later = RunTimers(run)
 -- Sendable stacks already seen this mailbox visit: the autopilot runs again only when more arrive (mail taken
 -- by an Open All button: Posty's, TradeSkillMaster's, Bulk Mail Inbox's, ForeverMail's, Kerzo's).
 local arrivedBase = 0
@@ -688,7 +707,7 @@ local function OnSent()
   run.sent = run.sent + run.batch
   run.byDest[run.dest] = (run.byDest[run.dest] or 0) + run.batch
   Log("basic", "Letter %d sent (%d items).", run.letters, run.batch)
-  C_Timer.After(NEXT_LETTER, SendLetter)
+  Later(NEXT_LETTER, SendLetter)
 end
 
 local function OnFailed()
@@ -703,10 +722,11 @@ end
 local function DoLetter()
   if not run.active then return end
   if not mailOpen then return Finish("The mailbox closed, so sending stopped.") end
-  if MailBusy() then
-    run.waited = (run.waited or 0) + WAIT_TURN
-    if run.waited > WAIT_MAX then return Finish("Another addon kept the mailbox busy, so sending stopped. Click Mail marked or Mail all to try again.") end
-    return C_Timer.After(WAIT_TURN, SendLetter)
+  local wait = WaitReason()
+  if wait then
+    run.waited = run.waited + WAIT_TURN
+    if run.waited > WAIT_MAX then return Finish(wait .. ", so sending stopped. Click Mail marked or Mail all to try again.") end
+    return Later(WAIT_TURN, SendLetter)
   end
   run.waited = 0
   if SendSlotsUsed() > 0 then return Finish(NOT_OURS) end
@@ -716,9 +736,7 @@ local function DoLetter()
   if #items == 0 then return Finish() end
 
   run.dest = items[1].to
-  ClearCursor()
-  ns.LagLap("clear")
-  local tried = {}
+  local tried, waited = {}, 0
   for _, it in ipairs(items) do
     if #tried >= ATTACH_MAX then break end
     if it.to == run.dest then
@@ -732,9 +750,17 @@ local function DoLetter()
     end
   end
 
-  C_Timer.After(ATTACH_SETTLE, function()
-    if not run.active then return end
+  -- The finished letter: every check runs in the same frame as SendMail, so nothing can change in between.
+  local function Settle()
     if not mailOpen then return Finish("The mailbox closed, so sending stopped.") end
+    if MailBusy() then -- another addon started a mail command while the items settled
+      waited = waited + WAIT_TURN
+      if waited > WAIT_MAX then
+        if ClearSendMail then ClearSendMail() end
+        return Finish("Another addon kept the mailbox busy, so sending stopped. Click Mail marked or Mail all to try again.")
+      end
+      return Later(WAIT_TURN, Settle)
+    end
     local attached = SendSlotsUsed()
     -- Anything that didn't attach (the game refused it) is skipped for the rest of this run.
     for _, it in ipairs(tried) do
@@ -745,7 +771,7 @@ local function DoLetter()
       end
     end
     if attached == 0 then
-      if next(run.skip) then return C_Timer.After(NEXT_LETTER, SendLetter) end
+      if next(run.skip) then return Later(NEXT_LETTER, SendLetter) end
       return Finish("Couldn't attach any items to the letter.")
     end
     if not OnlyOurs(tried) then
@@ -757,34 +783,21 @@ local function DoLetter()
       if ClearSendMail then ClearSendMail() end
       return Finish("Not enough money for postage.")
     end
-    local waited = 0
-    local function SendNow()
-      if not run.active then return end
-      if not mailOpen then return Finish("The mailbox closed, so sending stopped.") end
-      if MailBusy() then -- another addon started a mail command while the items settled
-        waited = waited + WAIT_TURN
-        if waited > WAIT_MAX then
-          if ClearSendMail then ClearSendMail() end
-          return Finish("Another addon kept the mailbox busy, so sending stopped. Click Mail marked or Mail all to try again.")
-        end
-        return C_Timer.After(WAIT_TURN, SendNow)
+    run.batch, run.waiting = attached, true
+    run.id = run.id + 1
+    local id = run.id
+    Debug("sending letter with %d items to %s", attached, run.dest)
+    ns.LagCount("letter")
+    SendMail(run.dest, ("Standing Orders: %d item%s"):format(attached, attached == 1 and "" or "s"), "")
+    C_Timer.After(SERVER_TIMEOUT, function()
+      if run.active and run.waiting and run.id == id then
+        run.waiting = false
+        if ClearSendMail then ClearSendMail() end
+        Finish("No answer from the server, so sending stopped.")
       end
-      run.batch, run.waiting = attached, true
-      run.id = run.id + 1
-      local id = run.id
-      Debug("sending letter with %d items to %s", attached, run.dest)
-      ns.LagCount("letter")
-      SendMail(run.dest, ("Standing Orders: %d item%s"):format(attached, attached == 1 and "" or "s"), "")
-      C_Timer.After(SERVER_TIMEOUT, function()
-        if run.active and run.waiting and run.id == id then
-          run.waiting = false
-          if ClearSendMail then ClearSendMail() end
-          Finish("No answer from the server, so sending stopped.")
-        end
-      end)
-    end
-    SendNow()
-  end)
+    end)
+  end
+  Later(ATTACH_SETTLE, Settle)
 end
 function SendLetter() return ns.LagTimed("letter", DoLetter) end
 
@@ -885,10 +898,11 @@ local function DoSend(auto, mode, anyway)
   end
   if Mode() == "all" and not CUS then Warn(CUS_NAME .. " isn't installed, so nothing is protected: every unbound item goes.") end
   if not FindAlt(dest) and not IsMe(dest) then Warn("Sending to %s, who isn't one of your characters.", dest) end
-  run.active, run.waiting = true, false
+  run.active, run.waiting, run.n, run.waited = true, false, run.n + 1, 0
   ns.LagMark("send started")
   run.dest, run.sent, run.letters, run.batch, run.skip, run.auto, run.byDest = dest, 0, 0, 0, {}, auto, {}
   RefreshUI()
+  if not auto then ClearCursor() end -- once, at your click: from here on Mail waits for your cursor
   SendLetter()
 end
 -- Timed for LagLens: a click that takes long reports its slowest parts (LagLensReports.lua).

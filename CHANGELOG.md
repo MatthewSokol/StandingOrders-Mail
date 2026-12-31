@@ -14,6 +14,9 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 
 ### Fixed
 
+- **What you hold stays on your cursor:** Mail marked and Mail all used to drop it at the start of every letter. Now they wait until your cursor is free (up to 15 seconds), on the autopilot too. Only your own click on the button puts back what you hold, as before.
+- **Closing and reopening the mailbox while Mail sends:** clicking again right away could end in "Couldn't attach any items to the letter" although they had gone.
+- **A last look at every letter:** when a finished letter has to wait for another addon's mail command, Mail checks it again before it sends, so nothing that was added meanwhile goes along.
 - **No bank character set:** the mailbox buttons say "(no bank)" instead of "(0)", which looked like nothing was marked. Their tooltip names the ruleset and faction, and a click lets you pick one.
 - **Conjured food and water:** never counted or picked for a letter, since the game refuses to mail them. A marked stack used to stay in the count forever.
 - **Mail marked sends only marked items:** it used to send unmarked ones too when their category or item had a route (potions and scrolls with a consumables route, for one). A route now only decides who gets a marked item. Mail all still sends every routed item, and the bank still forwards them with either button.
