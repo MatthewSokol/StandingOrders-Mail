@@ -142,8 +142,8 @@ function SpellIsTargeting() return TARGETING ~= nil end
 -- Another addon's items on the Send Mail page: FOREIGN[slot] = itemID. FOREIGN_ON_ATTACH = itemID puts one
 -- in slot 12 the next time something is attached (another addon filling the page mid-letter). MAIL_BUSY = n
 -- makes C_Mail.IsCommandPending say yes n more times (another addon's mail command in flight).
--- clear: a right-click on an attachment takes it off again.
-FOREIGN = {}
+-- clear: a right-click on an attachment takes it off again. ATTACHES[frame] = how many were put on in it.
+FOREIGN, ATTACHES = {}, {}
 function ClickSendMailItemButton(i, clear)
   if clear then
     local info = attached[i] and BAGS[attached[i].bag][attached[i].slot]
@@ -152,6 +152,9 @@ function ClickSendMailItemButton(i, clear)
     return
   end
   if not cursor then return end
+  if GetSendMailItem(i) then log("FAIL  an item put on a place of the letter that was taken") end
+  ATTACHES[FRAME] = (ATTACHES[FRAME] or 0) + 1
+  if SCENARIO == "mechanic" then PRECISE = PRECISE + 0.0004 end
   local info = BAGS[cursor.bag][cursor.slot]
   if info and not info.isLocked then info.isLocked = true; attached[i] = cursor end
   cursor = nil
@@ -174,7 +177,7 @@ function ClearSendMail()
   attached = {}
   FOREIGN = {}
 end
--- SENT[n] = { to, subject, body, items = { the itemID of each attachment }, counts = { [itemID] = n } }.
+-- SENT[n] = { to, subject, body, items = { the itemID of each attachment }, counts = { [itemID] = n }, at = CLOCK }.
 -- MAIL_REFUSED = true: the server says no, as it does for a full mailbox. "no answer": it says nothing at all.
 function SendMail(to, subject, body)
   if MAIL_BUSY > 0 then log("FAIL  a letter sent into another addon's mail command") end
@@ -184,7 +187,7 @@ function SendMail(to, subject, body)
     items[#items + 1] = info.itemID
     counts[info.itemID] = (counts[info.itemID] or 0) + (a.split or info.stackCount or 1)
   end
-  SENT[#SENT + 1] = { to = to, subject = subject, body = body, items = items, counts = counts }
+  SENT[#SENT + 1] = { to = to, subject = subject, body = body, items = items, counts = counts, at = CLOCK }
   if SCENARIO == "fail" or MAIL_REFUSED then
     if MAIL_REFUSED ~= "no answer" then C_Timer.After(0, function() FIRE("MAIL_FAILED") end) end
   else
