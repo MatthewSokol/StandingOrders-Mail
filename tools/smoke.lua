@@ -720,12 +720,23 @@ if SCENARIO == "mechanic" then
   CHECK("laglens: bag scans and refreshes counted", (c["StandingOrders_Mail:bagscan"] or 0) > 0 and (c["StandingOrders_Mail:refresh"] or 0) > 0)
   CHECK("laglens: letters counted, sends marked", (c["StandingOrders_Mail:letter"] or 0) > 0 and table.concat(LAGLENS.marks, "|"):find("StandingOrders_Mail:send started", 1, true) ~= nil,
     table.concat(LAGLENS.marks, "|"))
-  -- The first send: 12 items picked up in the click (120 ms), the 13th in the next letter (10 ms, not slow).
-  local slow = {}
-  for _, m in ipairs(LAGLENS.marks) do if m:find("slow ", 1, true) then slow[#slow + 1] = m end end
-  CHECK("laglens: a slow click marks its slowest part", slow[1] == "StandingOrders_Mail:slow click 120ms: pickup 120", table.concat(slow, "|"))
-  CHECK("laglens: a quick letter isn't marked", not table.concat(slow, "|"):find("letter 10ms", 1, true))
-  local before = #LAGLENS.marks
+  -- The first send: the click picks nothing up. Its letter takes 12 items of 10.4 ms, one per frame, and is marked once,
+  -- with the sum and the longest frame; the 13th in the next letter isn't.
+  local marks = table.concat(LAGLENS.marks, "|")
+  CHECK("laglens: a letter says how it was spread, and no frame was slow", marks:find("StandingOrders_Mail:letter 125ms in 12 frames, worst 10: pickup 120, attach 5", 1, true)
+    and not marks:find(":slow ", 1, true), marks)
+  CHECK("laglens: a quick letter isn't marked", not marks:find("letter 10ms", 1, true))
+  local before, sum = #LAGLENS.marks, {}
+  for _, s in ipairs({ 0.012, 0.024, 0.061, 0.005 }) do NS.LagTimed(sum, function() PRECISE = PRECISE + s; NS.LagLap("pickup") end) end
+  NS.LagSum("letter", sum)
+  sum = {} -- and a letter with one item
+  NS.LagTimed(sum, function() PRECISE = PRECISE + 0.03; NS.LagLap("attach") end)
+  NS.LagSum("letter", sum)
+  marks = table.concat(LAGLENS.marks, "|", before + 1)
+  CHECK("laglens: only a letter's first slow step is marked at once", marks == "StandingOrders_Mail:slow item 24ms: pickup 24|"
+    .. "StandingOrders_Mail:letter 102ms in 4 frames, worst 61: pickup 102|"
+    .. "StandingOrders_Mail:slow item 30ms: attach 30|StandingOrders_Mail:letter 30ms in 1 frame, worst 30: attach 30", marks)
+  before = #LAGLENS.marks
   NS.LagTimed("click", function()
     for i = 1, 12 do PRECISE = PRECISE + 0.1 + i / 1000; NS.LagLap("part" .. i) end
   end)
@@ -760,12 +771,12 @@ do
   local function close() FIRE("MAIL_CLOSED"); ClearSendMail() end -- the game puts the attachments back
   local function send(n, id) -- items 1001, 1002, ... (or n stacks of one) in slots 1 to n, and a click on Mail all
     close(); RUNTIMERS()
-    BAGS[0], SENT, CHAT = {}, {}, {}
+    BAGS[0], SENT, CHAT, ATTACHES = {}, {}, {}, {}
     for i = 1, n do bag(i, id or 1000 + i) end
     open()
   end
-  -- Each of the n items is there once: `sent` of them in letters to the bank, the rest in the bags and not locked. And
-  -- the send is over.
+  -- Each of the n items is there once: `sent` of them in letters to the bank, the rest in the bags and not locked. No
+  -- frame put two on a letter, and the send is over.
   local function tidy(n, sent)
     local seen, gone, ok = {}, 0, not StandingOrdersMail:IsSending()
     for _, l in ipairs(SENT) do
@@ -774,26 +785,76 @@ do
     end
     for _, info in pairs(BAGS[0]) do seen[info.itemID] = (seen[info.itemID] or 0) + 1; ok = ok and not info.isLocked end
     for i = 1, n do ok = ok and seen[1000 + i] == 1 end
+    for _, k in pairs(ATTACHES) do ok = ok and k == 1 end
     return ok and gone == sent, gone .. " sent in " .. #SENT .. " letters"
   end
 
+  for _, n in ipairs({ 1, 7, 12, 13 }) do
+    InCombatLockdown = function() return n == 7 end -- a fight changes nothing
+    send(n)
+    local click = CLOCK
+    FRAMES(300)
+    CHECK("letter of " .. n .. ": one item per frame, each sent once", tidy(n, n) and SENT[1].subject == ("Standing Orders: %d item%s"):format(math.min(n, 12), n == 1 and "" or "s"))
+    CHECK("letter of " .. n .. ": goes 0.3 s after its last item", math.abs(SENT[1].at - click - 0.3 - math.min(n, 12) / 60) < 0.02, SENT[1].at - click)
+  end
+  InCombatLockdown = nil
+  if SCENARIO == "mechanic" then -- slow bag scans: the click itself says where its time went, and so does the next letter's scan
+    local slots, before = C_Container.GetContainerNumSlots, #LAGLENS.marks
+    C_Container.GetContainerNumSlots = function(bag) PRECISE = PRECISE + 0.003; return slots(bag) end
+    send(13); FRAMES(100)
+    C_Container.GetContainerNumSlots = slots
+    local marks = table.concat(LAGLENS.marks, "|", before + 1)
+    CHECK("laglens: a slow click marks its slowest part", marks:find("^StandingOrders_Mail:send started|StandingOrders_Mail:slow click %d+ms: %a+ %d+"), marks)
+    CHECK("laglens: a slow scan before a later letter marks its slowest part, too", marks:find("StandingOrders_Mail:slow scan %d+ms: collect %d+"), marks)
+  end
+
+  -- The bags change while a letter fills: the item in 5 moves, 6 and 7 swap, 8 is locked for a moment, the stack in 9
+  -- grows, 10 is a soulbound copy now and 11 gets marked Locked. Those slots are left alone, and what may still go is in
+  -- the next letter.
+  send(12); FRAMES(3)
+  local b, kept = BAGS[0], StandingOrdersCustodian and 2 or 1
+  b[20], b[5], b[6], b[7] = b[5], nil, b[7], b[6]
+  b[8].isLocked, b[9].stackCount, b[10].isBound = true, 3, true
+  if StandingOrdersCustodian then CUS_LEVELS[1011] = StandingOrdersCustodian.LEVELS.LOCK end
+  FRAMES(15); b[8].isLocked = nil; FRAMES(300)
+  CHECK("bags change meanwhile: every item sent once, or kept", tidy(12, 12 - kept))
+  CHECK("bags change meanwhile: a changed slot isn't touched, its item goes in the next letter", #SENT == 2 and #SENT[1].items == 7 - kept
+    and #SENT[2].items == 5 and b[10] ~= nil, #SENT[1].items)
+  if StandingOrdersCustodian then CUS_LEVELS[1011] = nil end
+
+  send(12); FRAMES(4)
+  SLASH("all"); SLASH("marked"); SLASH("po own") -- more clicks, on Send PO too
+  SendMailNameEditBox:SetText("Somebody Else"); SendMailSubjectEditBox:SetText("Re: hello") -- you answer a letter
+  SLASH("demo"); FRAMES(300)
+  CHECK("more clicks, a typed recipient and the demo meanwhile: one letter, to the bank", tidy(12, 12) and #SENT == 1
+    and SENT[1].subject == "Standing Orders: 12 items" and not NS.demo
+    and not CHAT_HAS("already has items"), #SENT)
+  send(7); FRAMES(3); StandingOrdersMailDB.dest["Forever|Horde"] = { name = "Tailor Alt" }; FRAMES(300)
+  CHECK("another bank character meanwhile: what isn't on the letter yet goes to the new one", #SENT == 2 and SENT[1].to == "Bank Keeper" and #SENT[1].items == 3
+    and SENT[2].to == "Tailor Alt" and #SENT[2].items == 4, #SENT)
+  StandingOrdersMailDB.dest["Forever|Horde"] = { name = "Bank Keeper" }
+  send(5); FRAMES(8); SendMail("Somebody Else", "Hello", ""); FRAMES(300) -- you type a name and click the game's own Send
+  CHECK("you send the letter yourself meanwhile: Mail doesn't count it, and stops", #SENT == 1 and next(BAGS[0]) == nil and not StandingOrdersMail:IsSending()
+    and CHAT_HAS("Couldn't attach any items") and not CHAT_HAS("Mailed"), #SENT)
+
   -- The mailbox closes before the letter goes (away 20 s: a loading screen), opens again and gets a click at once: the
   -- first send's timers do nothing in the second.
-  for _, case in ipairs({ { n = 5, at = 8, away = 0 }, { n = 5, at = 8, away = 20 } }) do
+  for _, case in ipairs({ { n = 5, at = 0, away = 0 }, { n = 5, at = 8, away = 0 }, { n = 5, at = 8, away = 20 }, { n = 12, at = 5, away = 0 }, { n = 12, at = 5, away = 20 } }) do
     local label = ("closed at frame %d of a letter of %d, back after %d s: "):format(case.at, case.n, case.away)
     send(case.n); FRAMES(case.at); close()
     CHECK(label .. "nothing sent, nothing lost, and a red line says so", tidy(case.n, 0) and CHAT_HAS("UIERROR The mailbox closed"))
     CLOCK, CHAT = CLOCK + case.away, {}
     if case.away > 0 then FIRE("PLAYER_ENTERING_WORLD"); FRAMES(60) end
     open(); FRAMES(300)
-    CHECK(label .. "one letter with everything, and no error", tidy(case.n, case.n) and #SENT == 1 and not CHAT_HAS("UIERROR"), CHAT[#CHAT])
+    CHECK(label .. "one letter with everything, and no error", tidy(case.n, case.n) and #SENT == 1 and not CHAT_HAS("UIERROR")
+      and not table.concat(LAGLENS.marks, "|"):find("in 17 frames", 1, true), CHAT[#CHAT]) -- 5 of the first letter and 12
   end
 
   -- The same in the half second between two letters, and while the server has the first one.
   send(13); FRAMES(45); close(); CHAT = {}; open(); FRAMES(300)
   CHECK("closed between two letters, back at once: the rest goes in one letter, and no error", tidy(13, 13) and #SENT == 2 and not CHAT_HAS("UIERROR"), CHAT[#CHAT])
-  -- And while a letter waits: the next one for your cursor, or a finished one for another addon's mail command.
-  for _, case in ipairs({ { "TARGETING", at = 45 }, { "MAIL_BUSY", at = 3 } }) do
+  -- And while a letter waits: the next one or an empty one for your cursor, or a finished one for another addon's mail command.
+  for _, case in ipairs({ { "TARGETING", at = 45 }, { "TARGETING", at = 0 }, { "MAIL_BUSY", at = 3 } }) do
     send(13); FRAMES(case.at); _G[case[1]] = 1000; FRAMES(45); close()
     TARGETING, MAIL_BUSY, CHAT = nil, 0, {}
     open(); FRAMES(300)
@@ -808,9 +869,10 @@ do
   send(7); FRAMES(3); MAIL_BUSY = 2; FIRE("MAIL_FAILED"); FIRE("MAIL_SEND_SUCCESS"); FIRE("MAIL_SUCCESS"); FRAMES(300)
   CHECK("another addon's mail command meanwhile: the letter waits, and the server's answers to it aren't taken for its own", tidy(7, 7) and #SENT == 1 and not CHAT_HAS("UIERROR"), CHAT[#CHAT])
 
-  -- Something put on the page by hand while the letter settles (one more stack of what's on it, too), or while it waits
-  -- for another addon's mail command: it never goes along. The page is cleared and the send stops.
-  for _, case in ipairs({ { at = 5, place = 12 }, { at = 5, place = 11, id = 1003 }, { at = 30, place = 12, busy = 1 } }) do
+  -- Something put on the page by hand while the letter fills, in its next place or a later one (one more stack of what's
+  -- on it, too), or while it waits for another addon's mail command: it never goes along. The page is cleared and the
+  -- send stops.
+  for _, case in ipairs({ { at = 3, place = 4 }, { at = 5, place = 12 }, { at = 5, place = 11, id = 1003 }, { at = 30, place = 12, busy = 1 } }) do
     send(7); FRAMES(1); MAIL_BUSY = case.busy or 0
     FRAMES(case.at - 1); FOREIGN[case.place] = case.id or 9999; FRAMES(300)
     CHECK(("by hand at frame %d in place %d: refused"):format(case.at, case.place), tidy(7, 0) and CHAT_HAS("Another addon put items") and next(FOREIGN) == nil, #SENT)
@@ -818,12 +880,16 @@ do
   send(13); FRAMES(45); FOREIGN[1] = 9999; FRAMES(300)
   CHECK("by hand between two letters: stays on the page, and the send stops", tidy(13, 12) and CHAT_HAS("Another addon put items") and FOREIGN[1] == 9999, #SENT)
   local real, guarded = ClickSendMailItemButton, { [1003] = true }
-  function ClickSendMailItemButton(i, clear) -- a guard (Custodian's) takes some off in the same call
+  function ClickSendMailItemButton(i, clear) -- a guard (Custodian's) takes some off in the same call, or the game refuses one: it stays on the cursor
     real(i, clear)
-    if not clear and guarded[select(2, GetSendMailItem(i))] then real(i, true) end
+    local id = select(2, GetSendMailItem(i))
+    if not clear and guarded[id] then real(i, true); if guarded[id] == "refused" then CURSOR_ITEM = id end end
   end
   send(7); FRAMES(300)
   CHECK("an item a guard takes off stays and isn't tried again, the others go", tidy(7, 6) and #SENT == 1 and CHAT_HAS("Mailed 6 stacks"), #SENT)
+  guarded[1003] = "refused"
+  send(7); FRAMES(300)
+  CHECK("an item the game refuses goes back to the bags, the others go", tidy(7, 6) and #SENT == 1 and CURSOR_ITEM == nil, #SENT)
   for i = 1, 12 do guarded[1000 + i] = true end
   send(13); FRAMES(300)
   CHECK("a guard takes off a whole letter: its items stay, the rest goes", tidy(13, 1), #SENT)
@@ -831,12 +897,14 @@ do
   open(); FRAMES(300)
   CHECK("closed after a letter that a guard emptied, back at once: everything goes once, and no error", tidy(13, 13) and #SENT == 2 and not CHAT_HAS("UIERROR"), CHAT[#CHAT])
 
-  -- Something on your cursor stays there: the letter goes, and the next one waits until the cursor is free.
-  for _, case in ipairs({ { at = 20, on = 12 } }) do
+  -- Something on your cursor stays there: the letter goes with what it has, and the next one waits until the cursor is
+  -- free.
+  for _, case in ipairs({ { at = 20, on = 12 }, { at = 4, on = 4 }, { at = 0, on = 0 } }) do
     for _, what in ipairs({ "CURSOR_ITEM", "TARGETING" }) do
       send(13); FRAMES(case.at); _G[what] = 9999; FRAMES(300)
       local label = ("%s at frame %d: "):format(what, case.at)
-      CHECK(label .. "left alone, the letter goes with its " .. case.on, _G[what] == 9999 and #SENT == 1 and #SENT[1].items == case.on and StandingOrdersMail:IsSending(), #SENT)
+      CHECK(label .. "left alone, the letter goes with its " .. case.on, _G[what] == 9999 and (SENT[1] and #SENT[1].items or 0) == case.on and #SENT < 2
+        and StandingOrdersMail:IsSending(), #SENT)
       _G[what] = nil; FRAMES(300)
       CHECK(label .. "once it's gone, the rest goes", tidy(13, 13) and #SENT == 2, #SENT)
     end

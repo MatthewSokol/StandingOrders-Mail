@@ -9,8 +9,12 @@ comes from git tags: changes go under `## [Unreleased]` until they're merged, wh
 ### Added
 
 - **LagLens reports:** with LagLens installed, Mail tells it how often it scans your bags, refreshes its windows and sends letters, marks when a send starts and ends, and says at each lag snapshot whether the mailbox is open and a send is running. Never a name or a letter's text. Without LagLens nothing changes.
-- **Slow clicks explain themselves:** with LagLens installed, a Mail marked or Mail all click (or a later letter) that takes 20 ms or more marks which parts of it took longest, in LagLens's timeline.
+- **Slow clicks explain themselves:** with LagLens installed, a Mail marked or Mail all click that takes 20 ms or more marks which parts of it took longest, in LagLens's timeline. A letter marks what all its items took together, over how many frames, and the longest of them.
 - **Held back by the minimum stack:** after you click Mail marked or Mail all, Mail says how many stacks weren't sent because they don't meet your minimum stack size, and the button's tooltip shows it too. The third click in a row that ends that way asks whether to ignore the minimum and send them anyway, just that once.
+
+### Changed
+
+- **Letters fill one item per frame:** Mail marked and Mail all put the items on one after the other instead of up to 12 at once, which could stop the game for a moment. A full letter leaves about 0.2 seconds later than before (at 60 frames a second). Mail looks at each slot again right before it takes the item, in case you moved, swapped or marked something. If you pick something up, the letter goes with what it has, and the rest follows once your cursor is free.
 
 ### Fixed
 

@@ -14,7 +14,7 @@ local ADDON, ns = ...
 -- hasn't read the new file yet, and every call below must still work.
 local function NoLag() end
 ns.LagCount, ns.LagMark, ns.LagProvide = ns.LagCount or NoLag, ns.LagMark or NoLag, ns.LagProvide or NoLag
-ns.LagLap = ns.LagLap or NoLag
+ns.LagLap, ns.LagSum = ns.LagLap or NoLag, ns.LagSum or NoLag
 ns.LagTimed = ns.LagTimed or function(_, fn, ...) return fn(...) end -- this one must still run the work
 local Names, Select, Route, Compat, ChatLog = ns.Names, ns.Select, ns.Route, ns.Compat, ns.ChatLog
 local MA = {}
@@ -719,6 +719,14 @@ local function OnFailed()
   Finish(("The letter to %s didn't go through. Check the name in /som config."):format(run.dest))
 end
 
+-- true while a bag slot still holds what Collect found there, and it still goes to the same character. A letter
+-- fills over several frames, and between two of them you can move, swap, split or mark an item.
+local function StillGoes(it)
+  local info = C.GetContainerItemInfo(it.bag, it.slot)
+  return info and info.itemID == it.id and (info.stackCount or 1) == it.count and not info.isLocked
+    and ItemDest(info, run.skip, MA:GetDestination(), Routes(), Model(), nil, it.bag, it.slot) == it.to
+end
+
 local function DoLetter()
   if not run.active then return end
   if not mailOpen then return Finish("The mailbox closed, so sending stopped.") end
@@ -736,24 +744,36 @@ local function DoLetter()
   if #items == 0 then return Finish() end
 
   run.dest = items[1].to
-  local tried, waited = {}, 0
-  for _, it in ipairs(items) do
-    if #tried >= ATTACH_MAX then break end
-    if it.to == run.dest then
+  local queue, tried, spent, waited = {}, {}, {}, 0 -- spent: what the letter's frames took, for LagLens
+  for _, it in ipairs(items) do if it.to == run.dest then queue[#queue + 1] = it end end
+
+  -- One item per frame: each one makes the game and every addon that listens work at once, and twelve of them in one
+  -- frame were a freeze. Something on your cursor or in the letter's next place ends the letter there: what's on it is
+  -- checked and goes, and the rest goes in the next one.
+  local Step, Settle
+  local function Attach()
+    local place, it = #tried + 1, nil
+    if not GetSendMailItem(place) and not CursorBusy() then
+      repeat it = table.remove(queue, 1) until not it or StillGoes(it)
+    end
+    if it then
       C.PickupContainerItem(it.bag, it.slot)
       ns.LagLap("pickup")
-      ClickSendMailItemButton(#tried + 1)
+      ClickSendMailItemButton(place)
       ns.LagLap("attach")
       ClearCursor()
       ns.LagLap("clear")
-      tried[#tried + 1] = it
+      tried[place] = it
+      if place < ATTACH_MAX and #queue > 0 then return Later(0, Step) end
     end
+    Later(ATTACH_SETTLE, Settle)
   end
+  function Step() ns.LagTimed(spent, Attach) end
 
   -- The finished letter: every check runs in the same frame as SendMail, so nothing can change in between.
-  local function Settle()
+  function Settle()
     if not mailOpen then return Finish("The mailbox closed, so sending stopped.") end
-    if MailBusy() then -- another addon started a mail command while the items settled
+    if MailBusy() then -- another addon started a mail command while the letter filled
       waited = waited + WAIT_TURN
       if waited > WAIT_MAX then
         if ClearSendMail then ClearSendMail() end
@@ -761,6 +781,7 @@ local function DoLetter()
       end
       return Later(WAIT_TURN, Settle)
     end
+    ns.LagSum("letter", spent)
     local attached = SendSlotsUsed()
     -- Anything that didn't attach (the game refused it) is skipped for the rest of this run.
     for _, it in ipairs(tried) do
@@ -771,7 +792,8 @@ local function DoLetter()
       end
     end
     if attached == 0 then
-      if next(run.skip) then return Later(NEXT_LETTER, SendLetter) end
+      -- None tried: the bags changed first, or you picked something up. Look again.
+      if #tried == 0 or next(run.skip) then return Later(NEXT_LETTER, SendLetter) end
       return Finish("Couldn't attach any items to the letter.")
     end
     if not OnlyOurs(tried) then
@@ -797,9 +819,9 @@ local function DoLetter()
       end
     end)
   end
-  Later(ATTACH_SETTLE, Settle)
+  Later(0, Step)
 end
-function SendLetter() return ns.LagTimed("letter", DoLetter) end
+function SendLetter() return ns.LagTimed("scan", DoLetter) end
 
 -- The autopilot waits its turn: while another addon has a mail command in flight or items on the Send Mail
 -- page (Blackthornes Butler fills it, for one), it checks again every second, for up to AUTO_PATIENCE seconds.

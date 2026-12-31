@@ -26,7 +26,11 @@ end
 
 -- Where a slow click goes: ns.LagTimed(what, fn, ...) runs fn, and each ns.LagLap(part) inside it charges the time
 -- since the lap before to that part. Under SLOW ms nothing is reported; from there, one mark with the slowest parts:
--- "slow click 148ms: pickup 90, attach 30". A timed call inside another in the same frame counts as part of it.
+-- "slow click 28ms: counts 12, collect 6". A timed call inside another in the same frame counts as part of it.
+-- A letter is spread over frames, one item in each. With a table for `what`, each step is timed by itself and added up
+-- in it, and ns.LagSum(what, sum) marks the whole letter: "letter 150ms in 12 frames, worst 14: pickup 90, attach 60"
+-- (worst: the longest frame's share). LagLens keeps 40 marks for all addons, so there's never one per item: only the
+-- first step of a letter that is slow by itself says so at once, "slow item 24ms: pickup 14, attach 10".
 local SLOW, MARK_MAX = 20, 60 -- ms; LagLens cuts a mark's text at 60 characters
 local lap -- { frame, last, parts } while something is being timed
 
@@ -43,11 +47,10 @@ function ns.LagLap(part)
   lap.last = now
 end
 
-local function Report(what, total, parts)
+local function Report(text, parts)
   local list = {}
   for part, ms in pairs(parts) do list[#list + 1] = { part = part, ms = ms } end
   table.sort(list, function(a, b) return a.ms > b.ms end)
-  local text = ("slow %s %.0fms"):format(what, total)
   for i, p in ipairs(list) do
     local more = ("%s %s %.0f"):format(i == 1 and ":" or ",", p.part, p.ms)
     if p.ms < 1 or #text + #more > MARK_MAX then break end
@@ -65,5 +68,18 @@ function ns.LagTimed(what, fn, ...)
   ns.LagLap("rest")
   local total, parts = Now() - start, lap.parts
   lap = nil
-  if total >= SLOW then Report(what, total, parts) end
+  if type(what) == "table" then
+    local sum = what
+    sum.frames, sum.total, sum.worst = (sum.frames or 0) + 1, (sum.total or 0) + total, math.max(sum.worst or 0, total)
+    sum.parts = sum.parts or {}
+    for part, ms in pairs(parts) do sum.parts[part] = (sum.parts[part] or 0) + ms end
+    if sum.told then return end
+    what, sum.told = "item", total >= SLOW
+  end
+  if total >= SLOW then Report(("slow %s %.0fms"):format(what, total), parts) end
+end
+
+function ns.LagSum(what, sum)
+  if (sum.total or 0) < SLOW then return end
+  Report(("%s %.0fms in %d frame%s, worst %.0f"):format(what, sum.total, sum.frames, sum.frames == 1 and "" or "s", sum.worst), sum.parts)
 end
