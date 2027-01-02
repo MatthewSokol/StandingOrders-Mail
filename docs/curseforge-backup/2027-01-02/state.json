@@ -1,0 +1,107 @@
+{
+  "project": 1806477,
+  "readAt": "2027-01-02T02:16:59.779Z",
+  "name": "Standing Orders: Mail (Send to Alts)",
+  "slug": "standing-orders-mail",
+  "summary": "Sends the items you pick to your bank alt from any mailbox in one click: marked items or everything unbound, 12 per letter.",
+  "defaultRelations": [
+    {
+      "id": 87827,
+      "projectAvatar": "https://media.forgecdn.net/avatars/2254/485/639315779603973502.png",
+      "projectClassSlug": "addons",
+      "projectCreationDate": "2026-11-29T19:39:20.193Z",
+      "projectGameSlug": "wow",
+      "projectLastUpdated": "2026-12-21T21:40:05.297Z",
+      "projectName": "Standing Orders: Professional",
+      "projectSlug": "standing-orders-professional",
+      "relatedProjectId": 1840688,
+      "type": 2
+    },
+    {
+      "id": 87826,
+      "projectAvatar": "https://media.forgecdn.net/avatars/2207/565/639303111681370126.png",
+      "projectClassSlug": "addons",
+      "projectCreationDate": "2026-11-15T03:46:07.990Z",
+      "projectGameSlug": "wow",
+      "projectLastUpdated": "2026-12-19T19:46:56.187Z",
+      "projectName": "Standing Orders: Custodian",
+      "projectSlug": "standing-orders-custodian",
+      "relatedProjectId": 1806484,
+      "type": 2
+    }
+  ],
+  "files": [
+    {
+      "childFileType": 1,
+      "dateCreated": "2026-12-19T03:47:53.700Z",
+      "displayName": "Standing Orders: Mail 1.0.0",
+      "downloadUrl": "https://edge.forgecdn.net/files/10428/584/StandingOrders_Mail-1.0.0.zip",
+      "downloads": 9,
+      "externalDownloads": 0,
+      "fileName": "StandingOrders_Mail-1.0.0.zip",
+      "gameVersions": [
+        {
+          "ID": 17053,
+          "Label": "1.60.1"
+        }
+      ],
+      "groupingType": 0,
+      "id": 10428584,
+      "isCookingSourceFile": false,
+      "isMarkedForManualRelease": false,
+      "parentFileId": null,
+      "platforms": [],
+      "releaseType": 1,
+      "size": 113188,
+      "status": 4
+    },
+    {
+      "childFileType": 1,
+      "dateCreated": "2026-12-12T22:30:07.280Z",
+      "displayName": "Standing Orders: Mail 0.3.0 (Beta)",
+      "downloadUrl": "https://edge.forgecdn.net/files/10257/792/StandingOrders_Mail-0.3.0.zip",
+      "downloads": 13,
+      "externalDownloads": 0,
+      "fileName": "StandingOrders_Mail-0.3.0.zip",
+      "gameVersions": [
+        {
+          "ID": 17053,
+          "Label": "1.60.1"
+        }
+      ],
+      "groupingType": 0,
+      "id": 10257792,
+      "isCookingSourceFile": false,
+      "isMarkedForManualRelease": false,
+      "parentFileId": null,
+      "platforms": [],
+      "releaseType": 2,
+      "size": 113423,
+      "status": 4
+    },
+    {
+      "childFileType": 1,
+      "dateCreated": "2026-12-01T20:18:53.863Z",
+      "displayName": "Standing Orders: Mail 0.2.0 (Beta)",
+      "downloadUrl": "https://edge.forgecdn.net/files/9955/190/StandingOrders_Mail-0.2.0.zip",
+      "downloads": 11,
+      "externalDownloads": 0,
+      "fileName": "StandingOrders_Mail-0.2.0.zip",
+      "gameVersions": [
+        {
+          "ID": 17053,
+          "Label": "1.60.1"
+        }
+      ],
+      "groupingType": 0,
+      "id": 9955190,
+      "isCookingSourceFile": false,
+      "isMarkedForManualRelease": false,
+      "parentFileId": null,
+      "platforms": [],
+      "releaseType": 2,
+      "size": 104142,
+      "status": 4
+    }
+  ]
+}

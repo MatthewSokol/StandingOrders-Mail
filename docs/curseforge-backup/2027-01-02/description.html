@@ -1,0 +1,147 @@
+<h1>Standing Orders: Mail (Send to Alts)</h1>
+<p>Send to alts from any mailbox in one click: it mails everything you picked to your bank alt, 12 items per letter. Pick what goes with the Mail mark from Standing Orders: Custodian, or send everything that isn't soulbound. Part of the Standing Orders suite, made for WoW Forever.</p>
+<h2>What makes this alt mailer different</h2>
+<ul>
+<li><strong>You decide once, in your bags:</strong> it sends what you marked Mail in Standing Orders, and never what you protected. No item lists to keep up to date.</li>
+<li><strong>Materials go where they're used:</strong> a levelling tailor gets the cloth its orange and yellow recipes still need; a master gets its whole category, and a parked alt loses to an active one.</li>
+<li><strong>Through your bank, or straight there:</strong> every alt mails the bank, which forwards routed items, or each alt mails the right character directly.</li>
+<li><strong>Made for Forever:</strong> full names with surnames, and your characters grouped by ruleset and faction.</li>
+<li><strong>Plays well with other mail addons:</strong> it waits its turn at the mailbox and never sends another addon's items along.</li>
+</ul>
+<h2>Features</h2>
+<ul>
+<li><strong>One click at the mailbox:</strong> <strong>Mail marked</strong> sends the items you marked Mail in Standing Orders, <strong>Mail all</strong> sends everything unbound you haven't decided otherwise about, letter after letter, checking postage first. Turn either button off if you don't use it.</li>
+<li><strong>Nothing protected leaves:</strong> items Standing Orders protects (Confirm, Locked, Always on me) and Junk (for selling here) never go.</li>
+<li><strong>Your alts in a dropdown:</strong> your characters on this realm and faction, by full name. Guild members and typed names work too, with a warning when they aren't yours.</li>
+<li><strong>Routes to the point of use:</strong> lockboxes to your rogue, cloth to your tailor. Either through the bank, which forwards them, or straight to their character.</li>
+<li><strong>Optional autopilot:</strong> off, Mail marked or Mail all, a second after you open a mailbox. Off by default.</li>
+<li><strong>Send PO for crafters:</strong> with Standing Orders: Professional, one click mails every crafter exactly the materials their crafting list still needs, yours and your guild's and friends' alike.</li>
+<li><strong>Asks when it should:</strong> no destination yet? The settings window opens instead of guessing.</li>
+</ul>
+<h2>How to use it</h2>
+<ol>
+<li>Log into each of your characters once, so Standing Orders: Mail knows them.</li>
+<li>Open a mailbox and click <strong>Mail marked</strong> or <strong>Mail all</strong>. The first time, pick your bank alt in the window that opens.</li>
+<li>Click it again. <code>/som config</code> opens the settings any time; <code>/som help</code> lists the commands.</li>
+</ol>
+<h2>Game versions and the rules</h2>
+<p>WoW Forever (interface 16001). Standing Orders: Mail only sends mail from a mailbox you opened yourself, and stops when you close it: it never plays for you.</p>
+<p>Standing Orders: Custodian is optional, and recommended: without it, Standing Orders: Mail can only send everything that isn't soulbound, and nothing is protected.</p>
+<h2>What it sends</h2>
+<p>Two ways to send, each with its own button under the mailbox (<code>/som marked</code>, <code>/som all</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Button</th>
+<th>Sends</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Mail marked</strong></td>
+<td>Items you've marked <strong>Mail</strong> in <strong>Standing Orders: Custodian</strong>. It also marks new unbound BoE greens and blues Mail for you</td>
+</tr>
+<tr>
+<td><strong>Mail all</strong></td>
+<td>Every unbound item in your bags that you haven't decided otherwise about, Mail and Disenchant included. Skips Standing Orders Junk (that's for selling here), Confirm, Locked and Always on me items, and what <strong>VendorFlip</strong> is holding</td>
+</tr>
+</tbody>
+</table>
+<p>Standing Orders: Custodian is optional. Without it only Mail all works, and nothing is protected: every unbound item goes. Standing Orders: Mail warns you each time it sends.
+<strong>Minimum stack</strong> (50% by default): an item is mailed only once you hold at least that much of a full stack of it, counting all of it in your bags. 12 Linen Cloth of a 20 stack is 60%, so it goes; 5 is 25%, so it waits. Items that don't stack always go. Set it with the slider in the settings window, or <code>/som minstack &lt;0-100&gt;</code> (0 mails any amount).</p>
+<h2>Mailbox buttons</h2>
+<p>Under the mail window, stacked so they leave its tabs clear (side by side on the bar another mail addon gets):</p>
+<table>
+<thead>
+<tr>
+<th>Button</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Mail marked (<em>n</em>)</strong></td>
+<td>Mails the items marked Mail (<em>n</em> stacks), 12 to a letter. Right-click opens the settings</td>
+</tr>
+<tr>
+<td><strong>Mail all (<em>n</em>)</strong></td>
+<td>Mails everything unbound except Junk and protected items (<em>n</em> stacks)</td>
+</tr>
+<tr>
+<td>⚙</td>
+<td>Opens the settings</td>
+</tr>
+</tbody>
+</table>
+<p>Each can have a key too: Options → Key Bindings → AddOns → Standing Orders: Mail. Turn either button off in the settings window (or <code>/som button marked|all on|off</code>) and it disappears; its key still works. With both off and the autopilot off, Standing Orders: Mail does nothing, and the settings window says so.</p>
+<p>Soulbound items can't be mailed and are skipped. Anything Standing Orders protects (Confirm, Locked, Always on me) is never sent, by either button. Postage is checked before each letter.</p>
+<p>If no destination is set yet, clicking either button (or the autopilot finding something to send) opens the settings window instead.</p>
+<h2>Destination</h2>
+<p>One destination per realm and faction, shared by all your characters there. Pick it in the settings window (<code>/som config</code>):</p>
+<ul>
+<li><strong>Your characters:</strong> a dropdown of your alts on this realm and faction. An alt is listed once it has logged in with Standing Orders: Mail enabled. <strong>Characters…</strong> beside it (or <code>/som alts</code>) lists every character Mail knows here; forget one you deleted with its x, the dropdown's <strong>Forget a character</strong>, or <code>/som forget &lt;name&gt;</code>.</li>
+<li><strong>Guild member:</strong> any member of your guild (a guild bank character, say).</li>
+<li><strong>Type a name:</strong> anyone, including <code>Name-Realm</code>.</li>
+</ul>
+<p>Forever names have a surname, and mail needs the full name ("Bob Smith"). Standing Orders: Mail stores and sends full names.</p>
+<p>When the destination isn't one of your characters, Standing Orders: Mail asks you to confirm, and warns you in the settings window, the button's tooltip and chat every time it sends: items mailed to them are theirs.</p>
+<p>The destination character itself never sends (its autopilot stays quiet). Standing Orders: Custodian turns items taken from your alts' mail back to Normal on the receiving character, so they aren't mailed on again.</p>
+<h2>Routes</h2>
+<p>Routes send items to the character that uses them: lockboxes to your rogue, felcloth to your tailor. Set them in the <strong>Routes…</strong> window (from the settings window, or <code>/som routes</code>):</p>
+<ul>
+<li><strong>Categories:</strong> locked items (lockboxes and junkboxes), cloth, leather, metal and stone, herbs, meat and fish, enchanting materials, engineering parts, and consumables split in two: level 60 ones (item level 50 and up: flasks, Major potions, Mongoose) and levelling ones. Each is a dropdown: pick one of your characters, or No route (to the bank).</li>
+<li><strong>Items:</strong> drop an item on the slot and pick its character. The list shows each item's icon and link (hover it for the tooltip). An item route wins over its category.</li>
+<li><strong>Use suggestions</strong> fills the empty categories: a rogue for lockboxes, and for the rest a character at 300 in the profession (a master holds everything of its kind). A character's professions are known once it has logged in with Standing Orders: Mail.</li>
+</ul>
+<p>Professions work two ways:</p>
+<ul>
+<li><strong>Levelling (below 300):</strong> when a character opens a profession window, Mail saves the materials of the recipes that still give it skill (orange and yellow). Those go to it; grey recipes' materials stay with the bank, or with the category's master. When two characters need the same material, a primary profession beats a secondary one (Tailoring gets the cloth before First Aid), then the more active character gets it. Activity weighs the profession rank, the character's level and <code>/played</code>, where <code>/played</code> beyond what the level usually needs counts as idle: a level 20 with 100 days played is parked (a bank or auction alt) and loses to a level 20 with 3 days. Mail asks for <code>/played</code> once a session, quietly; <code>/som routes</code> shows each levelling character's days played and idle. Turn this off with the checkbox in the Routes window.</li>
+<li><strong>Master (300):</strong> gets its category's materials through a category route.</li>
+</ul>
+<p>An item route wins over a levelling need, and a levelling need wins over a category route.</p>
+<p>A routed item is sent even when it isn't marked Mail, but never when it's soulbound, protected in Standing Orders (Confirm, Locked, Always on me) or held by VendorFlip. Items routed to the character you're on stay in its bags.</p>
+<p>Pick how routed items travel, per realm and faction:</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Through the bank</strong> (the default)</td>
+<td>Every character mails everything to the bank, routed items too. When the bank opens a mailbox, it forwards routed items to their characters (with the autopilot on, by itself). One place to see all your stock; costs a second letter</td>
+</tr>
+<tr>
+<td><strong>Direct</strong></td>
+<td>Each character mails routed items straight to their character, and the rest to the bank. The bank never forwards anything. One letter, no bank login needed</td>
+</tr>
+</tbody>
+</table>
+<h2>Send PO (Standing Orders: Professional)</h2>
+<p>With Standing Orders: Professional installed, its crafting lists say what each crafter still needs, and Mail sends it: your purchase orders, like a crafting guild's. Mail shows these buttons instead of Professional's own, beside the mail window:</p>
+<ul>
+<li><strong>Send PO (n):</strong> mails every crafter their share of your bags, letter after letter, in Professional's order: your characters in this guild, your other characters, friends in your guild, friends, the guild leader and guild crafters, then others in your guild. Counts are exact (a stack is split when it holds more), and each letter says what it's for, with the tag Professional counts it by.</li>
+<li><strong>Send to…:</strong> your characters, guild members, friends, one tier or one crafter. One guild member's or friend's crafter gets a filled letter you check and send.</li>
+<li><strong>This character keeps its own materials:</strong> what its own crafting list needs never leaves, with Send PO, Mail marked, Mail all or a route.</li>
+<li><strong>Standing Orders window</strong> (<code>/som integrations</code>, or <strong>Standing Orders…</strong> in the settings): turn Custodian's marks or Send PO off for Mail; Send PO's autopilot (your own characters only, never other players); and where Custodian's marks go: <strong>first</strong> (the default: items you mark Mail go to the bank, and Send PO leaves them), last, or (advanced) between two tiers. Advanced options also leave tiers out of Send PO to everyone, turn the review off, and show a row per crafter.</li>
+<li>Also <code>/som po</code> (everyone), <code>/som po own|guild|friends|&lt;crafter&gt;</code>, <code>/som po list</code>, and a key binding.</li>
+</ul>
+<h2>Autopilot</h2>
+<p>Off by default. Set it to <strong>Mail marked</strong> or <strong>Mail all</strong> in the settings window, or with <code>/som auto off|marked|all</code>: when you open a mailbox, Standing Orders: Mail sends that way after a second. Mail all empties your bags of every unbound item that isn't Junk or protected, so mark what you want to keep Locked in Standing Orders first.</p>
+<h2>With other mail addons</h2>
+<p>Standing Orders: Mail takes turns at the mailbox and never mixes its letters with another addon's:</p>
+<ul>
+<li><strong>It waits its turn.</strong> While another addon is opening or sending mail (TradeSkillMaster, Posty, Bulk Mail Inbox, Kerzo Postal Suite and ForeverMail all take turns the same way), the buttons wait, and the autopilot waits up to 30 seconds.</li>
+<li><strong>Its letters carry only its items.</strong> A letter starts from an empty Send Mail page. If another addon puts items there (Blackthornes Butler fills it for you, for one), Mail stops and says so instead of sending them along.</li>
+<li><strong>It stays where you can click it.</strong> When another addon replaces the mail window (TradeSkillMaster hides it; ForeverMail and Kerzo Postal Suite make it invisible), the buttons and the gear move to a small bar of their own. Drag it by its icon; it stays where you leave it.</li>
+<li><strong>It shows which it works with.</strong> The settings window lists them (TradeSkillMaster, Bulk Mail, Bulk Mail Inbox, Blackthornes Butler, Posty, ForeverMail, Kerzo Postal Suite): green with a check when one is on and Mail is working alongside it, white when it's installed but off, gray when it isn't installed.</li>
+<li><strong>It forwards what Open All brings in.</strong> With the autopilot on, items taken from the inbox by any addon's Open All are sent once the mailbox is quiet. On the bank (through the bank), that forwards routed items to their characters.</li>
+</ul>
+<h2>Chat logging</h2>
+<p>What was mailed, warnings and replies to your commands always show in chat. How much else Standing Orders: Mail logs is up to you, in the settings window or with <code>/som log off|basic|verbose</code>: <strong>Off</strong> (the default) adds nothing, <strong>Basic</strong> adds a line per letter and other routine steps.</p>
+<h2>Commands</h2>
+<p><code>/som</code> (send), <code>/som marked</code>, <code>/som all</code>, <code>/som settings</code>, <code>/som button marked|all on|off</code>, <code>/som to &lt;name&gt;|clear</code>, <code>/som auto off|marked|all</code>, <code>/som minstack &lt;0-100&gt;</code>, <code>/som model hub|direct</code>, <code>/som route &lt;category|item&gt; &lt;character&gt;|clear</code>, <code>/som routes</code>, <code>/som alts</code>, <code>/som forget &lt;name&gt;</code>, <code>/som log off|basic|verbose</code>, <code>/som status</code>, <code>/som debug</code>, <code>/som help</code> (or <code>/som ?</code>).</p>
+<h2>Support</h2>
+<p>Report bugs and ideas in the CurseForge comments. Standing Orders: Mail is MIT licensed.</p>
