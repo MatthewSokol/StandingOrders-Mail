@@ -35,3 +35,19 @@ Every change made to this project's CurseForge pages through the browser: the pl
 - **Done (2026-12-20, finished by 18:07 UTC):** sign-in checked first; social link added and General saved ("Changes saved successfully"); source set to GitHub with the repo URL and saved. Read back: social link GitHub (type 13) https://github.com/MatthewSokol/StandingOrders-Mail; source host GitHub, https://github.com/MatthewSokol/StandingOrders-Mail, no automatic packaging.
 - **Not done:** nothing.
 - **Validation:** pending: the validation page, checked in incognito.
+
+## 2027-01-02: description and file relations (project 1806477)
+
+- **Plan:** https://claude.ai/artifact/7HSTQCUjorZvWipuGTATEA, rows 3.1, 3.2, 3.3:
+  - 3.1 replace the description
+  - 3.2 Standing Orders: Custodian (1806484) as an Optional Dependency on file 1.0.0 (10428584)
+  - 3.3 Standing Orders: Professional (1840688) the same way
+- **Approved:** every row ticked and "Proceed with UI driven update" clicked 2027-01-02 02:16:09 UTC; what was ticked matched each row.
+- **Backup:** `docs/curseforge-backup/2027-01-02/`: description, summary, relations and newest files, read 02:16:59 UTC, before any change.
+- **Done (project id and sign-in checked first):**
+  - 3.1 description saved and read back 02:25:29 UTC: 2974 words the same as `docs/curseforge-description.md` at c5561b5, 17 headings, no missing links.
+  - 3.2 submitted and read back 02:26:42 UTC. Submitting the form re-saved its notes as HTML instead of Markdown; the words are unchanged.
+  - 3.3 in the same save.
+- **Not done:** nothing.
+- **Public pages:** at 02:32 UTC, signed out, the description matched word for word and the relations page listed the new ones.
+- **Validation:** https://claude.ai/artifact/PixM95DRUgK2aeUt25GbRp, section 4, pending the user's check.
