@@ -98,7 +98,7 @@ function specs() {
 function smoke() {
   const toc = fs.readFileSync(path.join(ADDON, "StandingOrders_Mail.toc"), "utf8").split(/\r?\n/)
     .map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
-  const scenarios = ["custodian", "nocustodian", "mechanic", "fail"];
+  const scenarios = ["custodian", "nocustodian", "mechanic", "fail", "oldtoc"];
   let ok = true;
   for (const sc of scenarios) {
     const v = vm(); const lines = [];
@@ -107,6 +107,8 @@ function smoke() {
     add(v.run(fs.readFileSync(path.join(__dirname, "wowstub.lua"), "utf8"), "wowstub"), "wowstub");
     // LOADFILE (wowstub.lua) runs each file like WoW does: with ("StandingOrders_Mail", the shared addon table).
     for (const f of toc) {
+      // oldtoc: an update followed by only a /reload: the game still has the file list it read at start (no new files)
+      if (sc === "oldtoc" && f === "LagLensReports.lua") continue;
       add(v.run("LOADFILE(...)", "load", fs.readFileSync(path.join(ADDON, ...f.split("\\")), "utf8"), "StandingOrders_Mail/" + f.replace(/\\/g, "/")), f);
     }
     add(v.run(fs.readFileSync(path.join(__dirname, "smoke.lua"), "utf8"), "smoke"), "smoke");
